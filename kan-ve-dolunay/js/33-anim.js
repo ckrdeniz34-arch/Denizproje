@@ -20,12 +20,14 @@
       if (z.dizi) { const D = z.dizi, v = z.v; let a = 0; while (a < D.length - 2 && v > D[a + 1].v) a++; const b = Math.min(a + 1, D.length - 1), m = b === a ? 0 : M.clamp((v - D[a].v) / (D[b].v - D[a].v), 0, 1); z.a = a; z.b2 = b; z.m = m * m * (3 - 2 * m); const s = d => { const k = this.kl.klip[d.ad]; return d.v > 0.05 ? k.sure * d.v : k.sure; }; const ka = this.kl.klip[D[a].ad], kb = this.kl.klip[D[b].ad]; const oa = D[a].v > 0.05 ? Math.max(0.35, v) / (D[a].v * ka.sure) : 1 / ka.sure, ob = D[b].v > 0.05 ? Math.max(0.35, v) / (D[b].v * kb.sure) : 1 / kb.sure; z.faz = (z.faz + dt * (oa + (ob - oa) * z.m)) % 1; }
       else { z.t += dt * z.hiz; if (z.dongu) { const L = z.son - z.bas; if (z.t > z.son) z.t = z.bas + (z.t - z.bas) % L; } else if (z.t > z.son) z.t = z.son; } }
     for (let i = this.iz.length - 1; i > 0; i--) if (this.iz[i].w >= 1) { this.iz.splice(0, i); break; } };
+  // ağız: kükreyiş, ısırık ve ağır vuruşlarda çene açılır (kliplerde çene yok)
+  H.CENE = { bagir: .62, patla: .5, gogusac: .5, isir: .34, tirmala: .3, tirmala2: .3, pence1: .2, pence2: .2, firlat: .3, dusvur: .4, yervur: .42, vurul1: .22, savrul: .3, olum1: .25, olum2: .25, olum3: .25, olum4: .25, sevin: .3 }; H.CENEK = 1;
   const S = (kl, z, d, g) => { if (z.dizi) { const A = kl.klip[z.dizi[z.a || 0].ad], B = kl.klip[z.dizi[z.b2 || 0].ad]; H.ornekle(kl, A, z.faz * A.sure, d); if (z.m > 0.01 && A !== B) { H.ornekle(kl, B, z.faz * B.sure, g); H.karistir(d, g, z.m, null, kl.n); } } else H.ornekle(kl, z.k, z.t, d); };
   // duruşu hesapla ve küresel kemikleri kur
   P.kur = function () {
     const b = this.b, kl = this.kl; if (!this.iz.length) return; this.g2 = this.g2 || new H.Durus(b.isk.m); S(kl, this.iz[0], b.d, this.gec); for (let i = 1; i < this.iz.length; i++) { const z = this.iz[i]; S(kl, z, b.t, this.g2); const w = z.w * z.w * (3 - 2 * z.w); H.karistir(b.d, b.t, w, null, kl.n); }
     // baş ve gövde ekleri: yerel ek dönüşler
     const e = this.E || (this.E = {}), Y = b.isk.yer; for (const k in e) delete e[k]; const kur = (ad, x, y, z) => { const i = Y[ad]; if (i === undefined) return; const q = this['q_' + ad] || (this['q_' + ad] = new Float32Array(4)); q[0] = x / 2; q[1] = y / 2; q[2] = z / 2; q[3] = Math.sqrt(Math.max(0, 1 - q[0] * q[0] - q[1] * q[1] - q[2] * q[2])); e[i] = q; };
-    if (Math.abs(this.basY) + Math.abs(this.basX) > 0.01) { kur('neck', this.basX * 0.4, this.basY * 0.45, 0); kur('head', this.basX * 0.6, this.basY * 0.55, 0); } if (this.ekle) for (const k in this.ekle) { const v = this.ekle[k]; kur(k, v[0], v[1], v[2]); }
+    { const u = this.iz[this.iz.length - 1], c = H.CENE[u && u.ad] || 0; this.cn = (this.cn || 0) + ((c > 0 && u.t < u.son - .15 ? c : 0) - (this.cn || 0)) * .22; if (this.cn > .02) kur('jaw', this.cn * H.CENEK, 0, 0); } if (Math.abs(this.basY) + Math.abs(this.basX) > 0.01) { kur('neck', this.basX * 0.4, this.basY * 0.45, 0); kur('head', this.basX * 0.6, this.basY * 0.55, 0); } if (this.ekle) for (const k in this.ekle) { const v = this.ekle[k]; kur(k, v[0], v[1], v[2]); }
     H.fk(b, e); };
 })(window.KD);
