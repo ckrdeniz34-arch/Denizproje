@@ -34,7 +34,7 @@
     return { hp: max, maxHp: max, kan: 30 * (kal.kan || 0), skor: 0, bar: kal.bar ? 0.5 : 0, kart: {}, takim: opt.takim || 'dis', gece: 1, seed: (opt.seed || 1) >>> 0, yenile: kal.kart || 0, gunluk: !!opt.gunluk, ist: { isirik: 0, seri: 0, vole: 0, tam: 0, kendi: 0, tur: {}, sure: 0, gezegen: 0, enCok: 0 } };
   }
 
-  /* o: {key, ek:[...], run, seed, tut} */
+  /* o: {key, ek:[...], run, seed, tut, kolay}  kolay: aynı belaya üst üste yenilene sessiz torpil */
   function create(o) {
     const G = D.GEZEGEN[o.key], tema = D.THEMES[G.tema], run = o.run, n = run.gece, rnd = RNG(o.seed || 1), m = mods(run);
     const eks = (o.ek || []).map(k => D.EK[k]).filter(Boolean);
@@ -99,25 +99,25 @@
       eks.forEach(e => { if (e.ek) Object.keys(e.ek).forEach(t => { for (let i = 0; i < e.ek[t]; i++) person(t, w.p.a + rnd.range(0.9, TAU - 0.9), 0); }); }); }
 
     if (boss) {
-      const B = D.BOSS[boss]; const hp = B.hp + Math.floor(Math.max(0, n - 12) / 4) * 3;
+      const B = D.BOSS[boss]; const hp = Math.max(4, B.hp + Math.floor(Math.max(0, n - 12) / 4) * 3 - (o.kolay || 0));
       w.boss = { tip: boss, B, a: wrap(w.p.a + Math.PI), h: boss === 'peri' ? 74 : 0, v: 0, vh: 0, face: 1, hp, max: hp, st: 'giris', t: 1.6, inv: 1.6, cd: 0, shots: 0, dir: 1, ph: 0, hurt: 0, cone: null, hold: 0, stun: 0 };
     }
 
     /* ============ ışık ============ */
     // Yapıların güneşe göre gölge bantları; çizici de aynı listeyi kullanır
+    // Nesneler bir kez kurulur, her adımda yerinde güncellenir (çöp üretmesin)
+    for (let si = 0; si < w.suns.length; si++) for (const y of w.yapi) w.occ.push({ sun: si, q0: 0, q1: 0, c: 0, k: 0, y });
     function occluders() {
-      const out = w.occ; out.length = 0;
-      for (let si = 0; si < w.suns.length; si++) for (const y of w.yapi) {
-        const d = w.suns[si].a - y.a, c = Math.cos(d); if (c < -0.12) continue;
+      for (const oc of w.occ) {
+        const y = oc.y, d = w.suns[oc.sun].a - y.a, c = Math.cos(d); if (c < -0.12) { oc.k = 0; continue; }
         const s = Math.sin(d), e = y.w * 0.8 * Math.abs(c), q0 = w.R * s, q1 = (w.R + y.H) * s;
-        out.push({ sun: si, q0: Math.min(q0, q1) - e, q1: Math.max(q0, q1) + e, c: (w.R + y.H * 0.5) * c, k: 1, y });
+        oc.q0 = Math.min(q0, q1) - e; oc.q1 = Math.max(q0, q1) + e; oc.c = (w.R + y.H * 0.5) * c; oc.k = 1;
       }
-      return out;
     }
     function litBy(si, a, h) {
       const d = w.suns[si].a - a, r = w.R + h, c = r * Math.cos(d), q = r * Math.sin(d);
       if (c < 0 && Math.abs(q) <= w.R) return false;
-      for (const oc of w.occ) if (oc.sun === si && q > oc.q0 && q < oc.q1 && c < oc.c) return false;
+      for (const oc of w.occ) if (oc.k && oc.sun === si && q > oc.q0 && q < oc.q1 && c < oc.c) return false;
       return true;
     }
     const litAt = (a, h) => { for (let i = 0; i < w.suns.length; i++) if (litBy(i, a, h)) return true; return false; };
@@ -434,9 +434,9 @@
           else if (hurt(s.tip, s.a)) s.dead = true;
         }
       }
-      w.shots = w.shots.filter(s => !s.dead);
-      for (const c of w.clouds) c.t -= dt; w.clouds = w.clouds.filter(c => c.t > 0);
-      for (const r of w.ropes) r.t -= dt; w.ropes = w.ropes.filter(r => r.t > 0 && r.n > 0);
+      if (w.shots.length) w.shots = w.shots.filter(s => !s.dead);
+      if (w.clouds.length) { for (const c of w.clouds) c.t -= dt; w.clouds = w.clouds.filter(c => c.t > 0); }
+      if (w.ropes.length) { for (const r of w.ropes) r.t -= dt; w.ropes = w.ropes.filter(r => r.t > 0 && r.n > 0); }
     }
 
     function stepHelpers(dt) {

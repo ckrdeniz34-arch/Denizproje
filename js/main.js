@@ -10,8 +10,13 @@
   /* ---------- ekran boyutu ve kalite ---------- */
   function fit() { const w = Math.max(200, window.innerWidth), h = Math.max(200, window.innerHeight), r = clamp((window.devicePixelRatio || 1) * quality, 1, 2.6); V.resize(w, h, r); }
   // Telefon zorlanıyorsa çözünürlüğü sessizce düşür, akıcılık önce gelir
-  const perf = { sum: 0, n: 0, bad: 0 };
-  function watch(ms) { if (ms > 250) return; perf.sum += ms; perf.n++; if (perf.n < 75) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0; if (avg > 21.5) { if (++perf.bad >= 2 && quality > 0.5) { quality = Math.max(0.5, quality * 0.8); perf.bad = 0; fit(); } } else perf.bad = 0; }
+  // Düşürmek işe yaramadıysa (mesela telefon güç tasarrufunda 30 kareye kilitliyse) netliği geri ver
+  const perf = { sum: 0, n: 0, bad: 0, old: 0, off: false };
+  function watch(ms) {
+    if (perf.off || ms > 250) return; perf.sum += ms; if (++perf.n < 75) return; const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
+    if (perf.old) { const gain = avg < perf.old * 0.9; perf.old = 0; if (!gain) { quality = Math.min(1, quality / 0.8); perf.off = true; fit(); return; } }
+    if (avg <= 21.5) { perf.bad = 0; return; } if (++perf.bad < 2 || quality <= 0.5) return; perf.bad = 0; perf.old = avg; quality = Math.max(0.5, quality * 0.8); fit();
+  }
 
   /* ---------- dünyayı kur ---------- */
   function world(o) { M.w = DD.Sim.create(o); V.silent = !!o.sessiz; V.setWorld(M.w); return M.w; }
@@ -27,7 +32,8 @@
   }
   function planet(sel, ders) {
     const run = M.run; run.sec = sel; bot = null; M.bekle = false; U.meet(null); picks = 1; rerolls = 0; ending = false; tutMoved = 0; tutT = 0; seen = {}; if (!ders) { S.d.yarim = JSON.parse(JSON.stringify({ run, sel, healCost })); S.write(); } else S.d.yarim = null;
-    const w = world({ key: sel.key, ek: sel.ek, run, seed: hash(run.seed + ':' + run.gece + ':' + sel.key), tut: ders }); M.state = 'oyun'; V.title = false; $('tuslar').classList.toggle('ders', !!ders); M.paused = false; U.inGame = true; U.hudReset(); U.show(null); I.clear(); I.on = true; const B = w.boss; A.music(B ? 'boss' : 'oyun'); A.intensity(1); if (B) A.sfx('toka');
+    const bela = D.GEZEGEN[sel.key].boss; if (bela && run.hp < run.maxHp) run.hp++; // belanın kapısında bir can ikram
+    const w = world({ key: sel.key, ek: sel.ek, run, seed: hash(run.seed + ':' + run.gece + ':' + sel.key), tut: ders, kolay: bela ? Math.min(3, S.d.yenik[bela] || 0) : 0 }); M.state = 'oyun'; V.title = false; $('tuslar').classList.toggle('ders', !!ders); M.paused = false; U.inGame = true; U.hudReset(); U.show(null); I.clear(); I.on = true; const B = w.boss; A.music(B ? 'boss' : 'oyun'); A.intensity(1); if (B) A.sfx('toka');
     if (ders) return; const intro = () => U.banner(B ? D.BOSS[B.tip].ad : w.ad, B ? D.BOSS[B.tip].unvan : run.gunluk && run.gece === 1 ? 'Günün oyunu: ' + D.TAKIM[run.takim].ad + ' ve ' + D.KART[Object.keys(run.kart)[0]].ad : run.gece + '. gece', B || run.gunluk ? 3 : 2);
     // ilk kez karşılaşılacak yüzler: oyun beklesin, okunsun
     const seenT = S.d.tanis, who = Object.keys(D.TANIS).filter(k => !seenT[k] && (w.G.tehdit[k] || w.G.dost[k] || w.engel.some(e => e.tip === k) || w.people.some(q => q.tip === k)) && !(k === 'hasta' && run.gece < 2) && !(k === 'turist' && run.gece < 2)).slice(0, 2);
@@ -46,7 +52,7 @@
   }
 
   function cleared() {
-    const run = M.run, w = M.w, boss = !!w.G.boss; M.state = 'kart'; I.on = false; I.clear(); U.inGame = false; U.hint(''); A.stopLoops(); A.music('harita'); if (boss && run.hp < run.maxHp) run.hp++;
+    const run = M.run, w = M.w, boss = !!w.G.boss; M.state = 'kart'; I.on = false; I.clear(); U.inGame = false; U.hint(''); A.stopLoops(); A.music('harita'); if (boss) { S.d.yenik[w.G.boss] = 0; if (run.hp < run.maxHp) run.hp++; }
     let faiz = 0; if (run.kart.tirnak) { faiz = Math.min(40 * run.kart.tirnak, Math.round(run.kan * 0.2 * run.kart.tirnak)); run.kan += faiz; } if (w.tut) { S.d.ders = true; } mergeAlbum(); run.gece++; S.d.yarim = JSON.parse(JSON.stringify({ run, healCost, asama: 'kart' })); S.write(); if (run.gece === 13) win(() => showCards(faiz, boss)); else showCards(faiz, boss);
   }
   function win(then) {
@@ -65,7 +71,7 @@
   /* ---------- oyun sonu ---------- */
   const SON = { gunes: 'Başına güneş geçti. Güneş hâlâ el sallıyor.', fener: 'Bekçinin fenerine yakalandı. Kimliği de yoktu.', flas: 'Flaş patladı, dede karardı.', kazik: 'Avcının kazığı yerini buldu.', sarimsak: 'Sarımsak çarptı. Tansiyona iyi gelir derlerdi.', peynir: 'Otlu peynirin altında kaldı.', matkap: 'Kanal tedavisi yarıda kaldı.', para: 'Para çarptı, hem de bozuk para.', peri: 'Peri hem dişi hem dedeyi götürdü.' };
   function over() {
-    const run = M.run, w = M.w, d = S.d, i = run.ist; M.state = 'bitti'; I.on = false; I.clear(); U.inGame = false; U.hint(''); A.stopLoops(); A.music('menu'); mergeAlbum(); const g = run.gece, rek = { gece: g > d.rekor.gece, skor: run.skor > d.rekor.skor, seri: i.seri > d.rekor.seri }; d.rekor.gece = Math.max(d.rekor.gece, g); d.rekor.skor = Math.max(d.rekor.skor, run.skor); d.rekor.seri = Math.max(d.rekor.seri, i.seri); d.toplam.isirik += i.isirik; d.toplam.vole += i.vole; d.toplam.kendi += i.kendi; d.toplam.sure += Math.round(i.sure);
+    const run = M.run, w = M.w, d = S.d, i = run.ist; M.state = 'bitti'; I.on = false; I.clear(); U.inGame = false; U.hint(''); A.stopLoops(); A.music('menu'); mergeAlbum(); if (w.G.boss && !run.gunluk) d.yenik[w.G.boss] = (d.yenik[w.G.boss] || 0) + 1; const g = run.gece, rek = { gece: g > d.rekor.gece, skor: run.skor > d.rekor.skor, seri: i.seri > d.rekor.seri }; d.rekor.gece = Math.max(d.rekor.gece, g); d.rekor.skor = Math.max(d.rekor.skor, run.skor); d.rekor.seri = Math.max(d.rekor.seri, i.seri); d.toplam.isirik += i.isirik; d.toplam.vole += i.vole; d.toplam.kendi += i.kendi; d.toplam.sure += Math.round(i.sure);
     const altin = Math.round(g * 2 + Math.sqrt(run.skor) * 0.55 + i.gezegen); d.altin += altin; if (run.gunluk) { const o = d.gunluk.gun === run.gun ? d.gunluk.skor : 0; d.gunluk = { gun: run.gun, skor: Math.max(o, run.skor) }; } d.yarim = null; S.write();
     const gor = run.gor || {}, ok = k => k === 'kendi' ? i.kendi > 0 : k === 'yandi' ? w.cause === 'gunes' : k === 'dolmus' ? !!run.dolmus : k === 'terlik' ? !!run.terlikYedi : k === 'halay' ? !!run.halay : gor[k] > 0; const sp = D.YORUM.filter(y => y[0] && ok(y[0])), gen = D.YORUM.filter(y => !y[0]), rs = Math.random; const yorum = []; if (sp.length) yorum.push(sp[Math.floor(rs() * sp.length)]); yorum.push(gen[Math.floor(rs() * gen.length)]);
     const need = Object.keys(D.TAKIM).filter(k => !d.takimlar[k]).map(k => ({ ad: D.TAKIM[k].ad, f: D.TAKIM[k].fiyat }))[0] || Object.keys(D.KALICI).filter(k => (d.kalici[k] || 0) < D.KALICI[k].en).map(k => ({ ad: D.KALICI[k].ad, f: D.KALICI[k].fiyat[d.kalici[k] || 0] }))[0]; let man = D.MANSET[0][1]; D.MANSET.forEach(m => { if (g >= m[0]) man = m[1]; });

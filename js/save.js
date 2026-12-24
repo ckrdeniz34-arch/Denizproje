@@ -4,14 +4,14 @@
   'use strict';
   const KEY = 'dissiz-drakula';
   const fresh = () => ({
-    v: 1, seq: 0, ders: false, altin: 0, takim: 'dis', takimlar: { dis: 1 }, kalici: {}, album: {}, tanis: {},
+    v: 1, seq: 0, ders: false, altin: 0, takim: 'dis', takimlar: { dis: 1 }, kalici: {}, album: {}, tanis: {}, yenik: {},
     rekor: { gece: 0, skor: 0, seri: 0 }, gunluk: {}, toplam: { oyun: 0, isirik: 0, vole: 0, kendi: 0, sure: 0, zafer: 0 },
     ayar: { ses: 1, muzik: 1, titresim: 1, sarsinti: 1, solak: 0 }, yarim: null,
   });
   // Eski ya da eksik kaydı güncel şekle tamamla
   function fill(d) {
     const f = fresh(); if (!d || typeof d !== 'object') return f;
-    const out = Object.assign(f, d); ['rekor', 'toplam', 'ayar'].forEach(k => { out[k] = Object.assign(fresh()[k], d[k] || {}); }); ['takimlar', 'kalici', 'album', 'gunluk', 'tanis'].forEach(k => { out[k] = Object.assign({}, fresh()[k], d[k] || {}); }); return out;
+    const out = Object.assign(f, d); ['rekor', 'toplam', 'ayar'].forEach(k => { out[k] = Object.assign(fresh()[k], d[k] || {}); }); ['takimlar', 'kalici', 'album', 'gunluk', 'tanis', 'yenik'].forEach(k => { out[k] = Object.assign({}, fresh()[k], d[k] || {}); }); return out;
   }
   let mem = null, doc = null, ready = false, timer = 0, writing = false, dirty = false;
 

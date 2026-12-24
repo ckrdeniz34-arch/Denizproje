@@ -481,7 +481,7 @@
     titleK = damp(titleK, V.title ? 1 : 0, 4.5, dt); if (titleK > 0.001) zoom *= 1 - (1 - titleZoom()) * titleK; cyCur = lerp(baseCy, titleCy(), titleK);
     const k = S * zoom * dpr; scene.scale = k; scene.cx = (cx + ox) * dpr; scene.cy = (cyCur + oy) * dpr; scene.R = w.R; scene.pal = palNow; scene.rot = rot; scene.time = time; scene.core = core(w); scene.fill = fill * 0.94 + 0.02; scene.slosh = slosh; scene.beat = beat; scene.sunPos = sunPos; scene.ext = w.R + 9;
     scene.suns.length = 0; for (const s of w.suns) scene.suns.push({ x: Math.cos(s.a + rot), y: Math.sin(s.a + rot), k: 1 });
-    scene.occ.length = 0; for (const o of w.occ) scene.occ.push(o);
+    scene.occ.length = 0; for (const o of w.occ) if (o.k) scene.occ.push(o);
     scene.cones.length = 0; for (const c of w.cones) { const al = c.a + rot, h = c.ayna ? 44 : 20, f = c.face, x = Math.cos(al) * (w.R + h) - Math.sin(al) * f * 14, y = Math.sin(al) * (w.R + h) + Math.cos(al) * f * 14, d = al + Math.PI / 2 * f + (c.ayna ? 0.34 : 0.2) * f; scene.cones.push({ x, y, dx: Math.cos(d), dy: Math.sin(d), cos: Math.cos(0.27), len: c.len * 1.15, k: c.k * 0.95 }); }
     R.begin(scene); G.reset();
     sky(dt); structures(); drawCoffin(dt); drawPeople(dt); drawBoss(dt); drawBusFairy(dt); drawHero(dt); drawTeeth(dt); drawShots(); particles(dt); overlay(dt); coreText(); popups(dt);
