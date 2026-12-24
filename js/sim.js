@@ -132,7 +132,7 @@
       const rage = w.p.rage > 0 ? 2 : 1, low = m.k('kanter') && run.hp === 1 ? 1.5 : 1, last = w.phase === 'tabut' ? 2 : 1;
       w.pot += kan * w.mult * rage * low * last; w.chain++; w.bites += k || 1; run.ist.isirik += k || 1;
       if (w.chain > run.ist.seri) run.ist.seri = w.chain;
-      if (w.p.young <= 0) { const b = run.bar; run.bar = Math.min(1, run.bar + K.gauge * m.gauge * (1 + 0.05 * (w.mult - 1))); if (b < 1 && run.bar >= 1) say('barDolu'); }
+      if (w.p.young <= 0) { const b = run.bar; run.bar = Math.min(w.tut ? 0.9 : 1, run.bar + K.gauge * m.gauge * (1 + 0.05 * (w.mult - 1))); if (b < 1 && run.bar >= 1) say('barDolu'); }
       if (m.k('kanal') && w.kanalG < 2 && run.hp < run.maxHp) { run.kanalN = (run.kanalN || 0) + (k || 1); if (run.kanalN >= 20) { run.kanalN = 0; w.kanalG++; heal(1); } }
       if (m.k('sut') && ++w.sutN >= 3) { w.sutN = 0; for (let i = 0; i < m.k('sut'); i++) mini(x.a, x.h || MOUTH, rnd.sign(), 2.6); }
       if (!w.boss && w.phase === 'oyun' && w.bites >= w.quota && !(w.tut && w.tut.step < 8)) callCoffin();
@@ -287,20 +287,24 @@
     }
 
     /* ============ dokunma ============ */
+    // Gelen mermiyi bastonla geri çak. Diş ağızdayken de işler: kazık burnunun dibindeyse dokunuş fırlatmaz, vurur
+    function parry() {
+      const p = w.p; let best = null, bt = 0.3;
+      for (const s of w.shots) { if (s.own) continue; const gap = ((p.a - s.a) * s.dir % TAU + TAU) % TAU, t = gap * w.R / Math.max(40, s.v - s.dir * p.v); if (t < bt && s.h < p.h + 46 && s.h > p.h - 6) { bt = t; best = s; } }
+      if (!best) return false;
+      p.swing = 1; best.own = true; best.dir = p.face; best.v *= 1.35; best.trav = 0; best.life = 5.4; w.stop = 0.04; w.pot += 2 * w.mult; say('cakti', { a: best.a, h: best.h, tip: best.tip }); return true;
+    }
     function tap() {
       const p = w.p, T = w.T; if (w.phase === 'bitti' || w.phase === 'oldu') return;
       if (p.young > 0) { if (p.dash <= 0.02) { p.dash = 0.26; say('atil'); } return; }
       if (p.stun > 0) return;
       if (p.grace > 0 && T.st === 'mouth') { volley(p.grace > K.late * m.win * 0.42 ? 2 : 1); return; }
+      if (T.st === 'mouth' && parry()) return;
       if (T.st === 'mouth') { T.lv = 0; w.mult = 1; launch(); p.swing = 0; say('at', { dir: T.dir }); return; }
       if (p.rec > 0 || p.queue) return;
       const win = m.win;
       if (T.st === 'fly' && T.ttc < K.early * win && Math.abs(T.h - (p.h + MOUTH)) < K.catchH + 10) { p.queue = T.ttc <= K.perfect * win ? 3 : T.ttc <= K.good * win ? 2 : 1; p.queueT = 0.34; p.swing = 1; say('salla'); return; }
-      // gelen mermiyi geri çak
-      let best = null, bt = 0.3;
-      for (const s of w.shots) { if (s.own) continue; const gap = ((p.a - s.a) * s.dir % TAU + TAU) % TAU, t = gap * w.R / Math.max(40, s.v - s.dir * p.v); if (t < bt && s.h < p.h + 46 && s.h > p.h - 6) { bt = t; best = s; } }
-      p.swing = 1;
-      if (best) { best.own = true; best.dir = p.face; best.v *= 1.35; best.trav = 0; best.life = 5.4; w.stop = 0.04; w.pot += 2 * w.mult; say('cakti', { a: best.a, h: best.h, tip: best.tip }); return; }
+      p.swing = 1; if (parry()) return;
       p.rec = K.recover;
       let hit = false; for (const P of w.people) { const d = angDiff(p.a, P.a) * w.R; if (P.dead || P.st === 'fall') continue; if (d * p.face > -8 && Math.abs(d) < 34 && p.h < 30) { P.stun = Math.max(P.stun, 1.5); cancel(P); hit = true; if (P.hold > 0 && T.by === P) { P.hold = 0; T.st = 'mouth'; T.by = null; say('geriAldi', { P }); } } }
       if (w.boss && w.boss.hold > 0 && Math.abs(angDiff(p.a, w.boss.a)) * w.R < 42) { bossRelease(true); hit = true; }
@@ -366,6 +370,7 @@
         if (P.st === 'fall') { P.vh = Math.max(P.vh - 260 * dt, -74); P.h += P.vh * dt; if (P.h <= 0) { P.h = 0; P.vh = 0; P.st = 'yuru'; P.t = 0.3; P.stun = 0.25; say('indi', { P }); } continue; }
         if (P.h > 0) { P.vh -= K.g * dt; P.h = Math.max(0, P.h + P.vh * dt); }
         P.ph += dt; if (P.blush > 0) P.blush = Math.max(0, P.blush - dt);
+        if (P.hold > 0 && (P.froze > 0 || P.stun > 0)) P.hold = Math.max(0.01, P.hold - dt); // sersemken de inceleme süresi işler
         if (P.froze > 0) { P.froze -= dt; P.v = 0; continue; }
         if (P.stun > 0) { P.stun -= dt; P.v *= Math.exp(-8 * dt); continue; }
         const dp = angDiff(P.a, p.a) * w.R, ad = Math.abs(dp), lit = litAt(P.a, 14); P.lit = lit;

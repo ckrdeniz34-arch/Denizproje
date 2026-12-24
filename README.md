@@ -54,7 +54,7 @@ Sonra tarayıcıda `http://localhost:8123`.
 | `js/ui.js`, `js/main.js` | Menüler ve oyun akışı |
 | `js/save.js` | Kayıt |
 | `css/yazi.css` | Yazı tipleri, `tools/yazi.py` ile `fonts/` klasöründen üretilir |
-| `tests/` | Denge botları, baştan sona deneme, kayıt sağlamlığı |
+| `tests/` | Denge botları, baştan sona deneme, kayıt sağlamlığı, kazanç ve rekor |
 
 Oyunda hazır resim ya da ses dosyası yok, hepsi açılışta kodla üretiliyor.
 
@@ -64,6 +64,7 @@ Oyunda hazır resim ya da ses dosyası yok, hepsi açılışta kodla üretiliyor
 node tests/denge.js 40          # botlar 160 tam oyun oynar, zorluk eğrisini yazar
 node tests/bastan-sona.cjs      # gerçek sayfayı menüleriyle oynar (önce sunucuyu aç)
 node tests/kayit.cjs            # bozuk, eksik, geç gelen kayıtlarla açılışı dener
+node tests/kazanc.cjs           # alışveriş, rekor, yarım oyun, silinen kayıt ve baston
 ```
 
 ## Yazı tipleri

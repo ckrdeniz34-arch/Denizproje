@@ -51,9 +51,9 @@
   };
   function clonePal(p) { const r = {}; Object.keys(p).forEach(k => { r[k] = p[k].slice(); }); return r; }
   let intro = 0, outro = 0, coffinAnim = 0, sunDirNow = null, cyCur = 0, titleK = 0;
-  V.title = false; V.pad = 0; // pad: girişte fazladan düğme varsa onun yeri
+  V.title = false; V.pad = V.ust = V.alt = 0; // pad: girişte fazladan düğmenin yeri. ust, alt: çentikli telefonun payı
   // Giriş: logo üstte, düğmeler altta kalsın; gezegen araya sığsın
-  const titleTop = () => Math.min(W * 0.92, 400, H * 0.58) * 0.5 + Math.min(18, H * 0.015) + 14, titleBot = () => H - (H < 700 ? 262 : 292) - V.pad;
+  const titleTop = () => Math.min(W * 0.92, 400, H * 0.58) * 0.5 + Math.min(18, H * 0.015) + 14 + V.ust, titleBot = () => H - (H < 700 ? 262 : 292) - V.pad - V.alt;
   const titleZoom = () => H > W ? clamp((titleBot() - titleTop()) / (2 * (radius() + 58) * S), 0.45, 1) : 0.9, titleCy = () => H > W ? titleTop() + (radius() + 58) * S * titleZoom() + 4 : H * 0.52;
   V.outro = v => { outro = v; };
   V.intro = v => { intro = v; };

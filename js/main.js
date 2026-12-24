@@ -17,7 +17,8 @@
   let quality = 1;
   function fit() {
     const w = Math.max(200, window.innerWidth), h = Math.max(200, window.innerHeight);
-    V.resize(w, h, clamp(Math.min(window.devicePixelRatio || 1, 2.6) * quality, 1, 2.6));
+    const c = getComputedStyle($('giris')); V.ust = Math.max(0, parseFloat(c.paddingTop) - 18) || 0; V.alt = Math.max(0, parseFloat(c.paddingBottom) - 18) || 0; // çentik payı
+    V.resize(w, h, clamp(Math.min(window.devicePixelRatio || 1, 2.6) * quality, 1, 2.6)); U.golge();
   }
   /* Telefon zorlanıyorsa çözünürlüğü sessizce düşür, akıcılık önce gelir. Önce kısa bir an en düşüğü dene:
      kare hızı artmıyorsa sebep çizim değildir (mesela güç tasarrufu 30 kareye kilitlemiştir), netliği geri ver, dinlen.
@@ -56,7 +57,7 @@
   function startRun(o) {
     o = o || {}; const d = S.d, seed = o.gunluk ? hash('gunluk' + dayKey()) : (Math.random() * 4294967296) >>> 0;
     const run = M.run = DD.Sim.newRun({ takim: d.takim, kalici: d.kalici, seed, gunluk: o.gunluk });
-    run.gun = dayKey(); d.toplam.oyun++;
+    run.gun = dayKey(); run.no = Date.now(); d.toplam.oyun++;
     // köyü ezberleyen hep aynı yerden başlamasın
     let first = !o.ders && d.rekor.gece >= 4 ? RNG(seed).pick(['koy', 'sahil', 'sehir']) : 'koy';
     if (o.gunluk) { // herkese aynı gezegen, aynı diş, aynı yaprak
@@ -134,8 +135,16 @@
     const next = () => { M.state = 'kart'; showCards(aged ? 'Yaş ilerliyor: 1 can yerin eksildi.' : run.gece === 13 ? 'Sonsuz gece: güneş hızlanır, dede yaşlanır.' : faiz ? 'Faiz işledi: +' + faiz + ' kan.' : '', !!boss); };
     if (run.gece === 13) win(next); else next();
   }
+  // Rekor ve günün skoru: zaferde, oyun sonunda ve yarım oyun bırakılınca
+  function best(run, g) {
+    const d = S.d, rec = d.rekor;
+    rec.gece = Math.max(rec.gece, g); rec.skor = Math.max(rec.skor, run.skor); rec.seri = Math.max(rec.seri, run.ist.seri);
+    if (run.gunluk) d.gunluk = { gun: run.gun, skor: Math.max(d.gunluk.gun === run.gun ? d.gunluk.skor : 0, run.skor) };
+  }
+  const earn = run => Math.round(run.gece * 2 + Math.sqrt(run.skor) * 0.55 + run.ist.gezegen);
+
   function win(then) {
-    const run = M.run, i = run.ist; M.state = 'zafer'; M.sonra = then; S.d.toplam.zafer++; S.d.altin += 40; S.write(); A.sfx('kazan');
+    const run = M.run, i = run.ist; M.state = 'zafer'; M.sonra = then; S.d.toplam.zafer++; S.d.altin += 40; best(run, 12); S.write(); A.sfx('kazan');
     U.over({
       zafer: true, gece: 12, skor: run.skor, seri: i.seri, isirik: i.isirik, rekor: {}, manset: 'SON DAKİKA: Drakula gerçek dişlerine kavuştu, beğenmedi',
       laf: 'Diş Perisi pes etti, dişleri geri verdi. Dede taktı, sıktı, çıkardı: "Protez daha rahatmış."',
@@ -185,12 +194,9 @@
   function over() {
     const run = M.run, w = M.w, d = S.d, i = run.ist, g = run.gece, rec = d.rekor; toMenu('bitti'); A.music('menu'); mergeAlbum();
     if (w.G.boss && !run.gunluk) d.yenik[w.G.boss] = (d.yenik[w.G.boss] || 0) + 1;
-    const rekor = { gece: g > rec.gece, skor: run.skor > rec.skor, seri: i.seri > rec.seri };
-    rec.gece = Math.max(rec.gece, g); rec.skor = Math.max(rec.skor, run.skor); rec.seri = Math.max(rec.seri, i.seri);
+    const rekor = { gece: g > rec.gece, skor: run.skor > rec.skor, seri: i.seri > rec.seri }; best(run, g);
     ['isirik', 'vole', 'kendi'].forEach(k => { d.toplam[k] += i[k]; }); d.toplam.sure += Math.round(i.sure);
-    const altin = Math.round(g * 2 + Math.sqrt(run.skor) * 0.55 + i.gezegen); d.altin += altin;
-    if (run.gunluk) d.gunluk = { gun: run.gun, skor: Math.max(d.gunluk.gun === run.gun ? d.gunluk.skor : 0, run.skor) };
-    d.yarim = null; S.write();
+    const altin = earn(run); d.altin += altin; S.done(run); d.yarim = null; S.write();
 
     // yorumlar: biri yaşanandan, biri genelden
     const gor = run.gor || {}, extra = { kendi: i.kendi, yandi: w.cause === 'gunes', dolmus: run.dolmus, terlik: run.terlikYedi, halay: run.halay };
@@ -216,11 +222,11 @@
         U.hint('Diş gezegeni dolanıp arkandan gelecek...'); if (t.wait) { next(); break; }
         t.arm = true; if (T.st === 'mouth') { t.step = 1; t.arm = false; } break;
       case 3: if (t.wait) U.hint('DOKUN!', true); else { U.hint('Vole! Diş hızlandı, artık her ısırık 2 kat kan.'); if (tutT > 2) next(); } break;
-      case 4: U.hint(T.st === 'mouth' ? 'Yine fırlat. Halka daralınca vur!' : 'Halka daralınca yine dokun. İki vole daha!'); if (t.vole >= 3 || tutT > 26) next(); break;
-      case 5: U.hint('Şimdi dokunma: dişi yakala, biriken kan senin olsun.'); if ((seen.banka && tutT > 2.4) || tutT > 14) next(); break;
+      case 4: U.hint(T.st === 'mouth' ? 'Yine fırlat. Halka daralınca vur!' : 'Halka daralınca yine dokun. ' + (t.vole > 1 ? 'Bir' : 'İki') + ' vole daha!'); if (t.vole >= 3 || tutT > 26) next(); break;
+      case 5: U.hint(T.st === 'mouth' && w.p.grace <= 0 && !seen.banka ? 'Dişi bir kez daha fırlat, sonra hiç dokunma.' : 'Şimdi dokunma: dişi yakala, biriken kan senin olsun.'); if ((seen.banka && tutT > 2.4) || tutT > 14) next(); break;
       case 6: U.hint('Parmağını hızla yukarı kaydır ya da sarı ok düğmesine bas: zıpla.'); if (seen.zipla || tutT > 16) next(); break;
-      case 7: U.hint('Güneş seni çok seviyor ama sarılınca yakıyor. Hep karanlık tarafta kal.'); if (tutT > 5) next(); break;
-      case 8: U.hint('Gezegenin ortası kanla dolunca tabut iner. Isırmaya devam!'); if (w.phase === 'tabut') { t.step = 9; tutT = 0; } break;
+      case 7: U.hint('Güneş seni çok seviyor ama sarılınca yakıyor. Hep karanlık tarafta kal.'); if (tutT > 5) { next(); w.quota = Math.max(w.quota, w.bites + 5); } break;
+      case 8: U.hint('Ortadaki sayı kadar boyun daha ısır, tabut insin.'); if (w.phase === 'tabut') { t.step = 9; tutT = 0; } break;
       case 9: U.hint(w.coffin && w.coffin.land ? 'Sarı okları izle, tabuta gir!' : ''); break;
     }
     if (t.step < 8 && w.bites >= w.quota - 1) w.quota = w.bites + 2; // dersler bitmeden sayaç sıfırlanmasın
@@ -247,7 +253,7 @@
       case 'bossOldu': A.music('oyun', true); break;
       case 'girdi': A.music('sus', true); U.hint(''); break;
       case 'oldu': A.music('sus', true); A.stopLoops(); break;
-      case 'doydu': if (!S.d.doydu && !w.tut) { S.d.doydu = 1; U.banner('Diş doydu!', 'Dört boyundan sonra ağzı dolar. Yakala ya da vole vur, boşalsın.', 4.2); } break;
+      case 'doydu': if (!S.d.doydu && !w.tut) { S.d.doydu = 1; U.banner('Diş doydu!', w.m.cap + ' boyundan sonra ağzı dolar. Yakala ya da vole vur, boşalsın.', 4.2); } break;
       case 'barDolu': if (!S.d.genc) U.banner('Delikanlı barı doldu!', 'Güneş gözlüklü düğmeye bas, ' + w.m.young + ' saniye gençleş.', 3); break;
     }
   };
@@ -286,7 +292,7 @@
     if (on) { U.pause(M.w); U.show('durdu', true); A.stopLoops(); A.duck(0.35, 9999); } else { U.show(null); A.duck(1, 0); }
   }
   function apply(k) {
-    const a = S.d.ayar; A.volume('sfx', a.ses ? 1 : 0); A.volume('mus', a.muzik ? 1 : 0); V.shakeOff = !a.sarsinti; document.body.classList.toggle('solak', !!a.solak); if (k) S.write();
+    const a = S.d.ayar; A.volume('sfx', a.ses ? 1 : 0); A.volume('mus', a.muzik ? 1 : 0); V.shakeOff = !a.sarsinti; document.body.classList.toggle('solak', !!a.solak); if (M.paused) A.duck(0.35, 9999); if (k) S.write();
   }
 
   /* ---------- düğmeler ---------- */
@@ -299,7 +305,7 @@
         const old = label.textContent; until = performance.now() + 3200; label.textContent = y.gece + '. gece silinsin mi?';
         setTimeout(() => { until = 0; if (/silinsin mi/.test(label.textContent)) label.textContent = old; }, 3200); return;
       }
-      until = 0; fn();
+      until = 0; if (y && y.gece > 1) { best(y, y.gece); S.d.altin += earn(y); S.done(y); } fn(); // bırakılan oyunun emeği boşa gitmesin
     });
   }
   function buy(kind, id) {
@@ -350,7 +356,10 @@
   async function boot() {
     try {
       U.progress(12);
-      S.onRemote = d => { apply(); U.settings(d, apply); if (M.state === 'giris') { U.title(d); U.setTeeth(d.takim); } if (U.open === 'dolap') U.shelf(d, buy); };
+      S.onRemote = d => {
+        apply(); U.settings(d, apply); if (/^(oyun|kart|harita)$/.test(M.state) && d.yarim && d.yarim.run.gece > M.run.gece) goTitle(); // geç gelen, daha ileri yarım oyunu yeni oyun silmesin
+        if (M.state === 'giris') { U.title(d); U.setTeeth(d.takim); } if (U.open === 'dolap') U.shelf(d, buy);
+      };
       S.load();
       // yazı tipi gelmezse de oyun açılsın
       const faces = []; if (document.fonts && document.fonts.forEach) document.fonts.forEach(f => { faces.push(f.load().catch(() => {})); });
@@ -364,7 +373,7 @@
       I.urgent = () => { const w = M.w; return !!w && ((w.T.st === 'fly' && w.T.ttc < DD.Sim.K.early * w.m.win) || w.p.grace > 0 || !!(w.tut && w.tut.wait)); };
       if (window.claude && window.claude.use) await Promise.race([S.hazir, wait(1500)]); // hesaptaki kayıt yetişirse girişte hazır olsun
       goTitle(); U.progress(100); U.loaded(); lastT = performance.now(); requestAnimationFrame(frame);
-      setTimeout(() => { A.prebake('menu'); A.prebake('oyun'); }, 700); // müzik, daha kimse dokunmadan arkada hazırlanır
+      setTimeout(() => { A.prebake('oyun'); A.prebake('menu'); }, 500); // müzik, daha kimse dokunmadan arkada hazırlanır
     } catch (e) { console.error(e); U.fail('Oyun açılırken bir şey ters gitti: ' + e.message); }
   }
 

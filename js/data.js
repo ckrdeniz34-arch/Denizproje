@@ -199,7 +199,7 @@
   /* İlk karşılaşmada bir kez gösterilen tanışma notları (önem sırasıyla) */
   const TANIS = {
     horoz: 'Öterse güneş heyecanlanıp sana koşar. Ötmeden ısır.',
-    avci: 'Attığı kazık gezegeni dolanır. Üstünden zıpla ya da bastonla geri çak.',
+    avci: 'Attığı kazık gezegeni dolanır. Üstünden zıpla ya da tam önüne gelince dokun, baston geri çaksın.',
     disci: 'Önünden gelen dişi kapar, bakar, geri fırlatır. Sırtını döndüğü an gönder.',
     sarim: 'Sarımsak kolyesi ilk dişi geri sektirir. Kolye kopunca bir daha gönder.',
     bekci: 'Feneri güneş gibi yakar. Işığının önünde durma.',
@@ -208,7 +208,7 @@
     patron: 'Ensesi kalın, üç ısırıkta anca.',
     zurafa: 'Boyun uzun, bereket bol: tam beş ısırık.',
     sarim_bitki: 'Yerdeki sarımsaklara basma, üstünden zıpla.',
-    b_helsing: 'Çelik boyunluğu soğuk dişi önden sektirir. Arkasından vur ya da iki voleyle kızdırıp gönder. Kazıklarını bastonla geri çak.',
+    b_helsing: 'Çelik boyunluğu soğuk dişi önden sektirir. Arkasından vur ya da iki voleyle kızdırıp gönder. Kazık tam önüne gelince dokun, baston geri çaksın.',
     b_basdisci: 'Önünden gelen dişi kapar, arkasından vur. Kaparsa yanına koş, geri al. Matkapla gelince üstünden zıpla.',
     b_peri: 'Yüksekte uçar. Zıplarken fırlat ya da dalışa geçtiği an vur. Yerdeki dişini sakın unutma.',
   };
@@ -220,7 +220,7 @@
     'Güneş sana en kısa yoldan gelir. Bir yana koşup kandır, öbür yana kaç.',
     'Binaların gölgesinde güneş yakmaz.',
     'Hızlanan diş boyunluğu da sarımsağı da deler geçer.',
-    'Kazık tam önündeyken bastonu salla, sahibine geri gitsin.',
+    'Kazık tam önüne gelince dokun, baston onu sahibine geri yollasın.',
     'Yüzün ne yana dönükse diş o yana gider. Önce belalıyı ısır.',
     'Üst üste üç tam vole, çarpana bir tane daha ekler.',
     'Yere düşen diş zıplaya zıplaya sana döner. Ama koşup alırsan dişçiye kaptırmazsın.',
@@ -253,7 +253,7 @@
   // Oyun sonu: dede neden gitti
   const SON = {
     gunes: 'Başına güneş geçti. Güneş hâlâ el sallıyor.', fener: 'Bekçinin fenerine yakalandı. Kimliği de yoktu.', flas: 'Flaş patladı, dede karardı.',
-    ayna: 'Başdişçi aynayla güneşi yüzüne tuttu.', matkap: 'Kanal tedavisi yarıda kaldı.', kazik: 'Avcının kazığı yerini buldu.', sarimsak: 'Sarımsak çarptı. Tansiyona iyi gelir derlerdi.',
+    ayna: 'Başdişçi aynayla güneşi yüzüne tuttu.', matkap: 'Kanal tedavisi yarıda kaldı.', kazik: 'Kazık yerini buldu.', sarimsak: 'Sarımsak çarptı. Tansiyona iyi gelir derlerdi.',
     peynir: 'Otlu peynirin altında kaldı.', para: 'Para çarptı, hem de bozuk para.', peri: 'Peri hem dişi hem dedeyi götürdü.',
   };
 

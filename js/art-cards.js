@@ -48,6 +48,8 @@
   function sticker(w, h, draw, lineC, lw) {
     const k = ratio(), [t, q] = canvas(w, h, k); q.translate(w / 2, h / 2); draw(q); const [c, g] = canvas(w, h, k); g.setTransform(1, 0, 0, 1, 0, 0); const [s, sg] = canvas(w, h, k); sg.setTransform(1, 0, 0, 1, 0, 0); sg.drawImage(t, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = lineC || C.ink; sg.fillRect(0, 0, s.width, s.height); const r = (lw || 2) * k; for (let i = 0; i < 24; i++) g.drawImage(s, Math.cos(i / 24 * TAU) * r, Math.sin(i / 24 * TAU) * r); g.drawImage(t, 0, 0); c.style.width = w + 'px'; c.style.height = h + 'px'; return c;
   }
+  // Vanlı Helsing'i avcıdan ayıran çelik boyunluk
+  function steel(g) { shaded(g, q => rr(q, -6.6, -1.8, 13.2, 9.6, 2.4), '#e3eaf7', '#8d9bbb', 1.8, -1); [1.2, 4.6].forEach(y => { g.beginPath(); g.moveTo(-6, y); g.lineTo(6, y); line(g, '#8d9bbb', 0.8); }); [-4.4, 4.4].forEach(x => { el(g, x, 2.9, 0.8); fill(g, C.ink); }); }
   DD.Pic = {
     card: (id, size) => sticker(size, size, g => { g.scale(size / 72, size / 72); if (ICON[id]) ICON[id](g); }, C.ink, 2),
     teeth: (skin, size, open) => sticker(size, size * 0.8, g => { const s = size / 27; teeth(g, skin, -s * 0.4, 0, s, 0, open === undefined ? 0.26 : open); }, C.ink, 2.2),
@@ -58,11 +60,11 @@
       const st = T.yapi, n = Math.min(5, st.length), put = (a, h, fn, s) => { g.save(); g.rotate(a); g.translate(R + h, 0); g.rotate(Math.PI / 2); g.scale(s, s); fn(); g.restore(); };
       for (let i = 0; i < n; i++) put(-Math.PI / 2 + (i + 0.5) / n * TAU, 0, () => { find(st[i]).draw(g); if (st[i] === 'dolap') return; if (st[i] === 'degirmen') use(g, 'kanat', 0, -36, 0.3, 0.8); }, 0.5);
       g.drawImage(soil, -R - 6, -R - 6, (R + 6) * 2, (R + 6) * 2); el(g, 0, 0, core); fill(g, C.blood); g.save(); el(g, 0, 0, core); g.clip(); g.fillStyle = '#3f2468'; g.fillRect(-core, -core, core * 2, core * 0.9); g.restore(); el(g, -6, -8, 6, 3, -0.6); fill(g, 'rgba(255,255,255,.35)');
-      if (G.boss) { const id = G.boss === 'helsing' ? 'h_avci' : G.boss === 'basdisci' ? 'h_disci' : 'peri_b'; use(g, id, -4, 24, 0, 2.2); }
+      if (G.boss) { const id = G.boss === 'helsing' ? 'h_avci' : G.boss === 'basdisci' ? 'h_disci' : 'peri_b'; if (G.boss === 'helsing') { g.save(); g.translate(-3, 25); g.scale(2.2, 2.2); steel(g); g.restore(); } use(g, id, -4, 24, 0, 2.2); }
       c.style.width = size + 'px'; c.style.height = size + 'px'; return c;
     },
     dede: size => sticker(size, size, g => { const s = size / 66; g.scale(s, s); g.translate(-3, 27); [['dr_yaka', 1, -26, 0], ['dr_bacak', -3, -11, 0.1], ['dr_bacak', 3, -11, -0.1], ['dr_govde', 0, -11, 0], ['dr_bas0', 3, -26, 0], ['dr_baston', 13, -17, 0], ['dr_kol', 4, -22, -0.95]].forEach(p => use(g, ...p)); }, '#fff1d6', 2.4),
-    face: (tip, size) => sticker(size, size, g => { const s = size / 34; g.scale(s, s); if (tip === 'horoz') { g.translate(-3, 12); g.scale(0.92, 0.92); use(g, 'horoz_b', 0, 0, 0, 1); } else if (tip === 'zurafa') { g.translate(-4, 6); g.scale(0.95, 0.95); use(g, 'zurafa_b', 0, 0, 0, 1); } else if (tip === 'b_peri') { g.translate(1, 11); g.scale(0.82, 0.82); use(g, 'peri_b', 0, 0, 0, 1); } else { g.translate(-1.6, 8.6); g.scale(0.88, 0.88); use(g, 'h_' + (tip === 'b_helsing' ? 'avci' : tip === 'b_basdisci' ? 'disci' : tip), 0, 0, 0, 1); } }, C.ink, 1.8),
+    face: (tip, size) => sticker(size, size, g => { const s = size / 34; g.scale(s, s); if (tip === 'horoz') { g.translate(-3, 12); g.scale(0.92, 0.92); use(g, 'horoz_b', 0, 0, 0, 1); } else if (tip === 'zurafa') { g.translate(-4, 6); g.scale(0.95, 0.95); use(g, 'zurafa_b', 0, 0, 0, 1); } else if (tip === 'b_peri') { g.translate(1, 11); g.scale(0.82, 0.82); use(g, 'peri_b', 0, 0, 0, 1); } else { g.translate(-1.6, tip === 'b_helsing' ? 6.6 : 8.6); g.scale(0.88, 0.88); if (tip === 'b_helsing') steel(g); use(g, 'h_' + (tip === 'b_helsing' ? 'avci' : tip === 'b_basdisci' ? 'disci' : tip), 0, 0, 0, 1); } }, C.ink, 1.8),
     ids: Object.keys(ICON),
   };
 })(window.DD = window.DD || {});

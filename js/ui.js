@@ -13,7 +13,9 @@
 
   const U = DD.UI = { open: null };
 
-  U.show = (id, dim) => { if (id && id !== U.open) { calm = performance.now() + 350; cap = calm + 2150; } SCREENS.forEach(s => { $(s).hidden = s !== id; }); U.open = id || null; $('kararti').classList.toggle('acik', !!dim); $('hud').hidden = !!id && id !== 'durdu' || !U.inGame; if (id) $(id).scrollTop = 0; };
+  U.show = (id, dim) => { if (id && id !== U.open) { calm = performance.now() + 350; cap = calm + 2150; } SCREENS.forEach(s => { $(s).hidden = s !== id; }); U.open = id || null; $('kararti').classList.toggle('acik', !!dim); $('hud').hidden = !!id && id !== 'durdu' || !U.inGame; if (id) $(id).scrollTop = 0; U.golge(); };
+  // Düğmelerin arkasındaki gölge yalnızca gazete ekrana sığmayınca gerekir
+  U.golge = () => { const e = $('bitti'); e.classList.remove('uzun'); e.classList.toggle('uzun', e.scrollHeight > e.clientHeight + 1); };
   U.inGame = false;
 
   /* ---------- göstergeler ---------- */
@@ -22,7 +24,7 @@
     const r = w.run, p = w.p;
     if (H.hp !== r.hp || H.max !== r.maxHp) { const box = $('kalpler'); if (H.max !== r.maxHp) { box.innerHTML = ''; for (let i = 0; i < r.maxHp; i++) { const s = el('span'); s.innerHTML = KALP; box.append(s); } } [...box.children].forEach((c, i) => { c.className = i < r.hp ? '' : 'bos' + (i < H.hp && i >= r.hp ? ' vur' : ''); }); box.setAttribute('aria-label', r.hp + ' can'); H.hp = r.hp; H.max = r.maxHp; }
     if (H.kan !== r.kan) { const k = $('kan'); k.lastElementChild.textContent = fmt(r.kan); if (r.kan > H.kan && H.kan >= 0) { k.classList.remove('art'); void k.offsetWidth; k.classList.add('art'); } H.kan = r.kan; }
-    const bar = p.young > 0 ? p.young / w.m.young : r.bar; if (Math.abs(H.bar - bar) > 0.004 || H.young !== p.young > 0) { $('btnGenc').querySelector('.dolu').style.strokeDashoffset = 219.9 * (1 - bar); $('btnGenc').classList.toggle('hazir', bar >= 1 || p.young > 0); H.bar = bar; H.young = p.young > 0; }
+    const bar = p.young > 0 ? p.young / w.m.young : r.bar; if (Math.abs(H.bar - bar) > 0.004 || (bar >= 1) !== (H.bar >= 1) || H.young !== p.young > 0) { $('btnGenc').querySelector('.dolu').style.strokeDashoffset = 219.9 * (1 - bar); $('btnGenc').classList.toggle('hazir', bar >= 1 || p.young > 0); H.bar = bar; H.young = p.young > 0; }
     const b = p.young > 0 ? 0 : Math.min(1, p.burn); if (Math.abs(H.burn - b) > 0.02) { $('yanik').style.opacity = b < 0.03 ? 0 : (0.15 + b * 0.8).toFixed(2); H.burn = b; }
     // Kumanda kolu parmağın bastığı yere gelir, bırakınca köşesine döner
     const st = DD.Input.stick, kol = $('kol');
@@ -82,6 +84,7 @@
   /* ---------- başucu ---------- */
   let tab = 'dis';
   U.shelf = (d, act) => {
+    U.shelfAct = act; // sekme değişince de aynı alışveriş çalışsın
     const p = $('dolapPara'); p.innerHTML = ''; p.append(el('b', '', fmt(d.altin)), document.createTextNode(' altın dişin var.')); document.querySelectorAll('.sekme button').forEach(b => { b.classList.toggle('secili', b.dataset.s === tab); b.setAttribute('aria-selected', b.dataset.s === tab); }); const box = $('dolapIc'); box.innerHTML = '';
     if (tab === 'dis') Object.keys(D.TAKIM).forEach(id => { const T = D.TAKIM[id], own = !!d.takimlar[id], on = d.takim === id, r = el('div', 'raf'), g = el('span', 'bardak' + (on ? ' bos' : own ? '' : ' kilit')); if (!on) g.append(DD.Pic.teeth(id, 68, 0.12)); const y = el('div'); y.append(el('h3', '', T.ad), el('p', '', T.not)); const b = el('button', 'btn ' + (on ? 'takili' : own ? '' : 'al'), on ? 'Ağzında' : own ? 'Tak' : T.fiyat + ' altın diş'); if (on || (!own && d.altin < T.fiyat)) b.disabled = true; tap(b, () => act('takim', id)); y.append(b); r.append(g, y); box.append(r); });
     else if (tab === 'destek') Object.keys(D.KALICI).forEach(id => { const K = D.KALICI[id], lv = d.kalici[id] || 0, full = lv >= K.en, r = el('div', 'raf'), g = el('span', 'duz'); g.append(DD.Pic.card({ kalp: 'tirnak', kart: 'kanal', kan: 'kanter', bar: 'delikan' }[id], 72)); const y = el('div'); y.append(el('h3', '', K.ad), el('p', '', K.not + (K.en > 1 ? ' (' + lv + '/' + K.en + ')' : ''))); const b = el('button', 'btn ' + (full ? 'takili' : 'al'), full ? 'Alındı' : K.fiyat[lv] + ' altın diş'); if (full || d.altin < K.fiyat[lv]) b.disabled = true; tap(b, () => act('kalici', id)); y.append(b); r.append(g, y); box.append(r); });
