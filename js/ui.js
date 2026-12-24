@@ -21,9 +21,14 @@
     if (H.kan !== r.kan) { const k = $('kan'); k.lastElementChild.textContent = fmt(r.kan); if (r.kan > H.kan && H.kan >= 0) { k.classList.remove('art'); void k.offsetWidth; k.classList.add('art'); } H.kan = r.kan; }
     const bar = p.young > 0 ? p.young / w.m.young : r.bar; if (Math.abs(H.bar - bar) > 0.004 || H.young !== p.young > 0) { $('btnGenc').querySelector('.dolu').style.strokeDashoffset = 219.9 * (1 - bar); $('btnGenc').classList.toggle('hazir', bar >= 1 || p.young > 0); H.bar = bar; H.young = p.young > 0; }
     const b = p.young > 0 ? 0 : Math.min(1, p.burn); if (Math.abs(H.burn - b) > 0.02) { $('yanik').style.opacity = b < 0.03 ? 0 : (0.15 + b * 0.8).toFixed(2); H.burn = b; }
-    const st = DD.Input.stick, kol = $('kol'); if (st) { const dx = Math.max(-34, Math.min(34, st.x - st.x0)); if (!U.kolOn) { U.kolOn = true; kol.style.opacity = 0.9; } kol.lastElementChild.style.transform = `translateX(${dx.toFixed(1)}px)`; } else if (U.kolOn) { U.kolOn = false; kol.style.opacity = ''; kol.lastElementChild.style.transform = ''; }
+    // Kumanda kolu parmağın bastığı yere gelir, bırakınca köşesine döner
+    const st = DD.Input.stick, kol = $('kol');
+    if (st) {
+      if (!U.kolOn) { U.kolOn = true; const r = kol.getBoundingClientRect(); U.kolX = r.left + r.width / 2; U.kolY = r.top + r.height / 2; U.kolS = r.width / 104; kol.style.opacity = 0.9; kol.style.transformOrigin = 'center'; }
+      kol.style.transform = `translate(${(st.x0 - U.kolX).toFixed(1)}px,${(st.y0 - U.kolY).toFixed(1)}px) scale(${U.kolS.toFixed(2)})`; kol.lastElementChild.style.transform = `translateX(${Math.max(-34, Math.min(34, st.x - st.x0)).toFixed(1)}px)`;
+    } else if (U.kolOn) { U.kolOn = false; kol.style.opacity = kol.style.transform = kol.style.transformOrigin = ''; kol.lastElementChild.style.transform = ''; }
   };
-  U.hudReset = () => { H.hp = H.max = H.kan = H.bar = H.burn = -1; $('yanik').style.opacity = 0; };
+  U.hudReset = () => { U.kolOn = false; const kk = $('kol'); kk.style.opacity = kk.style.transform = kk.style.transformOrigin = kk.lastElementChild.style.transform = ''; H.hp = H.max = H.kan = H.bar = H.burn = -1; $('yanik').style.opacity = 0; };
   let tanT = 0; U.banner = (a, b, sec) => { const t = $('tanit'); t.innerHTML = ''; const d = el('div'); d.append(el('h2', '', a)); if (b) d.append(el('p', '', b)); t.append(d); t.classList.add('acik'); clearTimeout(tanT); tanT = setTimeout(() => t.classList.remove('acik'), (sec || 2.4) * 1000); };
   U.bannerOff = () => { clearTimeout(tanT); $('tanit').classList.remove('acik'); };
   let hintNow = ''; U.hint = (txt, now) => { const k = (now ? '!' : '') + (txt || ''); if (k === hintNow) return; hintNow = k; const b = $('ders'); b.innerHTML = ''; if (txt) b.append(el('div', now ? 'simdi' : '', txt)); };
