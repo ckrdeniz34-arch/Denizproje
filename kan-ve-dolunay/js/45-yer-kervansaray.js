@@ -7,9 +7,9 @@
     const A = {};
     // modeldeki nokta (glTF uzayı) -> dünya
     A.dunya = (o, p) => [o.x + (p[0] * o.c + p[2] * o.s) * o.k, o.y + p[1] * o.k, o.z + (p[2] * o.c - p[0] * o.s) * o.k];
-    // Pişmiş kehribar: pencere camı ('cam' katmanı) ve duvardaki kehribar ışık lekeleri (köşe başına aK.w = 0) toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6).
-    // Motor bunu kendisi yaparsa değiştirecek satır bulunmaz, zararsız kalır
-    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material; t.vertexShader = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'); t.fragmentShader = t.fragmentShader.replace('vec3 lam = kar3(', 'vec3 lam = abs(vK - 9.) < .1 ? vec3(1.5, .42, .30) : fract(vK) > .1 ? vec3(1.6, .90, .40) : kar3('); } } };
+    // Pişmiş kehribar: ocak, pencere ve kandillerin duvara vuran ışığı köşelere işlidir (aK.w = 0) ve toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6); pencere camı da koyu kehribar olur.
+    // Motorun gölgelendiricisine iki küçük ek; aranan satırlar değişmişse hiçbir şey yapılmaz (o zaman duvar lekeleri sahibin renginde yanar)
+    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material, v = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'), f = t.fragmentShader.replace(/(vec3 lam = [^;]*;)/, '$1 if (fract(vK) > .1) lam = vec3(1.6, .90, .40); else if (abs(vK - 9.) < .1) lam = vec3(1.5, .42, .30);'); if (v !== t.vertexShader && f !== t.fragmentShader) { t.vertexShader = v; t.fragmentShader = f; } } } };
     // modelin içindeki fenerler (ek.isik) sahibin renginde yanar
     A.fenerler = (o, m, ek) => { for (const p of m.ek.isik || []) { const w = A.dunya(o, p); KD.Isiklar.push(Object.assign({ x: w[0], y: w[1], z: w[2], r: 9, alev: 0 }, ek)); } };
     // sokak lambası: kolu (hx, hz) noktasına uzanır
@@ -39,11 +39,11 @@ void main(){ vec4 c = texture(t, vUv); vec2 p = (vUv - .5) * ${KD.DUNYA.boy.toFi
   KD.Yer.push({ ad: 'kervansaray', modeller: [['kervansaray', { adet: 1, lod: 45, uzak: 700 }], ['kervan_kapi', { adet: 1, lod: 40, uzak: 140 }], ['kemer_isik', { adet: 4, uzak: 200, golge: false }], ['vagon', { adet: 4, lod: 30, uzak: 170 }]].concat(YA.ESYA),
     koy() {
       const V = KD.Varlik, yer = KD.Bolge.id.kervansaray.yer = KD.Bolge.id.kervansaray.yer || {}; YA.sicak(['kervansaray']);
-      YA.zemin([['k', 0, 330, -10, 29.4, 23.4], ['k', 3, 330, -10, 29.4, 23.4], ['d', 1, 330, -10, 15.5, 18], ['d', 2, 346, 6, 7.5, 11.5], ['s', 0, 303, -10, 286, -10, 3.4], ['s', 0, 286, -10, 262, -14, 3], ['s', 0, 352, 6, 369, 21, 2.6], ['d', 0, 290, -10, 4, 7], ['d', 0, 369, 21, 3, 5.2]]);
+      YA.zemin([['k', 0, 330, -10, 29.4, 23.4], ['k', 3, 330, -10, 29.4, 23.4], ['d', 1, 330, -10, 15.5, 18], ['d', 2, 346, 6, 7.5, 11.5], ['s', 0, 303, -10, 286, -10, 3.4], ['s', 0, 286, -10, 262, -14, 3], ['s', 0, 352, 6, 369, 21, 2.6], ['s', 0, 332.7, -34, 332.7, -44, 1.9], ['s', 0, 327.3, 14, 327.3, 24, 1.9], ['d', 0, 290, -10, 4, 7], ['d', 0, 369, 21, 3, 5.2]]);
       const h = V.koy('kervansaray', S[0], S[1], 0, 1, 1, 0.05), ek = V.yap.kervansaray.ek; for (const p of ek.isik) { const w = YA.dunya(h, p); KD.Isiklar.push({ x: w[0], y: w[1], z: w[2], r: 9 + (p[3] > 1 ? 3 : 0), alev: 0, renk: 'amber', g: p[3] * 0.7 }); }
       const a = YA.dunya(h, ek.ates); KD.Isiklar.push({ x: a[0], y: a[1], z: a[2], r: 11, alev: 1, g: 1.2 });
-      for (const v of [[309.6, 3.4, 0.6], [288.5, 6.5, 2.2], [279.5, -26, -0.4], [311.2, -23.6, 2.75]]) V.koy('vagon', v[0], v[1], v[2], 1, 1, 0);
-      YA.kedi(h, [13.9, 0.42, 14.9], [346, 6]); YA.lamba(284, -4.2, 285, -10); YA.lamba(284, -15.8, 285, -10); for (const e of [['fici', 296.2, -18.5, 0], ['sandik', 296.4, -20.0, 0.2], ['sandik', 296.4, -20.0, -0.3, 0.7, 0.9], ['kup', 309.6, -25.6, 0], ['sandik', 336.8, 6.2, 0.3], ['fici', 351.9, -4.4, 1]]) V.koy(e[0], e[1], e[2], e[3], e[4] || 1, 1, (e[5] || 0) - 0.03);
+      for (const v of [[309.6, 3.4, 0.6], [288.5, 6.5, 2.2], [269.5, -23, -0.4], [311.2, -23.6, 2.75]]) V.koy('vagon', v[0], v[1], v[2], 1, 1, 0);
+      YA.kedi(h, [13.9, 0.42, 14.9], [346, 6]); for (const e of [['fici', 311.0, -26.2, 0], ['kup', 309.6, -25.6, 0], ['sandik', 336.8, 6.2, 0.3], ['fici', 351.9, -4.4, 1]]) V.koy(e[0], e[1], e[2], e[3], e[4] || 1, 1, (e[5] || 0) - 0.03);
       // inen kapı: yukarıda durur, in(true) 0.45 saniyede düşer. Kapalıyken yolu keser
       const k = V.koy('kervan_kapi', 297.75, -10, -Math.PI / 2, 1, 1, 0.1), y0 = k.y, kapi = { o: k, kapali: false, v: 0, h: 5.6 }; k.y = y0 + 5.6; const sek = k.carp || []; for (const o of sek) o.yok = true;
       kapi.in = b => { if (b === kapi.kapali) return; kapi.kapali = b; kapi.v = 0; for (const o of sek) o.yok = !b; }; if (KD.Ana && KD.Ana.sistemler) KD.Ana.sistemler.push({ adim(dt, w) { if (kapi.kapali && kapi.h > 0) { kapi.v += 38 * w; kapi.h = Math.max(0, kapi.h - kapi.v * w); if (!kapi.h) { KD.yay('kapiIndi', { x: 297.75, y: y0, z: -10 }); if (KD.O && KD.Kam && Math.hypot(KD.O.x - 297.75, KD.O.z + 10) < 70) KD.Kam.vur(9); } k.y = y0 + kapi.h; } else if (!kapi.kapali && kapi.h < 5.6) { kapi.h = Math.min(5.6, kapi.h + 1.6 * w); k.y = y0 + kapi.h; } } });

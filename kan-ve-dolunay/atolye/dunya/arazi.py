@@ -75,7 +75,7 @@ for k, (cx, cz, r, ys) in BOLGE.items():
     d = np.hypot(X - cx, Z - cz); y = ys if ys is not None else float(np.median(H[d < r * .8])); KOT[k] = y; t = ss(r * 1.5, r * .8, d) if k != 'kizilkale' else ss(56, 48, np.hypot(X / 1.12, Z + 402)); H = H * (1 - t) + (y + .35 * fbm(X, Z, 1 / 22, 2, 130)) * t
 KOT['gumusgol'] = float(H[int((16 + S) / 1.25), int(S / 1.25)]); KOT['taskopru'] = 24.5
 # nöbet ateşlerinin çevresi düz (7 m) olsun: noktalar oyunun js/30-veri.js dosyasındakilerle aynıdır
-NOBET = [(-236, -214), (-296, -272), (-206, -284), (216, -236), (272, -288), (286, -220), (-288, 8), (-334, -46), (-350, 40), (-28, 102), (38, -66), (290, -10), (352, -10), (330, -46), (-232, 228), (-286, 300), (-282, 228), (216, 244), (286, 202), (322, 282), (0, -146), (0, -234), (-46, -236), (-54, 240), (18, 238), (-14, 220)]
+NOBET = [(-236, -214), (-296, -272), (-206, -284), (216, -236), (272, -288), (286, -220), (-288, 8), (-334, -46), (-350, 40), (-28, 102), (38, -66), (290, -10), (352, -10), (330, -46), (-232, 228), (-286, 300), (-282, 228), (216, 244), (286, 202), (322, 282), (0, -146), (0, -234), (-4, -117), (-54, 240), (18, 238), (-14, 220)]
 for cx, cz in NOBET: d = np.hypot(X - cx, Z - cz); y = float(np.median(H[d < 5])); t = ss(12.5, 6.5, d); H = H * (1 - t) + y * t
 # --- yollar --- (köprü ayakları: gorge üstünde y ayrı, burada yalnız kıyılara kadar)
 sp = [(270 + (47.5 - 31 * t) * np.cos(-2.6 + 7.6 * t), 260 + (47.5 - 31 * t) * np.sin(-2.6 + 7.6 * t)) for t in np.linspace(0, 1, 26)]  # maden sarmal yolu
