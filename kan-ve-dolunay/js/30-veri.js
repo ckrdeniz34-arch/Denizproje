@@ -27,7 +27,7 @@ KD.VERI = {
   },
   can: { komutan: 900, elci: 400, rakip: 2600, rakipPay: [0.65, 0.8, 1], lider: 12000, kafes: 60, makara: 300 },
   denge: { komutan: 240, elci: 120, rakip: 420, lider: 420 },
-  tas: { adM: 90, dalgaPayi: 75, komutanEsigi: 60, komutanPayi: 25, dokunSn: 1, uyandirSn: 1, kendiSn: 4, kalanEsik: 3, tikanmaM: 45, tikanmaSn: 12, birakmaM: 110, hatirlaSn: 180 },
+  tas: { adM: 90, dalgaPayi: 75, komutanEsigi: 60, komutanPayi: 25, dokunSn: 1, uyandirSn: 1, kendiSn: 4, kalanEsik: 5, tikanmaM: 45, tikanmaSn: 12, birakmaM: 110, hatirlaSn: 180 },
   renk: { hiz1: 38, r1: 120, hiz2: 95, rMax: 365, bitkiSn: 0.4, enCokDalga: 2, kameraGeri: 26, kameraYukari: 14, bakisDerece: -22, atlaSn: 2.5, topluSn: 6.3 },
   ay: { sure: 2.2, tasma: 0.12, tasmaSn: 1.3, durak: [[0, "#E8F0FF"], [0.25, "#F3E6CF"], [0.5, "#F0B98A"], [0.75, "#D85A3C"], [1, "#B3121F"]], isik: ["#C9DBFF", "#FF9A86"], isikPay: 0.7 },
   yoldas: { ilkSn: 10, enCok: 10, bekci: 3 },
