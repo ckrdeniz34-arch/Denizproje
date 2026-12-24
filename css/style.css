@@ -205,4 +205,6 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 @media(max-height:700px){.btn.buyuk{min-height:56px;font-size:24px;padding:10px 22px 13px}.mini{min-height:74px}#giris .alt{gap:9px}#tuslar{transform:scale(.88);transform-origin:right bottom}.solak #tuslar{transform-origin:left bottom}#kol{transform:scale(.88);transform-origin:left bottom}#tanit{bottom:calc(196px + var(--altb))}#ders{bottom:calc(126px + var(--altb))}.yaprak{min-height:98px}.yaprak .yazi{padding:9px 12px}}
 /* geniş ekran: oyun ortada, menüler dar sütunda */
 @media(min-aspect-ratio:1/1){.logo{position:absolute;left:4vw;top:3vh;width:min(38vw,46vh)}#giris .alt{position:absolute;right:4vw;bottom:4vh;width:min(36vw,360px)}#tanit,#ders{bottom:calc(24px + var(--altb))}}
+/* yatay telefon ve geniş ekran: yapraklar ve tabelalar yan yana */
+@media(min-aspect-ratio:5/4){#kartlar>*,#harita>*{max-width:900px}#yapraklar{grid-template-columns:repeat(3,minmax(0,1fr))}#tabelalar{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.yaprak{grid-template-columns:minmax(0,1fr);grid-template-rows:84px 1fr;text-align:center}.yaprak .resim{border-right:0;border-bottom:3px dashed var(--ink);border-radius:0}.yaprak .yazi{align-self:start}.perde{gap:16px}}
 @media(prefers-reduced-motion:reduce){.logo,.yaprak,.tabela,#btnGenc.hazir,#ders div{animation:none}}

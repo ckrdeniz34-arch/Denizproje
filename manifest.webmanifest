@@ -1,0 +1,17 @@
+{
+  "name": "Dişsiz Drakula",
+  "short_name": "Dişsiz Drakula",
+  "description": "600 yaşında bir vampir, bir takma diş, minik bir gezegen.",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1c1146",
+  "theme_color": "#1c1146",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

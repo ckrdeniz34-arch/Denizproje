@@ -3,7 +3,8 @@
   'use strict';
   const { clamp, RNG, hash, dayKey } = DD.U, D = DD.Data, V = DD.View, U = DD.UI, I = DD.Input, A = DD.Audio, S = DD.Save, $ = id => document.getElementById(id);
 
-  const M = DD.Main = { state: 'yukle', w: null, run: null, paused: false };
+  // hiz ve oto yalnızca otomatik testler içindir
+  const M = DD.Main = { state: 'yukle', w: null, run: null, paused: false, hiz: 1, oto: null };
   let bot = null, quality = 1, demoT = 0, endT = 0, ending = false, picks = 1, healCost = 0, rerolls = 0, tutMoved = 0, tutT = 0, seen = {};
 
   /* ---------- ekran boyutu ve kalite ---------- */
@@ -100,8 +101,8 @@
     const run = M.state === 'oyun' && !M.paused, live = run || M.state === 'giris' || M.state === 'dolap0';
     if (live) {
       // Kareyi en çok 1/120 sn'lik eşit adımlara böl: 60, 90 ve 120 Hz ekranda titreme olmaz
-      const n = Math.max(1, Math.ceil(dt * 120 - 0.01)), h = dt / n;
-      for (let i = 0; i < n; i++) { if (run) { inp.move = I.move; inp.tap = I.tap; inp.jump = I.jump; inp.hold = I.hold; inp.power = I.power; I.consume(); w.step(h, inp); } else w.step(h, bot(w, h)); }
+      const T = dt * M.hiz, n = Math.max(1, Math.ceil(T * 120 - 0.01)), h = T / n;
+      for (let i = 0; i < n; i++) { if (run) { inp.move = I.move; inp.tap = I.tap; inp.jump = I.jump; inp.hold = I.hold; inp.power = I.power; I.consume(); w.step(h, M.oto ? M.oto(w, h) : inp); } else w.step(h, bot(w, h)); }
       if (!run) { demoT += dt; if (demoT > 46 || w.phase !== 'oyun') demo(); }
     }
     V.render(M.paused ? 0 : dt, M.paused); if (run) { U.hud(w, dt); if (w.tut) lesson(dt); if (w.phase === 'bitti' && w.phaseT > 1.7 && !ending) { ending = true; cleared(); } if (w.phase === 'oldu') { endT += dt; if (w.phaseT > 1.9 && !ending) { ending = true; over(); } } }

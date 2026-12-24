@@ -9,7 +9,7 @@
   const MOUTH = 28;                      // ağız ve boyunların yerden yüksekliği
   const K = {
     g: 680, jump: 276, glide: 0.24, glideMax: -58, run: 156, acc: 1700, dec: 2100, ice: 300,
-    v0: 405, vStep: 0.115, vMax: 2.3,    // dişin hızı; her vole vStep kadar ekler
+    v0: 440, vStep: 0.105, vMax: 2.15,    // dişin hızı; her vole vStep kadar ekler
     perfect: 0.078, good: 0.155, early: 0.24, late: 0.115, recover: 0.42, // vole zamanlaması (sn)
     catchH: 27, armed: 0.55,             // yakalama yükseklik payı; fırlattıktan sonra dönüşün sayılması için açı
     burn: 0.86, cool: 1.5, inv: 1.5,
@@ -467,9 +467,9 @@
 
     /* ============ büyük belalar ============ */
     function bossHurt(k, dir) {
-      const B = w.boss; if (!B || B.st === 'oldu') return; B.hp -= k; B.hurt = 0.35; if (k >= 1) { B.inv = 0.62; w.stop = 0.07; w.pot += 6 * w.mult; w.chain++; run.bar = Math.min(1, run.bar + 0.05 * m.gauge); }
+      const B = w.boss; if (!B || B.st === 'oldu') return; B.hp -= k; B.hurt = 0.35; if (k >= 1) { B.inv = 0.62; w.stop = 0.07; w.pot += 2 * w.mult; w.chain++; run.bar = Math.min(1, run.bar + 0.05 * m.gauge); }
       say('bossYara', { a: B.a, h: B.h, k, hp: B.hp, dir });
-      if (B.hp <= 0.01) { B.st = 'oldu'; B.t = 2.2; B.cone = null; w.shots.length = 0; w.pot += B.B.kan * w.mult; run.ist.tur['b_' + B.tip] = 1; w.stop = 0.25; say('bossOldu', { a: B.a, h: B.h, tip: B.tip }); }
+      if (B.hp <= 0.01) { B.st = 'oldu'; B.t = 2.2; B.cone = null; w.shots.length = 0; w.pot += B.B.kan * 2; run.ist.tur['b_' + B.tip] = 1; w.stop = 0.25; say('bossOldu', { a: B.a, h: B.h, tip: B.tip }); }
     }
     function bossRelease(byPlayer) { const B = w.boss, T = w.T; B.hold = 0; if (T.by === B) { T.by = null; if (byPlayer) { T.st = 'mouth'; T.lv = 0; bossHurt(1, w.p.face); } else { T.st = 'ground'; T.gt = 0; T.vh = 160; T.wander = B.face * 70; } } say(byPlayer ? 'geriAldi' : 'atti', { P: B }); }
     function hitBoss(T) {

@@ -367,7 +367,7 @@
   function drawPeople(dt) {
     const w = V.w;
     for (const q of w.people) {
-      q.wp = (q.wp || 0) + Math.abs(q.v) * dt * 0.2; q.lk = damp(q.lk === undefined ? litK(q.a, 16) : q.lk, q.st === 'fall' ? 1 : litK(q.a, 16), 9, dt); const kind = q.A.tur, tel = q.tel > 0 && kind === 'tehdit', oc = tel ? mix(COL.tehD, COL.white, 0.5 + 0.5 * Math.sin(time * 30)) : outlineOf(q, kind), age = clamp((w.t - q.born) * 4, 0, 1), s = q.st === 'fall' ? 0.6 + 0.4 * age : 1;
+      q.wp = (q.wp || 0) + Math.abs(q.v) * dt * 0.2; q.lk = damp(q.lk === undefined ? litK(q.a, q.h + 16) : q.lk, litK(q.a, q.h + 16), 9, dt); const kind = q.A.tur, tel = q.tel > 0 && kind === 'tehdit', oc = tel ? mix(COL.tehD, COL.white, 0.5 + 0.5 * Math.sin(time * 30)) : outlineOf(q, kind), age = clamp((w.t - q.born) * 4, 0, 1), s = q.st === 'fall' ? 0.6 + 0.4 * age : 1;
       const cc = q.froze > 0 ? hex('#a9d4ff') : q.blush > 1.6 ? hex('#ffc2cf') : WHITE;
       place(q.a, q.h, q.face, q.tip === 'patron' ? 1.06 : 1, q.st === 'fall' ? Math.sin(time * 5 + q.id) * 0.3 : 0); G.sc(s, s); G.both(q.tip === 'horoz' ? rooster : q.tip === 'zurafa' ? giraffe : human, q, oc, cc, LIT);
       if (q.stun > 0 && q.tip !== 'horoz') for (let i = 0; i < 3; i++) { const t = time * 5 + i * 2.1; place(q.a, q.h + 58, 1); G.at('yildiz', G.px(Math.cos(t) * 11, Math.sin(t) * 3), G.py(Math.cos(t) * 11, Math.sin(t) * 3), t, 0.55, 0.55, COL.sari, RAW); }
