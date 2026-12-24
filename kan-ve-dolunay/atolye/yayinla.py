@@ -6,7 +6,8 @@ K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, Y = K + '/ve
 os.system(f'{sys.executable} {K}/atolye/liste.py')
 html = open(K + '/index.html', encoding='utf8').read(); js = re.findall(r'<script src="([^"]+)"', html); css = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)
 shutil.rmtree(Y, ignore_errors=True); os.makedirs(Y + 'veri'); kaynak = ''.join(open(f'{K}/{j}', encoding='utf8').read() for j in js if not j.startswith('lib/'))
-for f in js + css: os.makedirs(os.path.dirname(Y + f), exist_ok=True); shutil.copy(f'{K}/{f}', Y + f)
+for f in [j for j in js if j.startswith('lib/')] + css: os.makedirs(os.path.dirname(Y + f), exist_ok=True); shutil.copy(f'{K}/{f}', Y + f)
+os.makedirs(Y + 'js')
 if os.path.isdir(K + '/ses'): shutil.copytree(K + '/ses', Y + 'ses')
 # ---- kullanılan modeller: yerleşim dosyalarında ve oyun listesinde adı geçenler ----
 adlar = sorted({f[:-5] for f in os.listdir(V) if f.endswith('.json')}); kul = [a for a in adlar if re.search(r"""['"`/]%s['"`.]""" % re.escape(a), kaynak) or a in ('k_insan', 'k_kurtadam', 'k_kurt')]; print('modeller:', ' '.join(kul)); print('kullanilmayan:', ' '.join(a for a in adlar if a not in kul))
@@ -34,13 +35,20 @@ orman = open(K + '/js/45-yer-orman.js', encoding='utf8').read() if os.path.exist
 ilk = ['k_insan', 'k_kurtadam', 'k_kurt', 'zifir', 'ayaz', 'kankilici'] + [a for a in kul if re.search(r"""['"`]%s['"`]""" % re.escape(a), orman) or a == 'orman']; ilk = [a for i, a in enumerate(ilk) if a in kul and a not in ilk[:i]]
 sira = ilk + ['|'] + [a for a in kul if a not in ilk]
 for a in sira:
-    if a == '|': yaz(); print('birinci aşama paketleri', n, 'adet:', ' '.join(ilk)); continue
+    if a == '|': yaz(); n1 = n; print('birinci aşama paketleri', n, 'adet:', ' '.join(ilk)); continue
     for e in ('.json', '.bin'):
         b = open(V + a + e, 'rb').read(); t = base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
         if boy + len(t) > 3e6: yaz()
         pk[a + e] = t; boy += len(t); liste[a + e] = n
 yaz()
 boyut = lambda p: sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(p) for f in fs)
-top = boyut(Y); open(Y + 'js/02-liste.js', 'w', encoding='utf8').write('/* yayin betiği üretir: hangi dosya hangi pakette */\nKD.Y0 = ' + json.dumps(dict(liste=liste, kot=KOT, bayt=boyut(Y + 'veri')), separators=(',', ':')) + ';\n')
-h = html.replace('<script src="js/00-temel.js"></script>', '<script src="js/00-temel.js"></script>\n<script src="js/02-liste.js"></script>'); open(Y + 'index.html', 'w', encoding='utf8').write(h)
+# ilk aşamanın baytı: başlık çubuğu buna göre dolar (dünya dokuları, iki kahraman, ilk paketler)
+ilkbayt = sum(os.path.getsize(f'{Y}veri/{f}') for f in os.listdir(Y + 'veri') if re.match(r'(zifir|ayaz)_', f) or f[:-5] in [*DOKU, 'yuk', 'su'] or f in [f'paket-{i}.json' for i in range(n1)])
+liste_js = '/* yayin betiği üretir: hangi dosya hangi pakette */\nKD.Y0 = ' + json.dumps(dict(liste=liste, kot=KOT, bayt=boyut(Y + 'veri'), ilk=ilkbayt), separators=(',', ':')) + ';\n'
+# ---- betikler iki dosyada: açılış resmi (küçük, en önce), sonra three.js, sonra oyunun kalanı. Kopan bağlantıda elli küçük dosyadan biri eksik kalmasın ----
+oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = ['00-temel.js', '03-ortak.js', '44-baslik.js']; assert all(f in ad for f in once)
+kat = lambda L: ''.join(f'/* ==== {f} ==== */\n{oku(f)}\n;\n' for f in L)
+open(Y + 'js/acilis.js', 'w', encoding='utf8').write(kat(once[:1]) + liste_js + kat(once[1:]) + "KD.Baslik.kur(document.getElementById('arayuz'));\n")
+open(Y + 'js/oyun.js', 'w', encoding='utf8').write("KD.Baslik.ilerle(.06);\n" + kat([f for f in ad if f not in once]))
+h, c = re.subn(r'(?:<script src="[^"]+"></script>\s*)+', '<script src="js/acilis.js"></script>\n<script src="lib/three.js"></script>\n<script src="js/oyun.js"></script>\n', html, count=1); assert c == 1 and h.count('<script src') == 3; open(Y + 'index.html', 'w', encoding='utf8').write(h)
 fs = sorted(((os.path.getsize(os.path.join(d, f)), os.path.relpath(os.path.join(d, f), Y)) for d, _, q in os.walk(Y) for f in q), reverse=True); print('dosya', len(fs), 'toplam MB', round(boyut(Y) / 1e6, 2)); [print(f'{b / 1024:8.0f} KB {f}') for b, f in fs[:24]]

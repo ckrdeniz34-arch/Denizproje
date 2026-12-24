@@ -19,7 +19,7 @@
   // konuşanlar: 46-oyku adlarını yazar, boş ad anlatıcıdır
   const KISI = { 'Lâl Hatun': ['lal', '255,104,122'], Zifir: ['zifir', '255,104,122'], Karayel: ['karayel', '139,240,255'], Ayaz: ['ayaz', '139,240,255'] };
   const DUSUS = { 1: ['Gece seni bırakmaz.', ['Bir avuç yarasa oldun. Topla kendini.', 'Sabah olmadı. Demek hâlâ şansın var.', 'Karanlık seni aldı. Sonra vazgeçti.']], 2: ['Sürü seni bırakmaz.', ['Yara kapanır. Kalk.', 'Toprak seni geri verdi.', 'Ay hâlâ yukarıda. Sen de kalk.']] };
-  const OGUT = [['Yerdeki ışık beyazlayınca KAÇ. Gece yavaşlar.'], ['Yüksekten düşmek can yakmaz. Atla.'], ['Ayın rengi savaşın durumudur. Başını kaldır, bak.'], ['Kendi toprağın seni taşır.'], ['Komşusu çok olan bölge kendini korur.'], ['Öncüyü devir, akın dağılır.'], ['Sersemleyen düşmana yaklaş, SALDIR değişir.'], ['Dört saniye dur, yol kendini gösterir.'], ['Kulaklık tak. Bu gece kulakla da görülür.'], ['Ses gelmiyorsa telefonun sessizde olabilir.'], ['Telefonu yan çevir, vadi genişler.'], ['Oyun kendi kaydeder. İstediğin an bırak.'], ['Zifir gölün üstünde yürür.', 1], ['Bir kanat dolusu uçuş bir bölgeye yeter.', 1], ['Kayasırt’ı ağaca koştur.', 1], ['Duvara koş, tırmanırsın.', 2], ['Vurdukça iyileşirsin. Durma.', 2]]; A.OGUT = OGUT;
+  const OGUT = KD.OGUT; A.OGUT = OGUT;
   // ödül yolları: ad, renk, yazı rengi, işaret koyu mu, dört kart
   const YOL = {
     K: { ad: 'Kan yolu', r: '#D3262F', y: '#FF8791', k: [['Kan Susuzluğu', 'Düşürdüğün her düşman sana daha çok can verir.'], ['Derin Isırık', 'Isırığın daha çok iyileştirir, çevredekiler korkar.'], ['Kan Borcu', 'Canın azaldıkça daha sert vurursun.'], ['Kızıl Hasat', 'Dördüncü kesiğin çevrendeki herkesi biçer.']] },
@@ -73,7 +73,7 @@
   let olc = null; const sigdir = (metin, px, enc, yazi) => { olc = olc || document.createElement('canvas').getContext('2d'); olc.font = `${px}px ${yazi || "'Amarante KD'"}`; const g = olc.measureText(metin).width; return g > enc ? Math.floor(px * enc / g) : px; };
   A.sigdir = sigdir;
   // menü dokunuşu: parmak kalkınca, 12 px'ten az kaydıysa. İki parmakla oynarken 'click' gelmeyebilir, o yüzden kendimiz bakarız
-  const bas = A.bas = (e, f) => { let n = null; e.addEventListener('pointerdown', o => { n = { x: o.clientX, y: o.clientY }; }); e.addEventListener('pointercancel', () => { n = null; }); e.addEventListener('pointerup', o => { const p = n; n = null; if (p && Math.hypot(o.clientX - p.x, o.clientY - p.y) < 12) f(o); }); e.addEventListener('click', o => { if (o.detail === 0) f(o); }); return e; };
+  const bas = A.bas = KD.bas;
   const ses = ad => KD.yay('dokunus', { ad }); // ses modülü dinler: 'dokun' | 'kart' | 'ac'
   // dolunay: aynı disk, içinde aşağıdan yükselen kan
   const kanli = '<div class="kan"><svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M0 5Q15 2.2 30 5T60 5 90 5 120 5V40H0Z"/></svg></div>';
