@@ -9,6 +9,7 @@ window.hazir = (async () => {
     await V.yapi(y.ad, y.o || { adet: 200 }); for (const k of y.koy || []) V.koy(y.ad, ...k);
     if (y.sac) { const r = KD.M.RNG(y.sac[4] || 1); for (let i = 0; i < y.sac[0]; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * y.sac[3]; V.koy(y.ad, y.sac[1] + Math.cos(a) * d, y.sac[2] + Math.sin(a) * d, r() * 6.28, 0.8 + r() * 0.5, 0.85 + r() * 0.3, -0.1); } }
   }
+  if (D.yerler) { for (const y of D.yerler) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/45-yer-${y}.js`; s.onload = ok; s.onerror = () => no(new Error('yok: ' + s.src)); document.body.appendChild(s); }); await V.yerlestir(); }
   const boy = () => { C.boyut(innerWidth, innerHeight, D.oran || Math.min(devicePixelRatio, 1.8), 0); G.yerlesim(innerWidth, innerHeight); }; addEventListener('resize', boy); boy(); G.kur(document.getElementById('kat')); G.acik = true;
   O.kur(D.taraf || 1); O.koy(...(D.yer || [-60, 150, Math.PI])); KD.Kam.sifirla(D.yaw || 0); O.acikGuc = D.guc === undefined ? 2 : D.guc; O.ozel = D.ozel || 0; Object.assign(KD.YOL, D.yol || {});
   for (const b of D.birim || []) B.dogur(b[0], b[1], b[2], Object.assign({ yon: Math.atan2(O.x - b[1], O.z - b[2]) }, b[3]));
@@ -17,7 +18,7 @@ window.hazir = (async () => {
   A.sistemler.push({
     adim: (dt, w) => { O.adim(dt); DV.adim(dt, w); B.adim(w); },
     ciz: (a, dt) => {
-      O.ciz(a, dt); B.ciz(a, dt); const dv = DV.yakin < 14 && O.durum !== 'suzul' && O.durum !== 'yarasa'; KD.Kam.kip_(KP[O.durum] || (O.dort && O.hiz > 6 ? 'dortnal' : dv ? 'dovus' : O.depar ? 'kosu' : 'kesif'), dv ? 0.6 : 0.45); C.gMerkez = { x: O.cx, y: O.cy + 1, z: O.cz };
+      O.ciz(a, dt); B.ciz(a, dt); KD.Isik.guncelle(O.cx, O.cy, O.cz, dt); const dv = DV.yakin < 14 && O.durum !== 'suzul' && O.durum !== 'yarasa'; KD.Kam.kip_(KP[O.durum] || (O.dort && O.hiz > 6 ? 'dortnal' : dv ? 'dovus' : O.depar ? 'kosu' : 'kesif'), dv ? 0.6 : 0.45); C.gMerkez = { x: O.cx, y: O.cy + 1, z: O.cz };
       KD.Kam.guncelle(dt, { x: O.cx, y: O.cy, z: O.cz, hiz: O.hiz, yonK: O.hiz > 0.5 && !dv ? O.cyon : null, havada: !O.yerde, donus: O.dort ? 60 : O.depar ? 55 : O.durum === 'yarasa' ? 75 : 45 }, dv && DV.hedef ? { x: DV.hedef.x, z: DV.hedef.z } : null);
     } });
   const bas = (a, v) => { const b = G.tus[a]; if (v && !b.basili) { b.basili = true; b.bas = G.zaman(); b.sure = 0; } else if (!v && b.basili) { b.basili = false; b.birak = G.zaman(); } };
@@ -38,5 +39,7 @@ window.hazir = (async () => {
     if (l.bot) return bot(l.bot, l.izle, l.usta); const L = [];
     for (const [n, g] of l) { G.x = g.x || 0; G.y = g.y || 0; G.buyuk = Math.hypot(G.x, G.y); G.itme = G.buyuk * 56; for (const a in G.tus) bas(a, !!g[a]); for (let i = 0; i < n; i++) { adim(); if (izle && i % izle === 0) L.push([O.durum, O.x.toFixed(1), O.y.toFixed(1), O.z.toFixed(1), O.hiz.toFixed(1)].join(' ')); } }
     A.ciz(1, 1 / 60); return L; };
+  // serbest kamera: x, y (mutlak kot), z, yaw, pitch, fov
+  window.bak = (x, y, z, yaw, pitch, fov) => { const k = C.kam; k.clearViewOffset(); k.position.set(x, y, z); k.rotation.set(pitch || 0, yaw || 0, 0, 'YXZ'); k.fov = fov || 60; k.updateProjectionMatrix(); k.updateMatrixWorld(); KD.U.uGoz.value.copy(k.position); C.gMerkez = { x, y, z }; KD.Isik.guncelle(x, y, z, 1); KD.Arazi.guncelle(k); KD.Ot.guncelle(k); KD.Yapi.guncelle(k); C.dGolgeYenile(x - Math.sin(yaw || 0) * 30, z - Math.cos(yaw || 0) * 30, true); KD.Kal.guncelle(k); C.ciz(); return JSON.stringify(C.sayac); };
   if (!D.elle) A.basla(); return 'tamam';
 })();

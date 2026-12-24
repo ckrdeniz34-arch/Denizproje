@@ -9,7 +9,7 @@ from pisir import uygula_mod, yaz_ag, sec, ucgen, kopya
 KATMAN = ['tas', 'blok', 'siva', 'tahta', 'kiris', 'kiremit', 'padavra', 'mermer', 'demir', 'cam', 'bez', 'saz', 'kaya', 'kabuk', 'kaldirim', 'altin']
 OLCEK = dict(tas=2.4, blok=2.4, siva=3.0, tahta=2.0, kiris=1.6, kiremit=2.0, padavra=2.0, mermer=2.0, demir=1.0, cam=1.0, bez=1.6, saz=2.0, kaya=4.0, kabuk=1.6, kaldirim=2.6, altin=1.0)  # doku kaç metrede bir tekrarlar
 class Statik:
-    def __init__(s, name, out='cikti'): s.name, s.out, s.p, s.kart = name, os.path.abspath(out), [], [[], []]; os.makedirs(s.out, exist_ok=True)
+    def __init__(s, name, out='cikti'): s.name, s.out, s.p, s.kart, s.carp = name, os.path.abspath(out), [], [[], []], []; os.makedirs(s.out, exist_ok=True)
     def ekle(s, o, katman, renk=(1, 1, 1), boyuna=False, detay=False, ruzgar=None, isik=0.0, sert=35, uv=None):
         """renk: çarpan (0..1.27). boyuna: doku nesnenin en uzun ekseni boyunca (kiriş, direk). detay: uzaktan çizilmez. ruzgar: None | f(V_blender)->0..1.
         isik: kendi ışıması (pencere 0..1). sert: bu açıdan keskin kenarlar keskin görünür (None = hep yumuşak, 0 = hep düz)"""
@@ -34,6 +34,13 @@ class Statik:
         norm: ışık yönü için sahte normal (taç merkezinden dışarı ver, yumuşak durur). lod: hangi ayrıntı düzeylerinde. boy2: boyuna bölme (kıvrılacaksa 2)"""
         p, d, u = np.array(p, float), np.array(yon, float), np.array(yukari, float); d /= np.linalg.norm(d) + 1e-9; x = np.cross(d, u); x /= np.linalg.norm(x) + 1e-9; n = np.cross(x, d); nn = np.array(norm, float) if norm is not None else n; nn = nn / (np.linalg.norm(nn) + 1e-9); r = np.random.default_rng(int(abs(p @ [917.3, 311.7, 71.9]) * 1000) % 2**31).random() if esik is None else esik
         for l in lod: s.kart[l].append((p, d, x, n, nn, boy, en, hucre, r, ton, ao, egim, boy2))
+    # ---- çarpışma şekilleri (Blender uzayında yaz, oyun uzayına çevrilir). ustu=False: üstüne çıkılmaz, ince=True: kamera içinden geçer ----
+    def _c(s, d, ustu, ince): d.update({} if ustu else {'at': 1}); d.update({'ince': 1} if ince else {}); s.carp.append({k: (round(float(v), 3) if not isinstance(v, str) else v) for k, v in d.items()})
+    def carp_kutu(s, x, y, en_x, en_y, z0, z1, dondur=0, ustu=True, ince=False):
+        """kutu: ortası (x, y), tam genişlikler en_x, en_y, alt z0, üst z1, dondur derece"""; s._c(dict(t='k', x=x, z=-y, hx=en_x / 2, hz=en_y / 2, a=math.radians(dondur), y0=z0, y1=z1), ustu, ince)
+    def carp_silindir(s, x, y, r, z0, z1, ustu=True, ince=False): s._c(dict(t='s', x=x, z=-y, r=r, y0=z0, y1=z1), ustu, ince)
+    def carp_rampa(s, x, y, en_x, en_y, z0, z_on, z_arka, dondur=0, ince=False):
+        """üstü eğik kutu (merdiven, çatı yüzü, rampa): z_on = -y ucundaki üst kot, z_arka = +y ucundaki üst kot"""; s._c(dict(t='r', x=x, z=-y, hx=en_x / 2, hz=en_y / 2, a=math.radians(dondur), y0=z0, y1=z_arka, y2=z_on), True, ince)
     def _yaprak(s, K, add):
         P, V, N, U, C, I = [], [], [], [], [], []; b = 0
         for p, d, x, n, nn, boy, en, h, r, ton, ao, eg, b2 in K:
@@ -70,7 +77,7 @@ class Statik:
         return f
     def yaz(s, ao=True, lod=None, ek=None, bol=60000):
         """tek dosya: parçalar 65 bin köşeyi aşarsa birden çok dilim. LOD0 = hepsi, LOD1 = detay olmayanlar (lod: ek sadeleştirme oranı)"""
-        A = [s._parca(p) for p in s.p]; f = s.ao() if ao else None; blob = b''; H = dict(ad=s.name, lod=[], ek=ek or {})
+        A = [s._parca(p) for p in s.p]; f = s.ao() if ao else None; blob = b''; H = dict(ad=s.name, lod=[], ek=ek or {}, carp=s.carp)
         def add(a):
             nonlocal blob; o = len(blob); b = a.tobytes(); blob += b + b'\0' * (-len(b) % 4); return o
         for lv in range(2):
