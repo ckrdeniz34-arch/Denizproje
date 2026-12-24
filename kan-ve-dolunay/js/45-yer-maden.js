@@ -19,5 +19,7 @@
     const t = kut(12, 20.6); V.koy('maden_agzi', t[0], t[1], -12 * RD, 1, 1, -4.95 - KD.Arazi.y(t[0], t[1])); I.push({ x: t[0] - 2, y: -2, z: t[1] + 2.5, r: 11, alev: 0, renk: 'amber' }); Y.tunel = [t[0], t[1]];
     // iskeleler: [açı, yarıçap, kat]
     for (const [a, r, k] of [[345, 22.6, 2], [353, 22.4, 1], [300, 33.0, 2], [309, 33.2, 1], [44, 33.0, 2], [68, 22.3, 2], [205, 33.6, 1], [285, 36.6, 0]]) for (let i = 0; i < k; i++) { const p = kut(a, r); V.koy('iskele_ahsap', p[0], p[1], -a * RD, 1, 1 - i * .06, i * 3.5); }
+    // sis tabanı 4 m'de, ocağın dibi -5 m: kamera ocağın içindeyken taban aşağı iner ki dövüş meydanı görünsün. Dışarıdan bakınca ocak sis dolu kalır
+    let z0 = 0; KD.Ana.sistemler.push({ yer: 1, ciz: () => { const S = KD.U.uSis.value, k = KD.C.kam.position, r = Math.hypot(k.x - CX, k.z - CZ); if (!z0) z0 = S.z; if (r > 90) return; const p = KD.M.smooth(50, 38, r) * KD.M.smooth(24, 14, k.y); S.z = z0 - 12 * p; } });
   } });
 })(window.KD);

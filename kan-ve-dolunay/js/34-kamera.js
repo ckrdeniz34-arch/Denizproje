@@ -9,14 +9,15 @@
   K.kip_ = (ad, sure) => { K.kip = ad; K.gec = sure || 0.45; };
   K.vur = (cm, yon) => { K.sars = Math.min(0.28, K.sars + cm / 100 * (K.sarsma === undefined ? 1 : K.sarsma)); };
   K.tekme = (derece, sn) => { vt = derece; vv = sn; };
+  K.cevir = yaw => { K.cev = yaw; }; // kısa sürede bu yöne dön
   K.sifirla = yaw => { ilk = true; K.yaw = yaw; K.pit = 0; elle = -9; };
   // sahne: f(kam, bakış, dt, geçen) her karede kamerayı kurar; true dönerse biter
   K.sahne = null; K.sahneBasla = f => { K.sahne = f; K.st = 0; };
   // h: {x,y,z, hiz (m/sn), yonK (koşu yönü, dünya açısı ya da null), dususte, taban}, dovus: {x,z, m, yan} hedefler
   K.guncelle = (dt, h, dv) => {
     t += dt; const c = KD.C.kam, W = KD.C.w, Hh = KD.C.h, or = W / Hh, G = KD.Girdi; const yat = M.smooth(0.7, 1.6, or); if (K.sahne) { K.st += dt; const bit = K.sahne(c, L, dt, K.st); if (bit) { K.sahne = null; ilk = true; } else { c.updateMatrixWorld(); return; } }
-    const A = K.KIP[K.kip], kk = ilk ? 1 : 1 - Math.exp(-dt / (K.gec || 0.45) * 3), al = (q, i) => { const v = A[0][i] + (A[1][i] - A[0][i]) * yat; s[q] += (v - s[q]) * kk; }; al('D', 0); al('P', 1); al('e', 2); al('V', 3); al('s', 4);
-    G.bakma(bk); if (bk[0] || bk[1]) { K.yaw -= bk[0]; K.pit = M.clamp(K.pit + bk[1], -40 * D2, 45 * D2); elle = t; geri = 0; } const boş = M.clamp((t - elle - 1.2) / 0.5, 0, 1);
+    if (K.kip === 'kesif' && h.manzara) K.kip = 'manzara'; const A = K.KIP[K.kip], kk = ilk ? 1 : 1 - Math.exp(-dt / (K.gec || 0.45) * 3), al = (q, i) => { const v = A[0][i] + (A[1][i] - A[0][i]) * yat; s[q] += (v - s[q]) * kk; }; al('D', 0); al('P', 1); al('e', 2); al('V', 3); al('s', 4);
+    G.bakma(bk); if (K.cev !== undefined && K.cev !== null) { const f = M.angDiff(K.yaw, K.cev); K.yaw += f * Math.min(1, dt * 9); K.pit = M.damp(K.pit, 0, 9, dt); if (Math.abs(f) < .03) K.cev = null; } if (bk[0] || bk[1]) { K.cev = null; K.yaw -= bk[0]; K.pit = M.clamp(K.pit + bk[1], -40 * D2, 45 * D2); elle = t; geri = 0; } const boş = M.clamp((t - elle - 1.2) / 0.5, 0, 1);
     // koşarken arkaya dönme
     if (h.yonK !== null && h.yonK !== undefined && h.hiz > 1.2 && boş > 0) { const f = M.angDiff(K.yaw, h.yonK + Math.PI), ab = Math.abs(f) / D2; const hz = (h.donus || 45) * (yat > .5 ? 1 : 1.15) * D2; if (ab > 8) K.yaw += Math.sin(M.clamp(f, -Math.PI / 2, Math.PI / 2)) * hz * boş * dt; if (ab > 150) { geri += dt; if (geri > 1) K.yaw += Math.sign(f) * 120 * D2 * dt; } else geri = 0; if (Math.abs(K.pit) > 0.01) K.pit = M.damp(K.pit, 0, 0.7 * boş, dt); }
     // dövüşte: hedefi görüntüde tut

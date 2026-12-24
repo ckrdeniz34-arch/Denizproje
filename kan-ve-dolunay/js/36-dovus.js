@@ -115,5 +115,7 @@
     if (O.dolunay > 0) { O.dolunay -= dt; if (O.dolunay <= 0) { O.ultiAc = false; KD.yay('ulti', { ad: 'dolunay', ac: false }); D.halka(O, 6, 40, 50, 2.5, true); KD.Kam.vur(15); } }
     if (O.taraf === 1 && Y.G >= 1 && m < 12) { O.dostT = (O.dostT || 0) - dt; if (O.dostT <= 0) { O.dostT = 1.5; const h = D.hedefSec(12, true); if (h) { KD.yay('yarasaDalis', { b: h }); D.vur(h, { hasar: 8, denge: 5, it: 0.2, kim: 'guc' }); } } }
     G.ac('ulti', O.ozel >= O.ozelM && !O.ultiAc && O.durum !== 'dus'); G.ac('guc1', O.acikGuc > 0); G.ac('guc2', O.acikGuc > 1); const az = O.can < O.canM * 0.3; if (az !== D.az) { D.az = az; KD.yay('azCan', az); } if (D.hedef && (D.hedef.olu || uzk(O, D.hedef) > 14)) D.hedef = null; if (m < 14 && !D.hedef) D.hedef = D.hedefSec(12); if (D.kilit && (D.kilit.olu || uzk(O, D.kilit) > 22)) D.kilit = null; };
-  O.ins && 0;
+  // düşmana dokununca kilit; boş yere çift dokununca kamera arkaya (ya da en yakın düşmana) döner
+  const ek = [0, 0, 0]; KD.on('dokun', p => { if (O.sahne || KD.Kam.sahne) return; let e = null, m = 48; for (const b of B.liste) { if (b.olu || dost(b) || !KD.Kam.ekranda(b.x, b.y + b.boy, b.z, ek)) continue; const d = Math.hypot(ek[0] - p.x, ek[1] - p.y); if (d < m) { m = d; e = b; } } if (e) { D.kilit = D.kilit === e ? null : e; D.hedef = e; KD.yay('kilit', D.kilit); } });
+  KD.on('ciftDokun', () => { if (KD.Kam.sahne) return; const h = D.yakin < 16 ? D.hedefSec(16, true) : null; KD.Kam.cevir(h ? Math.atan2(O.x - h.x, O.z - h.z) : O.yon + PI); });
 })(window.KD);
