@@ -141,7 +141,7 @@
       case 'disciDondu': break;
       case 'zipla': A.sfx('zipla'); dust(p.a, 4); sq = -0.22; break;
       case 'kon': if (e.v > 60) { A.sfx('kon'); dust(p.a, 5); sq = 0.26; } break;
-      case 'hasar': A.sfx(e.cause === 'gunes' || e.cause === 'flas' || e.cause === 'fener' ? 'yan' : 'hasar'); A.sfx('dede'); V.shake = 9; hurtT = 0.3; stars(p.a, 30, 8, COL.kan); if (e.cause === 'gunes') { sunMood = 1; sunWord = 0; bubble(SUN, w.run.hp > 0 ? 'GÜNAYDIN!' : rp(D.SOZ.gunes), 1.6); } break;
+      case 'hasar': A.sfx(['gunes', 'flas', 'fener', 'ayna'].includes(e.cause) ? 'yan' : 'hasar'); A.sfx('dede'); V.shake = 9; hurtT = 0.3; stars(p.a, 30, 8, COL.kan); if (e.cause === 'gunes') { sunMood = 1; sunWord = 0; bubble(SUN, w.run.hp > 0 ? 'GÜNAYDIN!' : rp(D.SOZ.gunes), 1.6); } break;
       case 'oldu': A.sfx('hasar'); V.shake = 14; hurtT = 0.6; dieFx(); break;
       case 'sik': A.sfx('kalkan'); ring(p.a, 26, 8, 90, 0.6, COL.sari, 2); pop('DİŞİNİ SIKTIN!', p.a, 74, { s: 0.75, c: COL.sari, life: 1.6 }); break;
       case 'can': A.sfx('can'); pop('+1 CAN', p.a, 76, { s: 0.6, c: COL.pembe, life: 1.2 }); break;

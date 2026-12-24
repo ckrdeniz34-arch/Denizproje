@@ -26,7 +26,7 @@
 
   /* ---------- oyun turu ---------- */
   function startRun(o) {
-    o = o || {}; const d = S.d, seed = o.gunluk ? hash('gunluk' + dayKey()) : (Math.random() * 4294967296) >>> 0; M.run = DD.Sim.newRun({ takim: d.takim, kalici: d.kalici, seed, gunluk: o.gunluk }); M.run.gun = dayKey(); d.toplam.oyun++; healCost = 80; let first = { key: 'koy', ek: [] };
+    o = o || {}; const d = S.d, seed = o.gunluk ? hash('gunluk' + dayKey()) : (Math.random() * 4294967296) >>> 0; M.run = DD.Sim.newRun({ takim: d.takim, kalici: d.kalici, seed, gunluk: o.gunluk }); M.run.gun = dayKey(); d.toplam.oyun++; healCost = 80; let first = { key: !o.ders && d.rekor.gece >= 4 ? RNG(seed).pick(['koy', 'sahil', 'bostan']) : 'koy', ek: [] }; // köyü ezberleyen hep aynı yerden başlamasın
     if (o.gunluk) { const r = RNG(hash(seed + ':ilk')), run = M.run; run.takim = r.pick(Object.keys(D.TAKIM)); run.maxHp = run.hp = 3 + (D.TAKIM[run.takim].can || 0); run.kan = 0; run.bar = 0; run.yenile = 0; const c = r.pick(Object.keys(D.KART).filter(k => D.KART[k].n < 3 && k !== 'tansiyon')); run.kart[c] = 1; first = { key: r.pick(['koy', 'sahil', 'sehir', 'safari', 'kutup', 'lunapark']), ek: [] }; }
     U.setTeeth(M.run.takim); S.write(); planet(first, o.ders);
   }
@@ -69,7 +69,7 @@
   function mergeAlbum() { const t = M.run.ist.tur, a = S.d.album; Object.keys(t).forEach(k => { a[k] = (a[k] || 0) + t[k]; }); M.run.ist.tur = {}; M.run.gor = Object.assign(M.run.gor || {}, t); }
 
   /* ---------- oyun sonu ---------- */
-  const SON = { gunes: 'Başına güneş geçti. Güneş hâlâ el sallıyor.', fener: 'Bekçinin fenerine yakalandı. Kimliği de yoktu.', flas: 'Flaş patladı, dede karardı.', kazik: 'Avcının kazığı yerini buldu.', sarimsak: 'Sarımsak çarptı. Tansiyona iyi gelir derlerdi.', peynir: 'Otlu peynirin altında kaldı.', matkap: 'Kanal tedavisi yarıda kaldı.', para: 'Para çarptı, hem de bozuk para.', peri: 'Peri hem dişi hem dedeyi götürdü.' };
+  const SON = { gunes: 'Başına güneş geçti. Güneş hâlâ el sallıyor.', fener: 'Bekçinin fenerine yakalandı. Kimliği de yoktu.', flas: 'Flaş patladı, dede karardı.', ayna: 'Başdişçi aynayla güneşi yüzüne tuttu.', kazik: 'Avcının kazığı yerini buldu.', sarimsak: 'Sarımsak çarptı. Tansiyona iyi gelir derlerdi.', peynir: 'Otlu peynirin altında kaldı.', matkap: 'Kanal tedavisi yarıda kaldı.', para: 'Para çarptı, hem de bozuk para.', peri: 'Peri hem dişi hem dedeyi götürdü.' };
   function over() {
     const run = M.run, w = M.w, d = S.d, i = run.ist; M.state = 'bitti'; I.on = false; I.clear(); U.inGame = false; U.hint(''); A.stopLoops(); A.music('menu'); mergeAlbum(); if (w.G.boss && !run.gunluk) d.yenik[w.G.boss] = (d.yenik[w.G.boss] || 0) + 1; const g = run.gece, rek = { gece: g > d.rekor.gece, skor: run.skor > d.rekor.skor, seri: i.seri > d.rekor.seri }; d.rekor.gece = Math.max(d.rekor.gece, g); d.rekor.skor = Math.max(d.rekor.skor, run.skor); d.rekor.seri = Math.max(d.rekor.seri, i.seri); d.toplam.isirik += i.isirik; d.toplam.vole += i.vole; d.toplam.kendi += i.kendi; d.toplam.sure += Math.round(i.sure);
     const altin = Math.round(g * 2 + Math.sqrt(run.skor) * 0.55 + i.gezegen); d.altin += altin; if (run.gunluk) { const o = d.gunluk.gun === run.gun ? d.gunluk.skor : 0; d.gunluk = { gun: run.gun, skor: Math.max(o, run.skor) }; } d.yarim = null; S.write();
@@ -144,7 +144,7 @@
   /* ---------- açılış ---------- */
   async function boot() {
     try {
-      U.progress(12); S.onRemote = d => { const a = S.d; if (M.state === 'giris' || M.state === 'yukle') { S.d = d; U.title(d); U.settings(d, apply); apply(); U.setTeeth(d.takim); } else { d.seq = Math.max(d.seq, a.seq); } }; S.load();
+      U.progress(12); S.onRemote = d => { apply(); U.settings(d, apply); if (M.state === 'giris') { U.title(d); U.setTeeth(d.takim); } if (U.open === 'dolap') U.shelf(d, U.shelfAct); }; S.load();
       if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['40px Afis', '20px Yazi'].map(f => document.fonts.load(f, 'AğŞ1'))), new Promise(r => setTimeout(r, 3500))]); U.progress(45); await new Promise(r => setTimeout(r, 30));
       DD.Art.glyphs('$px Afis, serif', '$px Yazi, sans-serif'); if (!V.init($('tuval'))) { U.fail('Bu tarayıcıda WebGL kapalı görünüyor. Oyun için Chrome ya da Safari\'nin güncel sürümünü dene.'); return; }
       fit(); U.progress(85); await new Promise(r => setTimeout(r, 30)); U.init(); wire(); apply(); I.init($('sahne'), { dis: $('btnDis'), zip: $('btnZip'), genc: $('btnGenc') }); I.onFirst = () => A.unlock(); I.urgent = () => { const w = M.w; return w && (w.T.st === 'fly' && w.T.ttc < 0.3 || w.p.grace > 0 || (w.tut && w.tut.wait)); };

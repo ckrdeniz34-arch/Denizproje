@@ -262,7 +262,7 @@
       if (!T.full) sweep(T, 'dis', 11.5 * m.reach); else for (const P of w.people) if (P.tip === 'disci' && !P.dead && P.stun <= 0 && P.st !== 'fall' && T.dir !== P.face && P.hold <= 0 && T.lv < 4 && !m.ghost && !m.pierce && Math.abs(angDiff(T.a, P.a)) * w.R < 11 && T.h < P.h + 46) { bite(P, T, 'dis'); break; }
       if (T.st !== 'fly') return;
       // sahibine dönüş
-      const gap = ((p.a - T.a) * T.dir % TAU + TAU) % TAU, close = W - T.dir * p.v / w.R;
+      const gap = ((p.a - T.a) * T.dir % TAU + TAU) % TAU, close = T.v / (w.R + T.h) - T.dir * p.v / w.R; // tam hızla hesapla
       T.ttc = T.trav > K.armed && close > 0.15 ? gap / close : 9;
       if (w.tut && w.tut.arm && T.ttc < 0.055 && p.ground) { w.tut.arm = false; w.tut.wait = 'tap'; return; }
       const passed = gap > gap0 + 1 || gap * w.R < 7;
@@ -328,10 +328,10 @@
         p.h += p.vh * dt; if (p.h <= 0) { p.h = 0; p.ground = true; say('kon', { v: -p.vh }); p.vh = 0; }
       }
       // güneş ve projektör
-      p.lit = litAt(p.a, p.h + 12); let coneHit = false;
-      for (const c of w.cones) { const d = angDiff(c.a, p.a) * w.R * c.face; if (d > 4 && d < c.len && p.h < 34 + d * 0.12 && c.k > 0.5) coneHit = true; }
+      p.lit = litAt(p.a, p.h + 12); let coneHit = false, ayna = false;
+      for (const c of w.cones) { const d = angDiff(c.a, p.a) * w.R * c.face; if (d > 4 && d < c.len && p.h < 34 + d * 0.12 && c.k > 0.5) { coneHit = true; ayna = !!c.ayna; } }
       if (p.young > 0) p.burn = 0;
-      else if ((p.lit || coneHit) && w.phase !== 'bitti' && !(w.tut && w.tut.step < 9)) { p.burn += dt * K.burn * m.burn * (coneHit && !p.lit ? 1.35 : 1); if (p.burn >= 1) { p.burn = 0.38; hurt(p.lit ? 'gunes' : 'fener'); } } else p.burn = Math.max(0, p.burn - dt * K.cool);
+      else if ((p.lit || coneHit) && w.phase !== 'bitti' && !(w.tut && w.tut.step < 9)) { p.burn += dt * K.burn * m.burn * (coneHit && !p.lit ? 1.35 : 1); if (p.burn >= 1) { p.burn = 0.38; hurt(p.lit ? 'gunes' : ayna ? 'ayna' : 'fener'); } } else p.burn = Math.max(0, p.burn - dt * K.cool);
       p.cone = coneHit;
       // ense yapmak
       if (idle && !p.lit) p.still += dt; else p.still = 0;
@@ -352,7 +352,7 @@
 
     /* ============ ahalinin aklı ============ */
     function stepPeople(dt) {
-      const p = w.p, T = w.T; w.cones.length = 0; w.crow = Math.max(0, w.crow - dt);
+      const p = w.p, T = w.T; w.crow = Math.max(0, w.crow - dt);
       for (const P of w.people) {
         if (P.dead) continue; const A = P.A;
         if (P.st === 'fall') { P.vh = Math.max(P.vh - 260 * dt, -74); P.h += P.vh * dt; if (P.h <= 0) { P.h = 0; P.vh = 0; P.st = 'yuru'; P.t = 0.3; P.stun = 0.25; say('indi', { P }); } continue; }
@@ -564,7 +564,7 @@
       setSuns(); occluders();
       if (m.k('balcik') && w.phase !== 'bitti' && w.phase !== 'oldu') { w.mudT -= dt; if (w.mudT <= 0) { w.mudT = 20 / m.k('balcik'); w.mud = 5; say('balcik'); } }
       if (w.phase !== 'oldu') { stepPlayer(dt, inp); if (w._tap > 0) { w._tap = 0; tap(); } }
-      stepBoss(dt); stepPeople(dt); if (w.phase !== 'oldu') stepTooth(dt); stepHelpers(dt); stepShots(dt); stepBus(dt); stepHalay(dt); stepFairy(dt); stepCoffin(dt);
+      w.cones.length = 0; stepBoss(dt); stepPeople(dt); if (w.phase !== 'oldu') stepTooth(dt); stepHelpers(dt); stepShots(dt); stepBus(dt); stepHalay(dt); stepFairy(dt); stepCoffin(dt);
     };
     occluders();
     if (w.boss) say('bossGeldi', { tip: w.boss.tip });

@@ -1,5 +1,6 @@
 /* Kayıt: önce telefonun kendi belleği (localStorage), varsa claude.ai hesabındaki özel alan.
-   İkisi de yoksa oyun yine çalışır, sadece ilerleme hatırlanmaz. */
+   İkisi de yoksa oyun yine çalışır, sadece ilerleme hatırlanmaz.
+   İki kayıt karşılaşınca biri öbürünü ezmez: birleştirilir, kazanılmış hiçbir şey kaybolmaz. */
 (function (DD) {
   'use strict';
   const KEY = 'dissiz-drakula';
@@ -8,34 +9,53 @@
     rekor: { gece: 0, skor: 0, seri: 0 }, gunluk: {}, toplam: { oyun: 0, isirik: 0, vole: 0, kendi: 0, sure: 0, zafer: 0 },
     ayar: { ses: 1, muzik: 1, titresim: 1, sarsinti: 1, solak: 0 }, yarim: null,
   });
-  // Eski ya da eksik kaydı güncel şekle tamamla
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), num = (x, d) => typeof x === 'number' && isFinite(x) ? x : d;
+  const SAYI = ['rekor', 'toplam', 'ayar', 'takimlar', 'kalici', 'album', 'tanis', 'yenik'];
+
+  // Eski, eksik ya da bozuk kaydı güncel şekle tamamla
   function fill(d) {
-    const f = fresh(); if (!d || typeof d !== 'object') return f;
-    const out = Object.assign(f, d); ['rekor', 'toplam', 'ayar'].forEach(k => { out[k] = Object.assign(fresh()[k], d[k] || {}); }); ['takimlar', 'kalici', 'album', 'gunluk', 'tanis', 'yenik'].forEach(k => { out[k] = Object.assign({}, fresh()[k], d[k] || {}); }); return out;
+    const f = fresh(); if (!isObj(d)) return f;
+    f.seq = num(d.seq, 0); f.altin = Math.max(0, num(d.altin, 0)); f.ders = !!d.ders;
+    SAYI.forEach(k => { if (isObj(d[k])) Object.keys(d[k]).forEach(q => { f[k][q] = num(d[k][q], f[k][q] || 0); }); });
+    if (isObj(d.gunluk) && typeof d.gunluk.gun === 'string') f.gunluk = { gun: d.gunluk.gun, skor: num(d.gunluk.skor, 0) };
+    if (typeof d.takim === 'string' && f.takimlar[d.takim] && DD.Data.TAKIM[d.takim]) f.takim = d.takim;
+    ['genc', 'doydu'].forEach(k => { if (d[k]) f[k] = 1; });
+    const y = d.yarim; if (isObj(y) && isObj(y.run) && isObj(y.run.kart) && isObj(y.run.ist) && num(y.run.gece, 0) >= 1 && num(y.run.hp, 0) >= 1) f.yarim = y;
+    return f;
   }
-  let mem = null, doc = null, ready = false, timer = 0, writing = false, dirty = false;
+  // Yeni olan (seq'i büyük) para, takım ve ayarlarda söz sahibi; kazanımlar ikisinden de alınır
+  function merge(a, b) {
+    const nw = a.seq >= b.seq ? a : b, od = nw === a ? b : a, m = JSON.parse(JSON.stringify(nw));
+    ['rekor', 'toplam', 'album', 'takimlar', 'kalici', 'tanis'].forEach(k => { Object.keys(od[k]).forEach(q => { m[k][q] = Math.max(m[k][q] || 0, od[k][q] || 0); }); });
+    if (od.gunluk.gun && (!m.gunluk.gun || od.gunluk.gun > m.gunluk.gun)) m.gunluk = od.gunluk; else if (od.gunluk.gun && od.gunluk.gun === m.gunluk.gun) m.gunluk.skor = Math.max(m.gunluk.skor || 0, od.gunluk.skor || 0);
+    m.ders = a.ders || b.ders; if (a.genc || b.genc) m.genc = 1; if (a.doydu || b.doydu) m.doydu = 1; if (!m.yarim) m.yarim = od.yarim; m.seq = Math.max(a.seq, b.seq);
+    return m;
+  }
+
+  let doc = null, ready = false, timer = 0, writing = false, dirty = false;
+  const local = () => { try { localStorage.setItem(KEY, JSON.stringify(S.d)); } catch (e) { /* bellek kapalı ya da dolu olabilir */ } };
+  const later = ms => { if (!timer) timer = setTimeout(S.push, ms); };
 
   const S = DD.Save = {
-    d: fresh(), onRemote: null,
-    load() { try { const t = localStorage.getItem(KEY); if (t) mem = JSON.parse(t); } catch (e) { mem = null; } S.d = fill(mem); S.remote(); return S.d; },
-    write() {
-      S.d.seq++; try { localStorage.setItem(KEY, JSON.stringify(S.d)); } catch (e) { /* bellek kapalı olabilir */ }
-      dirty = true; if (ready && !timer) timer = setTimeout(S.push, 1500);
-    },
+    d: fresh(), onRemote: null, fill, merge,
+    load() { let mem = null; try { const t = localStorage.getItem(KEY); if (t) mem = JSON.parse(t); } catch (e) { mem = null; } S.d = fill(mem); S.remote(0); return S.d; },
+    write() { S.d.seq++; local(); dirty = true; if (ready) later(1500); },
     async push() {
-      timer = 0; if (!doc || !ready || writing || !dirty) return; writing = true; dirty = false;
-      try { await doc.set({ json: JSON.stringify(S.d), seq: S.d.seq }); } catch (e) { /* çevrimdışı: yerel kayıt duruyor */ }
-      writing = false; if (dirty && !timer) timer = setTimeout(S.push, 4000);
+      clearTimeout(timer); timer = 0; if (!doc || !ready || writing || !dirty) return; writing = true; dirty = false;
+      try { await doc.set({ json: JSON.stringify(S.d), seq: S.d.seq }); } catch (e) { dirty = true; /* çevrimdışı: yerel kayıt duruyor, sonraki yazışta yine denenir */ }
+      writing = false;
     },
-    // Hesaptaki kayıt daha ilerideyse onu al. Okuma cevap vermeden asla yazma.
-    async remote() {
+    // Hesaptaki kayıt okunmadan hesaba asla yazma
+    async remote(nth) {
       try {
         if (!window.claude || !window.claude.use) return;
-        const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return;
-        const id = await user.id(); if (!id) return; doc = db.doc('data/users/' + id + '/oyun'); const snap = await doc.get();
-        if (snap && snap.exists) { const r = snap.data(); if (r && r.json && (r.seq || 0) > S.d.seq) { const got = fill(JSON.parse(r.json)); if (S.onRemote) S.onRemote(got); else S.d = got; try { localStorage.setItem(KEY, r.json); } catch (e) { /* yok say */ } } else if (r && (r.seq || 0) < S.d.seq) dirty = true; } else if (snap && snap.metadata && snap.metadata.fromCache) return; else dirty = S.d.seq > 0;
-        ready = true; if (dirty && !timer) timer = setTimeout(S.push, 800);
-      } catch (e) { /* hesap alanı yok: yerel kayıt yeter */ }
+        const got = await Promise.all([window.claude.use('db'), window.claude.use('user')]), db = got[0], user = got[1]; if (!db || !user) return;
+        const id = await user.id(); if (!id) return; doc = db.doc('data/users/' + id + '/oyun'); const snap = await doc.get(), there = !!(snap && snap.exists);
+        if (!there && snap && snap.metadata && snap.metadata.fromCache) { if (nth < 4) setTimeout(() => S.remote(nth + 1), 4000); return; }
+        const r = there ? snap.data() : null; let far = null; if (r && typeof r.json === 'string') { try { far = fill(JSON.parse(r.json)); } catch (e) { far = null; } }
+        if (far) { const before = JSON.stringify(S.d), m = merge(S.d, far); if (JSON.stringify(m) !== before) { S.d = m; local(); if (S.onRemote) S.onRemote(m); } if (JSON.stringify(m) !== JSON.stringify(far)) dirty = true; } else dirty = dirty || S.d.seq > 0;
+        ready = true; if (dirty) later(800);
+      } catch (e) { /* hesap alanı yok ya da ulaşılamıyor: yerel kayıt yeter */ }
     },
     reset() { const seq = S.d.seq, ayar = S.d.ayar; S.d = fresh(); S.d.seq = seq; S.d.ayar = ayar; S.write(); },
   };
