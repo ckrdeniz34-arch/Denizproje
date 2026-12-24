@@ -3,6 +3,7 @@
 import os, re, json, gzip, base64, shutil, sys, numpy as np
 from PIL import Image
 K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, Y = K + '/veri/', K + '/yayin/'
+os.system(f'{sys.executable} {K}/atolye/liste.py')
 html = open(K + '/index.html', encoding='utf8').read(); js = re.findall(r'<script src="([^"]+)"', html); css = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)
 shutil.rmtree(Y, ignore_errors=True); os.makedirs(Y + 'veri'); kaynak = ''.join(open(f'{K}/{j}', encoding='utf8').read() for j in js if not j.startswith('lib/'))
 for f in js + css: os.makedirs(os.path.dirname(Y + f), exist_ok=True); shutil.copy(f'{K}/{f}', Y + f)
@@ -11,12 +12,15 @@ if os.path.isdir(K + '/ses'): shutil.copytree(K + '/ses', Y + 'ses')
 adlar = sorted({f[:-5] for f in os.listdir(V) if f.endswith('.json')}); kul = [a for a in adlar if re.search(r"""['"`]%s['"`]""" % re.escape(a), kaynak) or a in ('k_insan', 'k_kurtadam', 'k_kurt')]; print('modeller:', ' '.join(kul)); print('kullanilmayan:', ' '.join(a for a in adlar if a not in kul))
 # ---- resimler ----
 DOKU = {'arazi1': 90, 'arazi2': 90, 'zemin_renk': 86, 'zemin_yuk': 80, 'zemin_normal': 86, 'yapi_renk': 84, 'yapi_normal': 84, 'dalga': 88, 'yaprak': 88, 'efekt': 90}
-def webp(ad, q): im = Image.open(V + ad + '.png'); im.save(Y + 'veri/' + ad + '.webp', quality=q, method=6, alpha_quality=100, exact=True)
+def webp(ad, q, enb=0):
+    im = Image.open(V + ad + '.png')
+    if enb and im.width > enb: im = im.resize((enb, enb * im.height // im.width), Image.LANCZOS)
+    im.save(Y + 'veri/' + ad + '.webp', quality=q, method=6, alpha_quality=100, exact=True)
 for ad, q in DOKU.items():
     if os.path.exists(V + ad + '.png'): webp(ad, q)
 for a in kul:
     for s, q in (('renk', 86), ('normal', 88), ('ek', 84)):
-        if os.path.exists(f'{V}{a}_{s}.png'): webp(f'{a}_{s}', q)
+        if os.path.exists(f'{V}{a}_{s}.png'): webp(f'{a}_{s}', q, 0 if s == 'renk' else 512)  # normal ve ek dokular 512: grafik belleği
 def kot(ad, n):
     h = np.fromfile(f'{V}{ad}.bin', '<f4').reshape(n, n); a, b = float(h.min()), float(h.max()); q = np.round((h - a) / (b - a) * 65535).astype(int); Image.fromarray(np.stack([q >> 8, q & 255, 0 * q], -1).astype('u1')).save(f'{Y}veri/{ad}.webp', lossless=True, quality=100, method=6, exact=True); return [a, b]
 KOT = {'yuk': kot('yuk', 1024), 'su': kot('su', 256)}
@@ -25,8 +29,12 @@ liste, pk, boy, n = {}, {}, 0, 0
 def yaz():
     global pk, boy, n
     if pk: json.dump(pk, open(f'{Y}veri/paket-{n}.json', 'w')); n += 1; pk, boy = {}, 0
-sira = ['k_insan', 'k_kurtadam', 'k_kurt'] + [a for a in kul if not a.startswith('k_')]
+# birinci aşamada (seçim ekranından önce) gerekenler ayrı paketlerde: hareketler, iki kahraman, orman
+orman = open(K + '/js/45-yer-orman.js', encoding='utf8').read() if os.path.exists(K + '/js/45-yer-orman.js') else ''
+ilk = ['k_insan', 'k_kurtadam', 'k_kurt', 'zifir', 'ayaz'] + [a for a in kul if re.search(r"""['"`]%s['"`]""" % re.escape(a), orman) or a == 'orman']; ilk = [a for i, a in enumerate(ilk) if a in kul and a not in ilk[:i]]
+sira = ilk + ['|'] + [a for a in kul if a not in ilk]
 for a in sira:
+    if a == '|': yaz(); print('birinci aşama paketleri', n, 'adet:', ' '.join(ilk)); continue
     for e in ('.json', '.bin'):
         b = open(V + a + e, 'rb').read(); t = base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
         if boy + len(t) > 3e6: yaz()
