@@ -19,7 +19,7 @@ void main(){
   vec2 uv = dunyaUV(vP.xz); vec4 a = texture(uArazi, uv), a2 = texture(uArazi2, uv); vec3 N; N.xz = a.xy * 2. - 1.; N.y = sqrt(max(.02, 1. - dot(N.xz, N.xz))); vec4 b = bolge(vP.xz);
   float dik = 1. - N.y, ge = gur(vP.xz * .045), ge2 = gur(vP.xz * .013 + 9.); vec3 n0, n1, n2; vec2 u = vP.xz * .52;
   float yol = a2.x, orm = a2.y, islak = a2.z; float l0 = orm > .5 ? 3. : 0.; vec4 c0 = kat(l0, u, n0); float l1 = a2.w > .5 ? 5. : islak > yol ? 4. : 1.; vec4 c1 = kat(l1, l1 == 5. ? vP.xz * .22 : u * 1.05, n1);
-  float t = max(yol, islak); float k = clamp((t * 1.5 - .25 + (c1.a - c0.a) * .55 - .25) * 4., 0., 1.); 
+  float t = max(yol, islak); t += ((gur(vP.xz * .85) - .5) * .42 + (gur(vP.xz * 2.6 + 3.) - .5) * .30) * smoothstep(.0, .25, t) * smoothstep(1.0, .72, t); float k = clamp((t * 1.5 - .25 + (c1.a - c0.a) * .55 - .25) * 2.6, 0., 1.); 
   // toprak sahibinin rengi
   vec3 cay = otRenk(vP.xz, b); float dok = dot(c0.rgb, vec3(.33)); c0.rgb = sqrt(cay * (l0 > 0. ? .62 : .80) * (.45 + 1.5 * dok)); c1.rgb *= (vec3(.92, .94, 1.08) * b.w + vec3(1.02, .84, .92) * b.x + vec3(.80, 1.02, 1.06) * b.y) * 1.12;
   vec3 al = mix(c0.rgb, c1.rgb, k), tn = mix(n0, n1, k);

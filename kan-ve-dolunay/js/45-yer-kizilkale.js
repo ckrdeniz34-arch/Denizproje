@@ -10,10 +10,9 @@
       const V = KD.Varlik, g = KD.C.kam.position, kot = (ad, x, y, z, yon, ton) => V.koy(ad, x, z, yon || 0, 1, ton || 1, y - KD.Arazi.y(x, z));
       const uz = () => Math.hypot(g.x - X, g.y - Y - 20, g.z - Z) - YARI, yakin = () => uz() < SINIR;
       const a = kot('kizilkale', X, Y, Z), b = kot('kizilkale_uzak', X, Y, Z), c = kot('kale_koprusu', 31, 29, -251);
-      const tn = () => KD.M.clamp(1.3 - uz() * 0.0079, 0.35, 1), tu = () => { // sis payı (21-golge sisPay ile aynı) kadar eksi ton: her uzaklıkta eşit koyuluk
-        const S = KD.U.uSis.value, y = 82, L = Math.hypot(g.x - X, g.y - y, g.z - Z), t = (y - g.y) / S.w, f = 1 - Math.exp(-L * (S.x + S.y * Math.exp(-Math.max(g.y - S.z, -8) / S.w) * (Math.abs(t) < 0.002 ? 1 : (1 - Math.exp(-t)) / t))); return 0.3 - (KD.Yapi.siluet || 3.7) * f / (1 - f) * KD.M.smooth(SINIR, SINIR + 45, uz()); };
+      const tn = () => KD.M.clamp(1.3 - uz() * 0.0079, 0.35, 1), tu = () => 0.40, sis = () => 0.50 * KD.M.smooth(SINIR, SINIR + 45, uz()); // uzak siluet: sisin yarısını almaz, parlayan pusun önünde koyu durur
       const gor = (o, f, ton) => Object.defineProperties(o, Object.assign({ gizli: { get: () => !!o.sakli || !f(), set: v => { o.sakli = v; } } }, ton && { ton: { get: ton } })); // elle gizlemek için o.gizli = true yine çalışır
-      gor(a, yakin, tn); gor(c, yakin, tn); gor(b, () => !yakin(), tu);
+      gor(a, yakin, tn); gor(c, yakin, tn); gor(b, () => !yakin(), tu); Object.defineProperty(b, 'sisK', { get: sis });
       const kalas = [kot('kopru_kalas', 23.36, 35.6, -272.5, 1.9121), kot('kopru_kalas', 13.18, 44.4, -301.17, 1.9121)]; kalas.forEach(o => gor(o, yakin));
       const sutun = [[-12, -427], [12, -427], [-12, -403], [12, -403]].map(p => kot('sutun', p[0], Y + 1.45, p[1], 0.32, 0.55));
       const L = (x, y, z, r, o) => { const l = Object.assign({ x, y, z, r: r || 9, alev: 1 }, o); KD.Isiklar.push(l); return l; };

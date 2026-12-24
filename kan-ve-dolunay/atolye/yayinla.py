@@ -9,7 +9,7 @@ shutil.rmtree(Y, ignore_errors=True); os.makedirs(Y + 'veri'); kaynak = ''.join(
 for f in js + css: os.makedirs(os.path.dirname(Y + f), exist_ok=True); shutil.copy(f'{K}/{f}', Y + f)
 if os.path.isdir(K + '/ses'): shutil.copytree(K + '/ses', Y + 'ses')
 # ---- kullanılan modeller: yerleşim dosyalarında ve oyun listesinde adı geçenler ----
-adlar = sorted({f[:-5] for f in os.listdir(V) if f.endswith('.json')}); kul = [a for a in adlar if re.search(r"""['"`]%s['"`]""" % re.escape(a), kaynak) or a in ('k_insan', 'k_kurtadam', 'k_kurt')]; print('modeller:', ' '.join(kul)); print('kullanilmayan:', ' '.join(a for a in adlar if a not in kul))
+adlar = sorted({f[:-5] for f in os.listdir(V) if f.endswith('.json')}); kul = [a for a in adlar if re.search(r"""['"`/]%s['"`.]""" % re.escape(a), kaynak) or a in ('k_insan', 'k_kurtadam', 'k_kurt')]; print('modeller:', ' '.join(kul)); print('kullanilmayan:', ' '.join(a for a in adlar if a not in kul))
 # ---- resimler ----
 DOKU = {'arazi1': 90, 'arazi2': 90, 'zemin_renk': 86, 'zemin_yuk': 80, 'zemin_normal': 86, 'yapi_renk': 84, 'yapi_normal': 84, 'dalga': 88, 'yaprak': 88, 'efekt': 90}
 def webp(ad, q, enb=0):

@@ -4,17 +4,17 @@
   'use strict';
   const T = THREE, G = KD.Gok = {}, H = KD.hedef, V = (x, y, z) => new T.Vector3(x, y, z), d = (...a) => ({ value: a });
   G.PALET = {
-    ust: ['#10264a', '#260f33'], orta: ['#2e5f86', '#6a2244'], ufuk: ['#93c6d8', '#d8665f'],   // kurt, vampir
-    sis: ['#8e93ae', '#b9566a', '#74a9c0'], gok: ['#565c86', '#8e4a66', '#4f86a6'], yer: ['#262a40', '#40182a', '#1c4246'], // yansız, vampir, kurt
+    ust: ['#10264a', '#260f33'], orta: ['#2e5f86', '#6c2c58'], ufuk: ['#93c6d8', '#e5966e'],   // kurt, vampir
+    sis: ['#8e93ae', '#86587c', '#74a9c0'], gok: ['#565c86', '#8a6aac', '#4f86a6'], yer: ['#262a40', '#40182a', '#1c4246'], // yansız, vampir, kurt
   };
   const P = G.PALET, dz = (a, k) => ({ value: a.map(h => H(h, k)) });
   Object.assign(KD.U, { uUst: dz(P.ust), uOrta: dz(P.orta), uUfuk: dz(P.ufuk), uSis3: dz(P.sis), uGok3: dz(P.gok, 1.0), uYer3: dz(P.yer, 1.0),
-    uOtA: d(V(.050, .066, .110), V(.090, .010, .030), V(.020, .090, .080)), uOtB: d(V(.105, .125, .190), V(.270, .026, .056), V(.050, .200, .145)),
+    uOtA: d(V(.050, .066, .110), V(.060, .016, .046), V(.020, .090, .080)), uOtB: d(V(.105, .125, .190), V(.235, .040, .070), V(.050, .200, .145)),
     uSis: { value: new T.Vector4(0.0012, 0.012, 4, 11) }, uAyRenk: { value: V(1, 1, 1) }, uPoz: { value: KD.POZ }, uAyR: { value: V(1, 1, 1) }, uAyH: { value: V(1, 1, 1) } });
   // ayın rengi beş durakta gümüşten kana döner; hale ayrı renktir
   const DUR = ['#e8f0ff', '#f3e6cf', '#f0b98a', '#d85a3c', '#d3262f'].map(h => H(h, .92)), HAL = ['#9fd8ff', '#f6e9cc', '#ffc98f', '#ff8a55', '#ff5a44'].map(h => KD.renk(h)), ara = (L, k, o) => { const x = k * 4, i = Math.min(3, Math.floor(x)); return o.copy(L[i]).lerp(L[i + 1], x - i); };
   KD.U.uAyDisk = { value: V(-0.30, 0.30, -0.905).normalize() };
-  G.ayGumus = V(1.02, 1.22, 1.50); G.ayKan = V(1.62, 0.98, 0.94);
+  G.ayGumus = V(1.02, 1.22, 1.50); G.ayKan = V(1.70, 1.06, 0.96);
   G.kur = () => {
     const m = KD.C.malzeme('in vec3 position; uniform mat4 projectionMatrix, viewMatrix; out vec3 vD; void main(){ vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, 1., 1.); }', `
 in vec3 vD; uniform vec3 uAyR, uAyH; uniform float uTutul;

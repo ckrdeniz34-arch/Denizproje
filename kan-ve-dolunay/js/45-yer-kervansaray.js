@@ -33,8 +33,8 @@ void main(){ vec4 c = texture(t, vUv); vec2 p = (vUv - .5) * ${KD.DUNYA.boy.toFi
     A.ESYA = [['lamba', { adet: 60, uzak: 170 }], ['fici', { adet: 30, uzak: 85 }], ['sandik', { adet: 40, uzak: 85 }], ['kup', { adet: 30, uzak: 75, golge: false }], ['sira', { adet: 24, uzak: 85 }], ['cit_ahsap', { adet: 60, uzak: 110 }], ['kedi', { adet: 6, uzak: 70, golge: false }]];
     return A;
   })();
-  // Savaşın noktaları: birinci nöbet kapının önünde, öbür ikisi avluda: aralarındaki ve taşla aralarındaki çizgiler açık avludan geçer (yol bulma yok; üçüncü nöbet surun dışındayken kahraman revak gözlerine ve sur dibine takılıyordu). Yıkık köşe ikinci giriştir. Dalgalar dört kemerden çıkar. Bölge dosyası kazanır (KARAR 4.6)
-  const YER = { nobet: [[290, -10], [350, -9], [315.5, 3.5]], dogus: [[316.5, -26.8], [338.1, -26.8], [352.8, -19.7], [321.9, 6.8]], ani: [346, 6, 0] }; if (KD.VERI && KD.VERI.bolge) Object.assign(KD.VERI.bolge[7], YER);
+  // Savaşın noktaları: birinci nöbet kapının önünde, ikincisi kapının hemen içinde, eksenin bir adım yanında (ateş kasesi taşa giden yolu kesmesin) (ona koşan nereden gelirse gelsin kapıya doğru kayar), üçüncüsü avlunun kuzeydoğusunda; aralarındaki çizgiler açık avludan geçer, çünkü yol bulma yok. Yıkık köşe ve iki arka kapı öbür girişlerdir. Dalgalar dört kemerden çıkar. Bölge dosyası kazanır (KARAR 4.6)
+  const YER = { nobet: [[290, -10], [314, -12.4], [349, -22]], dogus: [[316.5, -26.8], [338.1, -26.8], [352.8, -19.7], [321.9, 6.8]], ani: [346, 6, 0] }; if (KD.VERI && KD.VERI.bolge) Object.assign(KD.VERI.bolge[7], YER);
   const S = [330, -10];
   KD.Yer.push({ ad: 'kervansaray', modeller: [['kervansaray', { adet: 1, lod: 45, uzak: 700 }], ['kervan_kapi', { adet: 1, lod: 40, uzak: 140 }], ['kemer_isik', { adet: 4, uzak: 200, golge: false }], ['vagon', { adet: 4, lod: 30, uzak: 170 }]].concat(YA.ESYA),
     koy() {
