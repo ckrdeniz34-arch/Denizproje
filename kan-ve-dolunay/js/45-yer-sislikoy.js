@@ -34,7 +34,7 @@ void main(){ vec4 c = texture(t, vUv); vec2 p = (vUv - .5) * ${KD.DUNYA.boy.toFi
     return A;
   })();
   // Savaşın noktaları: her nöbetten ve dalga yerinden taşa düz, 3 m'lik boş şerit var (ym_yol_test.js ile yürütülerek denendi). Bölge dosyası kazanır (KARAR 4.6): genel veriye de yazılır
-  const YER = { nobet: [[-288, 8], [-335.5, -46], [-357.5, 34]], dogus: [[-296, 5], [-335, -36.5], [-327.3, 38], [-363, -14.6]], ani: [-317.6, 12.4, 0] }; if (KD.VERI && KD.VERI.bolge) Object.assign(KD.VERI.bolge[5], YER);
+  const YER = { nobet: [[-288, 8], [-335.5, -46], [-357.5, 34]], dogus: [[-304.6, 5.4], [-335.4, -25.4], [-328.6, 26], [-354.2, -11.2]], ani: [-317.6, 12.4, 0] }; if (KD.VERI && KD.VERI.bolge) Object.assign(KD.VERI.bolge[5], YER);
   const S = [-330, 0], OLC = 1.06; // evlerin ölçeği
   // model, x, z, yön: ön yüz (cumba, kapı) meydana ya da sokağa bakar. Sıra: halka saat yönünde (kuzeyden), sonra sokak evleri
   const EV = [['ev3', -325.4, -24.3, -0.101], ['ev2', -311.6, -18.2, -0.862], ['ev3', -305.7, -4.3, -1.518], ['ev1', -308.6, 13.5, -1.996], ['ev3', -320.2, 22.9, -2.822], ['ev1', -337.9, 23.8, 2.907], ['ev2', -352.4, 13.1, 2.1], ['ev1', -355, -2.6, 1.381], ['ev1', -348.7, -17.8, 0.951], ['ev2', -290.5, -9, 0.105], ['ev3', -296.5, 23, 3.63], ['ev1', -320.5, -43, 4.573]];

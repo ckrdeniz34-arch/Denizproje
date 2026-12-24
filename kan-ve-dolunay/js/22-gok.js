@@ -35,6 +35,7 @@ void main(){ vec3 d = normalize(vD); float kan = kanPay(); vec3 c = gokRenk(d, k
     G.mesh = new T.Mesh(KD.C.ucgen, m); G.mesh.frustumCulled = false; G.mesh.renderOrder = 50; KD.C.sahne.add(G.mesh);
   };
   // gece: 0 gümüş (kurtların), 1 kızıl (vampirlerin). Oyuncunun durduğu toprağa ve savaşın gidişine göre yavaşça kayar
-  G.gece = k => { k = KD.M.clamp(k, 0, 1); KD.U.uKan.value = k; KD.U.uAyRenk.value.copy(G.ayGumus).lerp(G.ayKan, k).multiplyScalar(1 - .45 * KD.U.uTutul.value); ara(DUR, k, KD.U.uAyR.value); ara(HAL, k, KD.U.uAyH.value); KD.C.mSon.uniforms.uF.value.y = (G.doy === undefined ? 1 : G.doy) * (1.05 - .20 * k); KD.U.uDolgu.value.set(0.30 + 0.12 * k, 0.33 - 0.04 * k, 0.40 - 0.06 * k); };
+  // k: gökyüzü ve ışık (0 gümüş, 1 kızıl). ay: ayın yüzü; verilmezse gökle aynı
+  G.gece = (k, ay) => { k = KD.M.clamp(k, 0, 1); ay = ay === undefined ? k : KD.M.clamp(ay, 0, 1); KD.U.uKan.value = k; KD.U.uAyRenk.value.copy(G.ayGumus).lerp(G.ayKan, k).multiplyScalar(1 - .45 * KD.U.uTutul.value); ara(DUR, ay, KD.U.uAyR.value); ara(HAL, (ay + k) / 2, KD.U.uAyH.value); KD.C.mSon.uniforms.uF.value.y = (G.doy === undefined ? 1 : G.doy) * (1.05 - .20 * k); KD.U.uDolgu.value.set(0.30 + 0.12 * k, 0.33 - 0.04 * k, 0.40 - 0.06 * k); };
   G.denge = x => G.gece((x + 1) / 2);
 })(window.KD);

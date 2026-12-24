@@ -33,16 +33,16 @@ void main(){ vec4 c = texture(t, vUv); vec2 p = (vUv - .5) * ${KD.DUNYA.boy.toFi
     A.ESYA = [['lamba', { adet: 60, uzak: 170 }], ['fici', { adet: 30, uzak: 85 }], ['sandik', { adet: 40, uzak: 85 }], ['kup', { adet: 30, uzak: 75, golge: false }], ['sira', { adet: 24, uzak: 85 }], ['cit_ahsap', { adet: 60, uzak: 110 }], ['kedi', { adet: 6, uzak: 70, golge: false }]];
     return A;
   })();
-  // Savaşın noktaları: birinci nöbet kapının önünde, ikincisi avluda, üçüncüsü yıkık köşenin dışında (moloz rampasından taşa düz yürünür). Dalgalar dört kemerden çıkar. Bölge dosyası kazanır (KARAR 4.6)
-  const YER = { nobet: [[290, -10], [351, -9], [369, 21]], dogus: [[316.5, -26.8], [338.1, -26.8], [352.8, -19.7], [321.9, 6.8]], ani: [346, 6, 0] }; if (KD.VERI && KD.VERI.bolge) Object.assign(KD.VERI.bolge[7], YER);
+  // Savaşın noktaları: birinci nöbet kapının önünde, öbür ikisi avluda: aralarındaki ve taşla aralarındaki çizgiler açık avludan geçer (yol bulma yok; üçüncü nöbet surun dışındayken kahraman revak gözlerine ve sur dibine takılıyordu). Yıkık köşe ikinci giriştir. Dalgalar dört kemerden çıkar. Bölge dosyası kazanır (KARAR 4.6)
+  const YER = { nobet: [[290, -10], [350, -9], [315.5, 3.5]], dogus: [[316.5, -26.8], [338.1, -26.8], [352.8, -19.7], [321.9, 6.8]], ani: [346, 6, 0] }; if (KD.VERI && KD.VERI.bolge) Object.assign(KD.VERI.bolge[7], YER);
   const S = [330, -10];
   KD.Yer.push({ ad: 'kervansaray', modeller: [['kervansaray', { adet: 1, lod: 45, uzak: 700 }], ['kervan_kapi', { adet: 1, lod: 40, uzak: 140 }], ['kemer_isik', { adet: 4, uzak: 200, golge: false }], ['vagon', { adet: 4, lod: 30, uzak: 170 }]].concat(YA.ESYA),
     koy() {
       const V = KD.Varlik, yer = KD.Bolge.id.kervansaray.yer = KD.Bolge.id.kervansaray.yer || {}; YA.sicak(['kervansaray']);
-      YA.zemin([['k', 0, 330, -10, 29.4, 23.4], ['k', 3, 330, -10, 29.4, 23.4], ['d', 1, 330, -10, 15.5, 18], ['d', 2, 346, 6, 7.5, 11.5], ['s', 0, 303, -10, 286, -10, 3.4], ['s', 0, 286, -10, 262, -14, 3], ['s', 0, 352, 6, 369, 21, 2.6], ['s', 0, 332.7, -34, 332.7, -44, 1.9], ['s', 0, 327.3, 14, 327.3, 24, 1.9], ['d', 0, 290, -10, 4, 7], ['d', 0, 369, 21, 3, 5.2]]);
+      YA.zemin([['k', 0, 330, -10, 29.4, 23.4], ['k', 3, 330, -10, 29.4, 23.4], ['d', 1, 330, -10, 15.5, 18], ['d', 2, 346, 6, 7.5, 11.5], ['s', 0, 303, -10, 286, -10, 3.4], ['s', 0, 286, -10, 262, -14, 3], ['s', 0, 352, 6, 369, 21, 2.6], ['s', 0, 332.7, -34, 332.7, -44, 1.9], ['s', 0, 327.3, 14, 327.3, 24, 1.9], ['d', 0, 290, -10, 4, 7]]);
       const h = V.koy('kervansaray', S[0], S[1], 0, 1, 1, 0.05), ek = V.yap.kervansaray.ek; for (const p of ek.isik) { const w = YA.dunya(h, p); KD.Isiklar.push({ x: w[0], y: w[1], z: w[2], r: 9 + (p[3] > 1 ? 3 : 0), alev: 0, renk: 'amber', g: p[3] * 0.7 }); }
       const a = YA.dunya(h, ek.ates); KD.Isiklar.push({ x: a[0], y: a[1], z: a[2], r: 11, alev: 1, g: 1.2 });
-      for (const v of [[309.6, 3.4, 0.6], [288.5, 6.5, 2.2], [269.5, -23, -0.4], [311.2, -23.6, 2.75]]) V.koy('vagon', v[0], v[1], v[2], 1, 1, 0);
+      for (const v of [[307.4, 4.4, 0.75], [288.5, 6.5, 2.2], [269.5, -23, -0.4], [311.2, -23.6, 2.75]]) V.koy('vagon', v[0], v[1], v[2], 1, 1, 0);
       YA.kedi(h, [13.9, 0.42, 14.9], [346, 6]); for (const e of [['fici', 311.0, -26.2, 0], ['kup', 309.6, -25.6, 0], ['sandik', 336.8, 6.2, 0.3], ['fici', 351.9, -4.4, 1]]) V.koy(e[0], e[1], e[2], e[3], e[4] || 1, 1, (e[5] || 0) - 0.03);
       // inen kapı: yukarıda durur, in(true) 0.45 saniyede düşer. Kapalıyken yolu keser
       const k = V.koy('kervan_kapi', 297.75, -10, -Math.PI / 2, 1, 1, 0.1), y0 = k.y, kapi = { o: k, kapali: false, v: 0, h: 5.6 }; k.y = y0 + 5.6; const sek = k.carp || []; for (const o of sek) o.yok = true;
