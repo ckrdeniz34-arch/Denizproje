@@ -2,6 +2,8 @@
    Yakında ayrıntılı kale + köprü, uzakta tek parça siluet çizilir. Siluet, parlayan pusun önünde koyu dursun diye eksi tonla boyanır (aşağıda). */
 (function (KD) {
   'use strict';
+  // kapı kemerindeki yedi çentik (x, y, z): alınan her taş birini yakar
+  const KENT = [[-5.15, 58.29, -334.5], [-4.26, 60.36, -334.5], [-2.11, 62.43, -334.5], [0, 63.22, -334.5], [2.11, 62.43, -334.5], [4.26, 60.36, -334.5], [5.15, 58.29, -334.5]];
   const X = 0, Z = -400, Y = 56, SINIR = 170, YARI = 75; // SINIR: kalenin kıyısından bu uzaklıkta siluete geçilir
   KD.Yer.push({ ad: 'kizilkale', modeller: [['kizilkale', { adet: 1, uzak: 1e9, lod: 80 }], ['kizilkale_uzak', { adet: 1, uzak: 1e9, golge: false }], ['kale_koprusu', { adet: 1, uzak: 1e9, lod: 60 }], ['kopru_kalas', { adet: 2, uzak: 150 }], ['sutun', { adet: 8, uzak: 170, lod: 45 }]],
     koy() {
@@ -25,6 +27,4 @@
         avlu: [0, -379], arena: [0, -415, 20.5], pencere: { x: -8, y: 73.7, z: -438, r: 5.5 }, taht: [-7.1, 59.7, -435.4],
         tepe: [[0, 57.7, -415], [-24, 82, -355], [0, 65.6, -336], [31, 103, -381]] });
     } });
-  // kapı kemerindeki yedi çentik (x, y, z): alınan her taş birini yakar
-  const KENT = [];
 })(window.KD);

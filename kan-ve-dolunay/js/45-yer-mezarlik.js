@@ -3,7 +3,7 @@
 (function (KD) {
   'use strict';
   const V = KD.Varlik, M = KD.M, PI = Math.PI, BATI = -PI / 2, b = KD.Bolge.id.mezarlik, v = KD.VERI ? KD.VERI.bolge[4] : { nobet: [[216, -236], [272, -288], [286, -220]], dogus: [[268, -225], [273, -273], [231, -250]] }; // BATI: model önü batıya bakar
-  const Y = b.yer = Object.assign(b.yer || {}, { tas: [260, -250], nobet: v.nobet, dogus: v.dogus, tepe: [[299.2, 34.0, -284.5], [299.2, 34.0, -272.5], [299.2, 34.0, -250.4], [253, 31.1, -271]], kare: [263, -240], kapak: [[248.2, -263.6], [270.4, -262], [273, -241], [248.6, -235.8]], firlat: [254.5, -228], ani: [311.5, -268] }), T = Y.tas;
+  const Y = b.yer = Object.assign(b.yer || {}, { tas: [260, -250], nobet: v.nobet, dogus: v.dogus, tepe: [[299.2, 34.0, -284.5], [299.2, 34.0, -272.5], [299.2, 34.0, -250.4], [253.8, 33.8, -271.6]], kare: [263, -240], kapak: [[248.2, -263.6], [270.4, -262], [273, -241], [248.6, -235.8]], firlat: [254.5, -228], ani: [311.5, -268] }), T = Y.tas;
   // birliklerin yolu: nöbetlerden ve doğuş yerlerinden taşa düz şeritler boş kalır
   const serbest = (x, z, m) => { for (const L of [v.nobet, v.dogus]) for (const p of L) { const ux = T[0] - p[0], uz = T[1] - p[1], k = M.clamp(((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz), 0, 1); if (Math.hypot(p[0] + ux * k - x, p[1] + uz * k - z) < m) return false; } for (const p of v.nobet) if (Math.hypot(p[0] - x, p[1] - z) < 5.5) return false; return true; };
   // seki kenarları: [orta kot, x aralığı, z aralığı]
