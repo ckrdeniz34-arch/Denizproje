@@ -221,7 +221,7 @@
     'Kazık tam önündeyken bastonu salla, sahibine geri gitsin.',
     'Yüzün ne yana dönükse diş o yana gider. Önce belalıyı ısır.',
     'Üst üste üç tam vole, çarpana bir tane daha ekler.',
-    'Dişin yere düşerse koş al. Dişçi de peri de ona bakıyor.',
+    'Yere düşen diş zıplaya zıplaya sana döner. Ama koşup alırsan dişçiye kaptırmazsın.',
     'Horozun boynunu öterken yakalarsan fazladan kan alırsın.',
     'Yan yana duranları tek atışta toplamak için kalabalık yöne dön.',
   ];
