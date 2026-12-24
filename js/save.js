@@ -20,7 +20,8 @@
     if (isObj(d.gunluk) && typeof d.gunluk.gun === 'string') f.gunluk = { gun: d.gunluk.gun, skor: num(d.gunluk.skor, 0) };
     if (typeof d.takim === 'string' && f.takimlar[d.takim] && DD.Data.TAKIM[d.takim]) f.takim = d.takim;
     ['genc', 'doydu'].forEach(k => { if (d[k]) f[k] = 1; });
-    const y = d.yarim; if (isObj(y) && isObj(y.run) && isObj(y.run.kart) && isObj(y.run.ist) && num(y.run.gece, 0) >= 1 && num(y.run.hp, 0) >= 1) f.yarim = y;
+    const y = d.yarim, D = DD.Data, sel = y => y.asama === 'kart' || y.asama === 'harita' || (isObj(y.sel) && !!D.GEZEGEN[y.sel.key]);
+    if (isObj(y) && isObj(y.run) && isObj(y.run.kart) && isObj(y.run.ist) && num(y.run.gece, 0) >= 1 && num(y.run.hp, 0) >= 1 && D.TAKIM[y.run.takim] && Object.keys(y.run.kart).every(k => D.KART[k]) && sel(y)) f.yarim = y;
     return f;
   }
   // Yeni olan (seq'i büyük) para, takım ve ayarlarda söz sahibi; kazanımlar ikisinden de alınır
@@ -37,8 +38,8 @@
   const later = ms => { if (!timer) timer = setTimeout(S.push, ms); };
 
   const S = DD.Save = {
-    d: fresh(), onRemote: null, fill, merge,
-    load() { let mem = null; try { const t = localStorage.getItem(KEY); if (t) mem = JSON.parse(t); } catch (e) { mem = null; } S.d = fill(mem); S.remote(0); return S.d; },
+    d: fresh(), onRemote: null, hazir: null, fill, merge,
+    load() { let mem = null; try { const t = localStorage.getItem(KEY); if (t) mem = JSON.parse(t); } catch (e) { mem = null; } S.d = fill(mem); S.hazir = S.remote(0); return S.d; },
     write() { S.d.seq++; local(); dirty = true; if (ready) later(1500); },
     async push() {
       clearTimeout(timer); timer = 0; if (!doc || !ready || writing || !dirty) return; writing = true; dirty = false;

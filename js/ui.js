@@ -5,12 +5,14 @@
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const SCREENS = ['giris', 'kartlar', 'harita', 'bitti', 'durdu', 'dolap', 'ayar'];
   const KALP = '<svg viewBox="0 0 30 28"><path d="M15 26C-4 13 3 1 9.500 2.500 13 3.300 15 7 15 7s2-3.700 5.500-4.500C27 1 34 13 15 26z"/></svg>';
-  const tap = (e, fn) => e.addEventListener('click', ev => { DD.Audio.unlock(); fn(ev); });
+  // Arka arkaya dokunan parmak, yeni açılan ekranda yanlışlıkla bir şeye basmasın
+  let calm = 0; const quiet = () => { calm = performance.now() + 350; };
+  const tap = (e, fn) => e.addEventListener('click', ev => { if (performance.now() < calm) return; quiet(); DD.Audio.unlock(); fn(ev); });
   const click = () => DD.Audio.sfx('dokun');
 
   const U = DD.UI = { open: null };
 
-  U.show = (id, dim) => { SCREENS.forEach(s => { $(s).hidden = s !== id; }); U.open = id || null; $('kararti').classList.toggle('acik', !!dim); $('hud').hidden = !!id && id !== 'durdu' || !U.inGame; if (id) $(id).scrollTop = 0; };
+  U.show = (id, dim) => { SCREENS.forEach(s => { $(s).hidden = s !== id; }); U.open = id || null; $('kararti').classList.toggle('acik', !!dim); $('hud').hidden = !!id && id !== 'durdu' || !U.inGame; if (id) { $(id).scrollTop = 0; quiet(); } };
   U.inGame = false;
 
   /* ---------- göstergeler ---------- */
@@ -37,7 +39,7 @@
   U.meet = list => { const b = $('tanisma'), box = $('tanisIc'); if (!list) { b.hidden = true; return; } box.innerHTML = ''; list.forEach(id => { const d = el('div'), r = el('span'), y = el('span'); r.append(id === 'sarim_bitki' ? DD.Pic.part([['sarim_bitki', 0, 12, 0, 1]], 60, 60, 2.4) : DD.Pic.face(id, 60)); y.append(el('h3', '', D.TANIS_AD[id] || (id[1] === '_' ? D.BOSS[id.slice(2)] : D.AHALI[id]).ad), el('p', '', D.TANIS[id])); d.append(r, y); box.append(d); }); b.hidden = false; };
 
   /* ---------- giriş ---------- */
-  U.title = d => { $('btnDevam').hidden = !d.yarim; if (d.yarim) $('btnDevam').textContent = d.yarim.run.gece + '. geceye dön'; const g = d.gunluk && d.gunluk.gun === DD.U.dayKey() ? d.gunluk.skor : 0; $('rekor').textContent = d.rekor.gece ? 'En iyi: ' + d.rekor.gece + '. gece, ' + fmt(d.rekor.skor) + ' kan' + (g ? '. Bugün ' + fmt(g) : '') : ''; const l = ['Davet etmezsen giremem.', 'Kapıda kaldım evladım.', 'Dişlerimi gördün mü?', 'Bir bardak kanın var mı?', 'Gece kısa, dizler tutmuyor.']; $('davet').textContent = d.toplam.oyun ? l[d.toplam.oyun % l.length] : l[0]; };
+  U.title = d => { const y = d.yarim && d.yarim.run.gece > 1 ? d.yarim.run : null; $('btnBasla').textContent = y ? y.gece + '. geceye dön' : 'Buyur, gel!'; $('btnYeni').hidden = !y; $('btnYeni').textContent = 'Yeni oyun'; const g = d.gunluk && d.gunluk.gun === DD.U.dayKey() ? d.gunluk.skor : 0; $('rekor').textContent = d.rekor.gece ? 'En iyi: ' + d.rekor.gece + '. gece, ' + fmt(d.rekor.skor) + ' kan' + (g ? '. Günün oyunu: ' + fmt(g) : '') : ''; const l = ['Davet etmezsen giremem.', 'Kapıda kaldım evladım.', 'Dişlerimi gördün mü?', 'Bir bardak kanın var mı?', 'Gece kısa, dizler tutmuyor.']; $('davet').textContent = d.toplam.oyun ? l[d.toplam.oyun % l.length] : l[0]; };
 
   /* ---------- takvim yaprakları ---------- */
   U.cards = (o) => { // {gece, list, run, onPick, foot:[{t,b,off,fn}], alt}
@@ -72,7 +74,7 @@
   };
 
   /* ---------- duraklat, ayarlar ---------- */
-  U.pause = w => { $('btnBastan').textContent = w.tut ? 'Dersi geç' : 'Baştan başla'; $('durduAlt').textContent = w.run.gece + '. gece, ' + w.ad; const box = $('durduKart'); box.innerHTML = ''; Object.keys(w.run.kart).forEach(id => { const K = D.KART[id], c = el('span', 'cep n' + K.n); c.title = K.ad + ': ' + K.not; c.append(DD.Pic.card(id, 46)); if (w.run.kart[id] > 1) c.append(el('b', '', '×' + w.run.kart[id])); box.append(c); }); };
+  U.pause = w => { $('btnBastan').textContent = w.tut ? 'Dersi geç' : '1. geceden başla'; $('durduAlt').textContent = w.run.gece + '. gece, ' + w.ad; const box = $('durduKart'); box.innerHTML = ''; Object.keys(w.run.kart).forEach(id => { const K = D.KART[id], c = el('span', 'cep n' + K.n); c.title = K.ad + ': ' + K.not; c.append(DD.Pic.card(id, 46)); if (w.run.kart[id] > 1) c.append(el('b', '', '×' + w.run.kart[id])); box.append(c); }); };
   const AY = [['ses', 'Ses efektleri'], ['muzik', 'Müzik'], ['titresim', 'Titreşim'], ['sarsinti', 'Ekran sarsıntısı'], ['solak', 'Düğmeler solda']];
   U.settings = (d, change) => { document.querySelectorAll('[data-ayar]').forEach(box => { box.innerHTML = ''; AY.forEach(([k, t]) => { if (k === 'titresim' && !navigator.vibrate) return; const b = el('button', 'anahtar'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!d.ayar[k]); b.append(el('span', '', t), el('i')); tap(b, () => { d.ayar[k] = d.ayar[k] ? 0 : 1; document.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.setAttribute('aria-checked', !!d.ayar[k])); change(k); click(); }); b.dataset.k = k; box.append(b); }); }); };
 
@@ -81,7 +83,7 @@
   U.shelf = (d, act) => {
     const p = $('dolapPara'); p.innerHTML = ''; p.append(el('b', '', fmt(d.altin)), document.createTextNode(' altın dişin var.')); document.querySelectorAll('.sekme button').forEach(b => { b.classList.toggle('secili', b.dataset.s === tab); b.setAttribute('aria-selected', b.dataset.s === tab); }); const box = $('dolapIc'); box.innerHTML = '';
     if (tab === 'dis') Object.keys(D.TAKIM).forEach(id => { const T = D.TAKIM[id], own = !!d.takimlar[id], on = d.takim === id, r = el('div', 'raf'), g = el('span', 'bardak' + (on ? ' bos' : own ? '' : ' kilit')); if (!on) g.append(DD.Pic.teeth(id, 68, 0.12)); const y = el('div'); y.append(el('h3', '', T.ad), el('p', '', T.not)); const b = el('button', 'btn ' + (on ? 'takili' : own ? '' : 'al'), on ? 'Ağzında' : own ? 'Tak' : T.fiyat + ' altın diş'); if (on || (!own && d.altin < T.fiyat)) b.disabled = true; tap(b, () => act('takim', id)); y.append(b); r.append(g, y); box.append(r); });
-    else if (tab === 'destek') Object.keys(D.KALICI).forEach(id => { const K = D.KALICI[id], lv = d.kalici[id] || 0, full = lv >= K.en, r = el('div', 'raf'), g = el('span', 'duz'); g.append(DD.Pic.card({ kalp: 'tirnak', kart: 'kanal', kan: 'kanter', bar: 'delikan' }[id], 72)); const y = el('div'); y.append(el('h3', '', K.ad), el('p', '', K.not + (K.en > 1 ? ' (' + lv + '/' + K.en + ')' : ''))); const b = el('button', 'btn ' + (full ? 'takili' : 'al'), full ? 'Tamam' : K.fiyat[lv] + ' altın diş'); if (full || d.altin < K.fiyat[lv]) b.disabled = true; tap(b, () => act('kalici', id)); y.append(b); r.append(g, y); box.append(r); });
+    else if (tab === 'destek') Object.keys(D.KALICI).forEach(id => { const K = D.KALICI[id], lv = d.kalici[id] || 0, full = lv >= K.en, r = el('div', 'raf'), g = el('span', 'duz'); g.append(DD.Pic.card({ kalp: 'tirnak', kart: 'kanal', kan: 'kanter', bar: 'delikan' }[id], 72)); const y = el('div'); y.append(el('h3', '', K.ad), el('p', '', K.not + (K.en > 1 ? ' (' + lv + '/' + K.en + ')' : ''))); const b = el('button', 'btn ' + (full ? 'takili' : 'al'), full ? 'Alındı' : K.fiyat[lv] + ' altın diş'); if (full || d.altin < K.fiyat[lv]) b.disabled = true; tap(b, () => act('kalici', id)); y.append(b); r.append(g, y); box.append(r); });
     else { const a = el('div', 'album'), all = Object.keys(D.AHALI).concat(['b_helsing', 'b_basdisci', 'b_peri']); all.forEach(id => { const n = d.album[id] || 0, c = el('div', n ? '' : 'gizli'); c.append(DD.Pic.face(id, 62), el('span', '', n ? (D.AHALI[id] || D.BOSS[id.slice(2)]).ad : '???'), el('b', '', n ? fmt(n) : '-')); a.append(c); }); box.append(a); }
   };
   U.init = () => {

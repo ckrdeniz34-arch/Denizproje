@@ -1,9 +1,5 @@
 /* Dişsiz Drakula: menüler ve göstergeler.
    Dil: eski duvar takvimi yaprağı, dolmuş tabelası, gazete küpürü. Kalın mürekkep kontur, düz renk. */
-@font-face{font-family:Afis;src:url(../fonts/shrikhand-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F;font-display:block}
-@font-face{font-family:Afis;src:url(../fonts/shrikhand-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA;font-display:block}
-@font-face{font-family:Yazi;src:url(../fonts/grandstander-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F;font-display:block}
-@font-face{font-family:Yazi;src:url(../fonts/grandstander-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA;font-display:block}
 
 :root{color-scheme:only light;--ink:#2b1036;--krem:#fff1d6;--kan:#e01b3f;--kanD:#930f33;--altin:#ffc83a;--nane:#8fd0c9;--dis:#f5768f;--gece:#1c1146;--mor:#7a43ad;
   --ust:env(safe-area-inset-top,0px);--altb:env(safe-area-inset-bottom,0px);--sol:env(safe-area-inset-left,0px);--sag:env(safe-area-inset-right,0px)}
@@ -58,7 +54,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 #picKapi canvas{display:block}
 #davet{position:relative;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:9px 16px 10px;font-size:18px;line-height:1.200;text-align:left;margin-bottom:44px;max-width:220px}
 #davet::before{content:"";position:absolute;left:-13px;bottom:11px;width:17px;height:15px;background:#fff;border:3px solid var(--ink);border-top:0;border-right-width:0;border-radius:0 0 0 14px;clip-path:polygon(0 0,82% 0,82% 100%,0 100%)}
-#btnBasla,#btnDevam{position:relative;z-index:1}
+#btnBasla,#btnYeni{position:relative;z-index:1}
 #giris nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .mini{background:var(--krem);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:7px 4px 8px;font-size:14px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:82px}
 .mini:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -97,7 +93,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 #btnGenc circle{fill:none;stroke-width:8}#btnGenc .iz{stroke:var(--ink)}#btnGenc .dolu{stroke:var(--altin);stroke-dasharray:219.900;stroke-dashoffset:219.900;stroke-width:5}
 #btnGenc.hazir{opacity:1;background:var(--altin)!important;animation:nabiz .7s ease-in-out infinite}
 @keyframes nabiz{50%{transform:scale(1.140) rotate(-3deg)}}
-#tuslar.ders #btnGenc{display:none}
+#tuslar.ders #btnGenc:not(.hazir){display:none}
 #btnGenc span,#btnDis span{display:grid;place-items:center;pointer-events:none}
 .solak #kol{left:auto;right:calc(22px + var(--sag))}.solak #tuslar{right:auto;left:calc(14px + var(--sol))}
 .solak #btnDis{right:78px}.solak #btnZip{right:4px}.solak #btnGenc{right:88px}
@@ -166,7 +162,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 #skorlar div{border-right:2px solid var(--ink)}#skorlar div:last-child{border:0}
 #skorlar dd{margin:0;font:400 21px/1.15 Afis,serif;letter-spacing:-.3px}#skorlar dt{font-size:13px}
 #skorlar .yeni dd{color:var(--kan)}#skorlar span{display:inline-block;background:var(--kan);color:var(--krem);border-radius:7px;font-size:13px;line-height:1.200;padding:1px 6px 2px}
-#yorumlar{display:grid;gap:9px}
+#yorumlar{display:grid;gap:9px;margin-top:12px}
 .yorum{border-top:2px dashed var(--ink);padding-top:8px;font-size:15px;line-height:1.300}
 .yorum div{display:flex;align-items:center;gap:8px}
 .yorum svg{height:15px;width:81px;flex:none}

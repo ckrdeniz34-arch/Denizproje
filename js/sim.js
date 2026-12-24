@@ -99,7 +99,8 @@
       eks.forEach(e => { if (e.ek) Object.keys(e.ek).forEach(t => { for (let i = 0; i < e.ek[t]; i++) person(t, w.p.a + rnd.range(0.9, TAU - 0.9), 0); }); }); }
 
     if (boss) {
-      const B = D.BOSS[boss]; const hp = Math.max(4, B.hp + Math.floor(Math.max(0, n - 12) / 4) * 3 - (o.kolay || 0));
+      const B = D.BOSS[boss]; run.bar = Math.max(run.bar, 0.5); // belaya yarı dolu barla girilir
+      const hp = Math.max(4, B.hp + Math.floor(Math.max(0, n - 12) / 4) * 3 - (o.kolay || 0));
       w.boss = { tip: boss, B, a: wrap(w.p.a + Math.PI), h: boss === 'peri' ? 74 : 0, v: 0, vh: 0, face: 1, hp, max: hp, st: 'giris', t: 1.6, inv: 1.6, cd: 0, shots: 0, dir: 1, ph: 0, hurt: 0, cone: null, hold: 0, stun: 0 };
     }
 
@@ -131,9 +132,9 @@
       w.pot += kan * w.mult * rage * low * last; w.chain++; w.bites++; run.ist.isirik++;
       if (w.chain > run.ist.seri) run.ist.seri = w.chain;
       if (w.p.young <= 0) { const b = run.bar; run.bar = Math.min(1, run.bar + K.gauge * m.gauge * (1 + 0.05 * (w.mult - 1))); if (b < 1 && run.bar >= 1) say('barDolu'); }
-      if (m.k('kanal') && ++w.kanalN >= 18 / m.k('kanal')) { w.kanalN = 0; heal(1); }
+      if (m.k('kanal')) { run.kanalN = (run.kanalN || 0) + 1; if (run.kanalN >= 18 / m.k('kanal')) { run.kanalN = 0; heal(1); } }
       if (m.k('sut') && ++w.sutN >= 3) { w.sutN = 0; for (let i = 0; i < m.k('sut'); i++) mini(x.a, x.h || MOUTH, rnd.sign(), 2.6); }
-      if (!w.boss && w.phase === 'oyun' && w.bites >= w.quota) callCoffin();
+      if (!w.boss && w.phase === 'oyun' && w.bites >= w.quota && !(w.tut && w.tut.step < 8)) callCoffin();
     }
     function bank(q) {
       if (w.pot > 0) { const g = Math.max(1, Math.round(w.pot * m.kan * w.kanK)); run.kan += g; run.skor += g; if (g > run.ist.enCok) run.ist.enCok = g; say('banka', { g, n: w.chain, mult: w.mult, q }); if (m.k('gargara') && w.chain) splash(46 + 26 * m.k('gargara')); }
@@ -268,8 +269,8 @@
       if (T.st !== 'fly') return;
       // sahibine dönüş
       const gap = ((p.a - T.a) * T.dir % TAU + TAU) % TAU, close = T.v / (w.R + T.h) - T.dir * p.v / w.R; // tam hızla hesapla
-      T.ttc = T.trav > K.armed && close > 0.15 ? gap / close : 9;
-      if (w.tut && w.tut.arm && T.ttc < 0.055 && p.ground) { w.tut.arm = false; w.tut.wait = 'tap'; return; }
+      T.ttc = T.trav > K.armed && close > 0.15 ? gap / close + Math.max(0, T.latch) : 9;
+      if (w.tut && w.tut.arm && T.ttc < 0.055 && p.ground) { w.tut.arm = false; w.tut.wait = 'tap'; p.rec = 0; p.queue = 0; return; }
       const passed = gap > gap0 + 1 || gap * w.R < 7;
       if (T.trav > K.armed && passed) {
         if (Math.abs(T.h - (p.h + MOUTH)) < K.catchH) {
@@ -405,7 +406,7 @@
         case 'bekci': { const on = !lit; P.lamp = clamp((P.lamp || 0) + (on ? dt * 3 : -dt * 4), 0, 1); if (ad < 130 && P.act <= 0) { P.face = sign(dp) || 1; P.go = true; P.t = 1.6; P.act = rnd.range(2.2, 3.6); } if (P.lamp > 0.05) w.cones.push({ a: P.a, face: P.face, len: 84, k: P.lamp, P }); break; }
         case 'disci': // dişin geldiği yöne döner; yerdeki dişe koşar
           if (T.st === 'fly' && P.act <= 0) { const want = -T.dir; if (P.face !== want) { P.face = want; say('disciDondu', { P }); } P.act = 0.75 - 0.25 * hard; P.go = false; P.t = 0.8; }
-          else if (T.st === 'ground' && T.gt > 0.9 && T.guard <= 0 && !P.bikti) { const d = angDiff(P.a, T.a) * w.R; P.face = sign(d); P.go = true; P.t = 0.3; P.v += P.face * 160 * dt; if (Math.abs(d) < 12 && T.h < 20) { T.st = 'held'; T.by = P; P.hold = 3.8; say('kapti', { P }); } }
+          else if (T.st === 'ground' && T.gt > 0.9 && T.guard <= 0 && !P.bikti && !m.ghost) { const d = angDiff(P.a, T.a) * w.R; P.face = sign(d); P.go = true; P.t = 0.3; P.v += P.face * 160 * dt; if (Math.abs(d) < 12 && T.h < 20) { T.st = 'held'; T.by = P; P.hold = 3.8; say('kapti', { P }); } }
           break;
       }
     }
@@ -484,9 +485,9 @@
     function bossHurt(k, dir) {
       const B = w.boss; if (!B || B.st === 'oldu') return; B.hp -= k; B.hurt = 0.35; if (k >= 1) { B.inv = 0.62; w.stop = 0.07; w.pot += 2 * w.mult; w.chain++; run.bar = Math.min(1, run.bar + 0.05 * m.gauge); }
       say('bossYara', { a: B.a, h: B.h, k, hp: B.hp, dir });
-      if (B.hp <= 0.01) { B.st = 'oldu'; B.t = 2.2; B.cone = null; w.shots.length = 0; w.pot += B.B.kan * 2; run.ist.tur['b_' + B.tip] = 1; w.stop = 0.25; say('bossOldu', { a: B.a, h: B.h, tip: B.tip }); }
+      if (B.hp <= 0.01) { if (w.T.by === B) bossRelease(false); B.st = 'oldu'; B.t = 2.2; B.cone = null; w.shots.length = 0; w.pot += B.B.kan * 2; run.ist.tur['b_' + B.tip] = 1; w.stop = 0.25; say('bossOldu', { a: B.a, h: B.h, tip: B.tip }); }
     }
-    function bossRelease(byPlayer) { const B = w.boss, T = w.T; B.hold = 0; if (T.by === B) { T.by = null; if (byPlayer) { T.st = 'mouth'; T.lv = 0; bossHurt(1, w.p.face); } else { T.st = 'ground'; T.gt = 0; T.vh = 160; T.wander = B.face * 70; } } say(byPlayer ? 'geriAldi' : 'atti', { P: B }); }
+    function bossRelease(byPlayer) { const B = w.boss, T = w.T; B.hold = 0; if (T.by === B) { T.by = null; if (byPlayer) { T.st = 'mouth'; T.lv = 0; if (B.inv <= 0) bossHurt(1, w.p.face); } else { T.st = 'ground'; T.gt = 0; T.vh = 160; T.wander = B.face * 70; } } say(byPlayer ? 'geriAldi' : 'atti', { P: B }); }
     function hitBoss(T) {
       const B = w.boss; if (B.st === 'oldu' || B.st === 'giris') return; const wd = B.tip === 'basdisci' ? 17 : 14;
       if (Math.abs(angDiff(T.a, B.a)) * (w.R + MOUTH) > 11 * m.reach + wd) return;
@@ -529,7 +530,7 @@
         else if (B.st === 'dalisHazir') { B.h += (92 - B.h) * Math.min(1, dt * 4); B.face = sign(dp) || 1; if (B.t <= 0) { B.st = 'dalis'; B.t = 1.5; B.dir = sign(dp) || 1; } }
         else if (B.st === 'dalis') { B.face = B.dir; mv(165 * B.dir); const tgt = B.t > 0.55 ? 16 : 84; B.h += (tgt - B.h) * Math.min(1, dt * 4.2); if (ad < 14 && B.h < 31 && p.h < B.h + 4) hurt('peri', B.a); if (B.t <= 0) { B.st = 'yuru'; B.t = 1.7 - 0.6 * hard; } }
         else if (B.st === 'kap') { const T = w.T; if (T.st !== 'ground') { B.st = 'yuru'; B.t = 0.8; } else { const d = angDiff(B.a, T.a); B.face = sign(d); B.a = wrap(B.a + clamp(d, -1.7 * dt, 1.7 * dt)); B.h += ((Math.abs(d) < 0.3 ? 12 : 60) - B.h) * Math.min(1, dt * 4); if (Math.abs(d) * w.R < 14 && B.h < 28) { T.st = 'held'; T.by = B; B.peri = true; B.hold = 3.2; B.st = 'kacir'; B.t = 3.2; say('periKapti', { a: B.a, h: B.h }); } } }
-        else if (B.st === 'kacir') { mv(-58 * (sign(dp) || 1)); B.h += (44 - B.h) * Math.min(1, dt * 3); if (w.T.by === B && ad < 20 && Math.abs(B.h - p.h - 20) < 32) { bossRelease(true); B.st = 'yuru'; B.t = 1; } else if (B.t <= 0) { bossRelease(false); B.st = 'yuru'; B.t = 1; } }
+        else if (B.st === 'kacir') { mv(-58 * (sign(dp) || 1)); B.h += (44 - B.h) * Math.min(1, dt * 3); if (w.T.by === B && ad < 20 && Math.abs(B.h - p.h - 20) < 32) { bossRelease(true); if (B.st !== 'oldu') { B.st = 'yuru'; B.t = 1; } } else if (B.t <= 0) { bossRelease(false); B.st = 'yuru'; B.t = 1; } }
       }
     }
 
@@ -554,7 +555,7 @@
       inp = inp || NONE;
       if (inp.tap) w._tap = 0.07; if (inp.jump) w._jump = true; if (inp.power) goYoung(); // vuruş donmasında basılanlar kaybolmasın
       if (w.stop > 0) { w.stop -= dt; return; }
-      if (w.tut && w.tut.wait) { if (w.tut.wait === 'tap' && w._tap > 0) w.tut.wait = null; else return; }
+      if (w.tut && w.tut.wait) { if (w.tut.wait === 'tap' && w._tap > 0) { w.tut.wait = null; w.p.rec = w.p.queue = 0; } else return; }
       const p = w.p, T = w.T;
       const ease = w.tut ? 0.55 : m.slow; w.ts = ease < 1 && T.st === 'fly' && T.ttc < 0.42 && p.young <= 0 ? ease : 1; dt *= w.ts;
       w.t += dt; w.phaseT += dt; if (w.phase !== 'bitti' && w.phase !== 'oldu') run.ist.sure += dt;

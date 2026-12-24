@@ -16,7 +16,7 @@ Telefonda dikey oynanır, internet gerekmez, reklam yok.
 | Ekrana dokun | Takma dişi fırlatır |
 | Halka daralınca dokun | Vole: diş hızlanır, çarpan artar |
 | Dokunma | Dişi yakalarsın, biriken kan senin olur |
-| Yukarı fiske at | Zıplar, basılı tutarsan pelerinle süzülür |
+| Parmağını hızla yukarı kaydır | Zıplar, parmağını çekmezsen pelerinle süzülür |
 | Delikanlı düğmesi | Bar dolunca 7 saniye gençleşir |
 
 Klavyede: ok tuşları ya da A/D yürür, yukarı ok zıplar, boşluk fırlatır, E gençleştirir, Esc duraklatır.
@@ -24,11 +24,11 @@ Klavyede: ok tuşları ya da A/D yürür, yukarı ok zıplar, boşluk fırlatır
 Birkaç ipucu:
 
 - Diş 4 boyun ısırınca doyar. Boşaltmak için yakala ya da vole vur. O yüzden hangi yöne attığın önemli.
-- Dişçi, dişi önünden gelirse kerpetenle kapar. Arkasından yaklaştır.
+- Dişçi, önünden gelen dişi kerpetenle kapar. Dişi arkasından gönder.
 - Sarımsakçı soğuk dişi geri sektirir. İki voleyle kızdır, sonra gönder.
 - Gündüz yanarsın ama binaların gölgesi seni korur.
 - Horoz ötmeden ısırırsan güneş heyecanlanmaz.
-- Avcının kazığını bastonla geri çakabilirsin.
+- Avcının kazığı tam önüne gelince dokun: baston onu sahibine geri yollar.
 
 ## Bilgisayarda çalıştırmak
 
@@ -53,7 +53,8 @@ Sonra tarayıcıda `http://localhost:8123`.
 | `js/input.js` | Dokunmatik kontrol |
 | `js/ui.js`, `js/main.js` | Menüler ve oyun akışı |
 | `js/save.js` | Kayıt |
-| `tests/` | Denge botları ve baştan sona deneme |
+| `css/yazi.css` | Yazı tipleri, `tools/yazi.py` ile `fonts/` klasöründen üretilir |
+| `tests/` | Denge botları, baştan sona deneme, kayıt sağlamlığı |
 
 Oyunda hazır resim ya da ses dosyası yok, hepsi açılışta kodla üretiliyor.
 
@@ -62,6 +63,7 @@ Oyunda hazır resim ya da ses dosyası yok, hepsi açılışta kodla üretiliyor
 ```
 node tests/denge.js 40          # botlar 160 tam oyun oynar, zorluk eğrisini yazar
 node tests/bastan-sona.cjs      # gerçek sayfayı menüleriyle oynar (önce sunucuyu aç)
+node tests/kayit.cjs            # bozuk, eksik, geç gelen kayıtlarla açılışı dener
 ```
 
 ## Yazı tipleri

@@ -20,7 +20,7 @@
     if (q) f.Q.value = q;
     return f;
   }
-  // Canlı efektlerin mahzen yankısı: dört tarak süzgeç, konvolüsyona göre çok ucuz
+  // Mahzen yankısı: dört tarak süzgeç, konvolüsyona göre çok ucuz. Efektler de müzik de bunu kullanır
   function tankReverb(dest) {
     const inp = ac.createGain(), lp = bq('lowpass', 2700, 0.5), wet = ac.createGain();
     inp.gain.value = 0.6; wet.gain.value = 0.26; inp.connect(lp);
@@ -32,23 +32,14 @@
     wet.connect(dest);
     return inp;
   }
-  // Müzik pişirilirken kullanılan gerçek yankı
-  const irs = {};
-  function hallReverb(dest) {
-    const sr = ac.sampleRate;
-    if (!irs[sr]) {
-      const len = Math.floor(sr * 1.1), ir = irs[sr] = ac.createBuffer(1, len, sr), d = ir.getChannelData(0); let lp = 0;
-      for (let i = 0; i < len; i++) { const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.42 * t); d[i] = lp * Math.pow(1 - t, 2.6); }
-    }
-    const inp = ac.createGain(), conv = ac.createConvolver(); inp.gain.value = 0.55; conv.buffer = irs[sr]; inp.connect(conv); conv.connect(dest);
-    return inp;
-  }
   function makeWaves() {
     const wave = arr => { const re = new Float32Array(arr.length + 1), im = new Float32Array(arr.length + 1); arr.forEach((v, i) => { im[i + 1] = v; }); return ac.createPeriodicWave(re, im); };
     waveOrg = wave([1, 0.75, 0.42, 0.5, 0.06, 0.26, 0.03, 0.34, 0, 0.08, 0, 0.14, 0, 0, 0, 0.12]);
     waveCla = wave([1, 0.06, 0.62, 0.05, 0.36, 0.06, 0.24, 0.04, 0.13, 0.03, 0.07]);
     waveZur = wave([0.6, 0.8, 1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.24, 0.18, 0.12, 0.1, 0.06]);
   }
+
+  function makeNoise() { const b = ac.createBuffer(1, 44100, 44100), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
 
   function build(ctx) {
     ac = ctx;
@@ -62,10 +53,7 @@
 
     rev = tankReverb(master);
 
-    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const nd = noise.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-
+    noise = makeNoise();
     makeWaves();
   }
 
@@ -353,32 +341,33 @@
 
   const TAIL = 0.75, PAN = { kla: 0.18, org: -0.2, zur: 0.12, vur: -0.12, zil: 0.3, gmel: 0.1, mmel: -0.1 };
   const cache = new Map(), queue = [];
-  let baking = false;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  let baking = false, quick = true, nextBake = 0; // quick: menüdeyiz, acele edilebilir
 
   function renderLayer(key, m, t) { const [n, a, b] = key.split(':'); LAYER[n](t, TEMPO[m], a, b); }
 
   // Katmanı arka planda pişir: modül değişkenlerini kısa süreliğine çevrimdışı bağlama çevir
   function withContext(ctx, fn) {
     const keep = [ac, musBus, rev, waveOrg, waveCla, waveZur, hasPan];
-    try { ac = ctx; hasPan = false; const g = ctx.createGain(); g.connect(ctx.destination); musBus = g; rev = hallReverb(g); makeWaves(); fn(); } finally { [ac, musBus, rev, waveOrg, waveCla, waveZur, hasPan] = keep; }
+    try { ac = ctx; hasPan = false; if (!noise) noise = makeNoise(); const g = ctx.createGain(); g.connect(ctx.destination); musBus = g; rev = tankReverb(g); makeWaves(); fn(); } finally { [ac, musBus, rev, waveOrg, waveCla, waveZur, hasPan] = keep; }
   }
   function bake() {
-    if (baking || !queue.length || !ac) return;
+    if (baking || !queue.length || !OAC || performance.now() < nextBake) return;
     const id = queue.shift(); if (cache.get(id)) { bake(); return; }
-    const [m, key] = id.split('|'), n = key.split(':')[0], main = ac;
+    const [m, key] = id.split('|'), n = key.split(':')[0];
     const secs = (STEPS[m] || 18) * TEMPO[m] + TAIL, want = /^(dar|zil|sak|grit)$/.test(n) ? 32000 : 24000;
-    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) return;
     baking = true;
-    const make = sr => new OC(1, Math.ceil(secs * sr), sr);
-    let ctx; try { ctx = make(want); } catch (e) { try { ctx = make(main.sampleRate); } catch (e2) { baking = false; return; } }
-    const done = buf => { baking = false; if (buf) cache.set(id, buf); setTimeout(bake, 30); };
+    const make = sr => new OAC(1, Math.ceil(secs * sr), sr);
+    let ctx; try { ctx = make(want); } catch (e) { try { ctx = make(ac ? ac.sampleRate : 44100); } catch (e2) { baking = false; cache.set(id, false); return; } }
+    // Oyun oynanırken araları aç: her katman ana iş parçacığını 10 ms kadar tutar, art arda gelirse takılma olur
+    const done = buf => { const gap = quick ? 30 : 320; baking = false; cache.set(id, buf || false); nextBake = performance.now() + gap; setTimeout(bake, gap + 2); };
     try {
       withContext(ctx, () => renderLayer(key, m, 0.004));
       ctx.oncomplete = e => done(e.renderedBuffer);
       const pr = ctx.startRendering(); if (pr && pr.catch) pr.catch(() => done(null));
     } catch (e) { done(null); }
   }
-  function want(id) { if (!cache.has(id)) { cache.set(id, null); queue.push(id); } }
+  function want(id, now) { if (!cache.has(id)) { cache.set(id, null); queue.push(id); } if (now) { const i = queue.indexOf(id); if (i > 0) { queue.splice(i, 1); queue.unshift(id); } } }
   // Bir kip başlamadan bütün katmanlarını sıraya al
   function prebake(m) {
     const n = m === 'oyun' || m === 'boss' ? 32 : m === 'menu' ? 16 : 8;
@@ -400,8 +389,9 @@
         if (hasPan && pan) { const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(g); d = p; }
         s.connect(d); s.start(Math.max(0, t - 0.004));
       } else {
-        const keep = musBus; musBus = g; try { renderLayer(key, m, t); } catch (e) { /* yut */ } musBus = keep;
-        want(id + key);
+        // hazır değilse: menüde canlı çal, oyunda bu ölçüyü es geç (canlı çalmak takılma yapar)
+        if (quick || buf === false || !OAC) { const keep = musBus; musBus = g; try { renderLayer(key, m, t); } catch (e) { /* yut */ } musBus = keep; }
+        want(id + key, true);
       }
     }
   }
@@ -435,6 +425,8 @@
       } catch (e) { ac = null; }
     },
     sfx, loop, prebake,
+    hurry(on) { quick = on; if (on) { nextBake = 0; bake(); } },
+    busy: () => baking || queue.length > 0,
     stopLoops() { if (ac) Object.keys(loops).forEach(k => loops[k].g.gain.setTargetAtTime(0, ac.currentTime, 0.03)); },
     // mode: menu | harita | oyun | boss | genc | sus;  hard: ölçü sonunu bekleme
     music(mode, hard) { if (M.next === mode || (M.mode === mode && M.next === null)) return; if (M.mode === mode) { M.next = null; return; } M.next = mode; M.hard = !!hard; },

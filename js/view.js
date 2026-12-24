@@ -8,7 +8,7 @@
   // paketli iki rengi karıştır
   const mix = (a, b, t) => { const u = 1 - t; return (((a & 255) * u + (b & 255) * t) | 0 | ((((a >>> 8) & 255) * u + ((b >>> 8) & 255) * t) | 0) << 8 | ((((a >>> 16) & 255) * u + ((b >>> 16) & 255) * t) | 0) << 16 | ((((a >>> 24) & 255) * u + ((b >>> 24) & 255) * t) | 0) << 24) >>> 0; };
   const fade = (c, a) => ((c & 0xffffff) | ((a * 255 & 255) << 24)) >>> 0;
-  const add = (c, a) => { const r = (c & 255) * a, g = ((c >>> 8) & 255) * a, b = ((c >>> 16) & 255) * a; return ((255 << 24) | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0)) >>> 0; };
+  const add = (c, a) => { if (a > 1) a = 1; const r = (c & 255) * a, g = ((c >>> 8) & 255) * a, b = ((c >>> 16) & 255) * a; return ((255 << 24) | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0)) >>> 0; };
 
   const COL = {
     ink: hex('#2b1036'), cream: hex('#fff1d6'), white: WHITE,
@@ -37,7 +37,7 @@
   const baseScale = () => Math.min(W / (2 * (radius() + 66)), H / (2 * (radius() + 74)));
   V.resize = (w, h, ratio) => {
     W = w; H = h; dpr = ratio; R.resize(Math.round(w * dpr), Math.round(h * dpr)); layout();
-    const want = clamp(baseScale() * dpr * 1.12, 1.6, 5.2); if (!atlas || want > atlasScale * 1.25 || want < atlasScale * 0.6) bakeAtlas();
+    const want = clamp(baseScale() * dpr * 1.12, 1.6, 5.2); if (!atlas || want > atlasScale * 1.25) bakeAtlas();
   };
   V.rebake = () => bakeAtlas();
   let baseCy = 0;
@@ -61,17 +61,18 @@
   // Ekran noktası (CSS pikseli) <- kamera noktası
   V.toScreen = (x, y) => [cx + x * zoom * S, cyNow() + y * zoom * S];
   const cyNow = () => cyCur;
+  V.lost = () => !R || R.lost;
   V.info = () => ({ S, cx, cy: baseCy, quads: R.stats.quads, atlas: atlas && atlas.size, scale: atlas && atlas.scale });
 
   /* ============ parçacıklar ============ */
   const P = [], MAXP = 420, ghosts = [], pops = [], bubbles = [], rings = [], arcs = [], blasts = [];
   // kamera uzayında konum
   const X = (a, h) => Math.cos(a + rot) * (V.w.R + h), Y = (a, h) => Math.sin(a + rot) * (V.w.R + h);
-  function part(o) { if (P.length > MAXP) P.shift(); o.t = 0; o.life = o.life || 0.6; o.r = o.r || 0; o.vr = o.vr || 0; o.g = o.g || 0; o.s0 = o.s0 === undefined ? 1 : o.s0; o.s1 = o.s1 === undefined ? 0 : o.s1; o.n = o.n || 'yuvar'; o.c = o.c === undefined ? WHITE : o.c; P.push(o); return o; }
+  function part(o) { if (!dt0) return o; if (P.length > MAXP) P.shift(); o.t = 0; o.life = o.life || 0.6; o.r = o.r || 0; o.vr = o.vr || 0; o.g = o.g || 0; o.s0 = o.s0 === undefined ? 1 : o.s0; o.s1 = o.s1 === undefined ? 0 : o.s1; o.n = o.n || 'yuvar'; o.c = o.c === undefined ? WHITE : o.c; P.push(o); return o; }
   function burst(a, h, n, fn) { const x = X(a, h), y = Y(a, h), up = a + rot; for (let i = 0; i < n; i++) part(fn(x, y, up, i)); }
   const rnd = (a, b) => a + Math.random() * (b - a), rp = a => a[Math.floor(Math.random() * a.length)];
   function pop(txt, a, h, o) { o = o || {}; pops.push({ txt, a, h, t: 0, life: o.life || 0.9, s: o.s || 1, c: o.c === undefined ? COL.cream : o.c, o: o.o === undefined ? COL.ink : o.o, r: rnd(-0.09, 0.09), vy: o.vy === undefined ? 34 : o.vy }); if (pops.length > 12) pops.shift(); }
-  function bubble(P0, txt, life) { if (!P0) return; for (const b of bubbles) if (b.P === P0) { b.txt = txt; b.t = 0; b.life = life || 1.3; return; } bubbles.push({ P: P0, txt, t: 0, life: life || 1.3 }); if (bubbles.length > 4) bubbles.shift(); }
+  function bubble(P0, txt, life) { if (!P0) return; for (const b of bubbles) if (b.P === P0) { b.t = b.txt === txt ? Math.min(b.t, 0.14) : 0; b.txt = txt; b.life = life || 1.3; return; } bubbles.push({ P: P0, txt, t: 0, life: life || 1.3 }); if (bubbles.length > 4) bubbles.shift(); }
   const say = (P0, k, p) => { if (Math.random() < (p === undefined ? 1 : p)) bubble(P0, rp(D.SOZ[k])); };
 
   /* ============ olay -> efekt ============ */
@@ -89,7 +90,8 @@
       case 'vole': {
         const tam = e.q === 2; A.sfx(tam ? 'tam' : 'vole', { lv: e.lv }); V.shake = Math.max(V.shake, tam ? 5 : 2.4); zoomP = tam ? 0.05 : 0.02;
         ring(p.a, 30, 8, tam ? 62 : 38, tam ? 0.36 : 0.24, tam ? COL.sari : COL.cream, tam ? 1.5 : 1); if (tam) { stars(p.a, 30, 9, COL.sari); ring(p.a, 30, 4, 92, 0.5, COL.turuncu, 0.7); }
-        if (e.q > 0) pop('×' + e.mult, p.a, 74, { s: 1.05 + Math.min(0.8, e.mult * 0.07), c: tam ? COL.sari : COL.cream, life: 0.8 }); if (e.ust) pop(e.ust + ' KERE ÜST ÜSTE!', p.a, 104, { s: 0.62, c: COL.sari, life: 1.2 }); else if (tam && e.lv < 3) pop(rp(D.SOZ.tam), p.a, 102, { s: 0.7, c: COL.cream, life: 0.9 }); if (e.q === 0) pop('ERKEN', p.a, 74, { s: 0.6, c: COL.gri }); break;
+        const soz = tam && !e.ust && e.lv < 3 ? rp(D.SOZ.tam) + ' ' : ''; if (e.q > 0) pop(soz + '×' + e.mult, p.a, 74, { s: soz ? 0.74 : 1.05 + Math.min(0.8, e.mult * 0.07), c: tam ? COL.sari : COL.cream, life: soz ? 1 : 0.8 });
+        if (e.ust) pop(e.ust + ' KERE ÜST ÜSTE!', p.a, 104, { s: 0.62, c: COL.sari, life: 1.2 }); if (e.q === 0) pop('ERKEN', p.a, 74, { s: 0.6, c: COL.gri }); break;
       }
       case 'iska': A.sfx('iska'); break;
       case 'baston': A.sfx('cekic'); V.shake = Math.max(V.shake, 2); break;
@@ -104,16 +106,16 @@
         A.sfx('isir', { n: e.n, pan: pan(e.a) }); if (Math.random() < 0.75) A.sfx('ay', { hz: e.P.A.hz, pan: pan(e.a) }); bloodTo(e.a, e.h, e.son ? 7 : 5); ring(e.a, e.h, 3, 24, 0.22, COL.cream, 1); V.shake = Math.max(V.shake, 1.3 + Math.min(3, e.lv * 0.35)); sloshV += 26 * (Math.random() < 0.5 ? -1 : 1); beat = 1;
         if (e.n > 2) pop(String(e.n), e.a, e.h + 24, { s: 0.5 + Math.min(0.75, e.n * 0.03), c: e.n > 9 ? COL.sari : COL.cream, life: 0.6 }); break;
       }
-      case 'gitti': { const g = e.P, a = g.a; if (ghosts.length > 14) ghosts.shift(); const t = (g.a + rot), dir = e.dir || 1; ghosts.push({ P: g, x: X(a, g.h), y: Y(a, g.h), vx: Math.cos(t) * rnd(150, 210) - Math.sin(t) * dir * rnd(60, 160), vy: Math.sin(t) * rnd(150, 210) + Math.cos(t) * dir * rnd(60, 160), r: t + Math.PI / 2, t: 0, life: rnd(1.1, 1.5), spin: rnd(7, 13) * dir, wob: rnd(0, 9), how: e.how }); if (e.how === 'isirik') { A.sfx('pffrt', { pan: pan(a) }); if (Math.random() < 0.3) pop(rp(D.SOZ.isirik), a, 58, { s: 0.42, life: 0.9 }); } if (g.tip === 'horoz') burst(a, 20, 12, (x, y) => ({ n: 'damla', x, y, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(0.6, 1.1), s0: 0.9, s1: 0.4, vr: rnd(-6, 6), drag: 2, c: rp([COL.turuncu, COL.sari, COL.cream]) })); break; }
+      case 'gitti': { const g = e.P, a = g.a; if (ghosts.length > 14) ghosts.shift(); const t = (g.a + rot), dir = e.dir || 1; ghosts.push({ P: g, x: X(a, g.h), y: Y(a, g.h), vx: Math.cos(t) * rnd(150, 210) - Math.sin(t) * dir * rnd(60, 160), vy: Math.sin(t) * rnd(150, 210) + Math.cos(t) * dir * rnd(60, 160), r: t + Math.PI / 2, t: 0, life: rnd(1.1, 1.5), spin: rnd(7, 13) * dir, wob: rnd(0, 9), how: e.how }); if (e.how === 'isirik') { A.sfx('pffrt', { pan: pan(a) }); if (Math.random() < 0.3) pop(rp(D.SOZ.isirik), a, 94, { s: 0.42, life: 0.9 }); } if (g.tip === 'horoz') burst(a, 20, 12, (x, y) => ({ n: 'damla', x, y, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(0.6, 1.1), s0: 0.9, s1: 0.4, vr: rnd(-6, 6), drag: 2, c: rp([COL.turuncu, COL.sari, COL.cream]) })); break; }
       case 'doydu': A.sfx('doydu'); pop('DOYDU!', e.a, 74, { s: 0.55, c: COL.pembe, life: 1 }); break;
-      case 'zirh': A.sfx('zirh', { pan: pan(e.P.a) }); stars(e.P.a, 30, 6, COL.cream); pop(e.P.B ? 'TINN!' : 'BOYUNLUK!', e.P.a, 60, { s: 0.5, c: COL.mavi }); break;
-      case 'koku': A.sfx('sarimsak', { pan: pan(e.P.a) }); pop('SARIMSAK!', e.P.a, 60, { s: 0.5, c: COL.koku }); burst(e.P.a, 28, 8, (x, y) => ({ n: 'puf', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), drag: 3, life: 0.6, s0: 0.5, s1: 1.1, c: fade(COL.koku, 0.8) })); break;
-      case 'kapti': A.sfx('cekic', { pan: pan(e.P.a) }); A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.disciKap), 1.8); pop('DİŞ GİTTİ!', p.a, 72, { s: 0.6, c: COL.turuncu, life: 1.2 }); break;
+      case 'zirh': A.sfx('zirh', { pan: pan(e.P.a) }); stars(e.P.a, 30, 6, COL.cream); pop(e.P.B ? 'ÖNDEN GEÇMEZ!' : 'BOYUNLUK!', e.P.a, 60, { s: 0.5, c: COL.mavi }); break;
+      case 'koku': A.sfx('sarimsak', { pan: pan(e.P.a) }); pop('ÖNCE 2 VOLE!', e.P.a, 60, { s: 0.5, c: COL.koku }); burst(e.P.a, 28, 8, (x, y) => ({ n: 'puf', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), drag: 3, life: 0.6, s0: 0.5, s1: 1.1, c: fade(COL.koku, 0.8) })); break;
+      case 'kapti': A.sfx('cekic', { pan: pan(e.P.a) }); A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.disciKap), 1.8); pop('DİŞÇİYİ YAKALA!', p.a, 72, { s: 0.6, c: COL.turuncu, life: 1.4 }); break;
       case 'atti': A.sfx('dus'); bubble(e.P, rp(D.SOZ.disciBirak), 1.6); break;
       case 'panik': say(e.P, 'korku', 0.2); break;
       case 'dissiz': A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.dissiz), 1.5); break;
       case 'indir': if (Math.random() < 0.3) { A.sfx('korna', { pan: pan(e.a) }); bubble(w.bus, rp(D.SOZ.dolmus), 1.3); } break;
-      case 'indi': A.sfx('kon', { pan: pan(e.P.a) }); dust(e.P.a, 3); break;
+      case 'indi': A.sfx('kon', { pan: pan(e.P.a) }); dust(e.P.a, 3); if (e.P.tip === 'genc' || e.P.tip === 'bekci') say(e.P, e.P.tip, 0.5); break;
       case 'dolmus': A.sfx('korna'); A.sfx('zirh'); V.shake = 5; stars(e.a, e.h, 12, COL.sari); pop('HERKES İNSİN!', e.a, e.h + 24, { s: 0.7, c: COL.sari, life: 1.4 }); break;
       case 'halay': A.sfx('korna'); break;
       case 'halayBitti': if (e.all) { A.sfx('kazan'); V.shake = 7; stars(p.a, 40, 16, COL.sari); pop('HALAY DAĞILDI!', p.a, 92, { s: 0.85, c: COL.sari, life: 1.7 }); } break;
@@ -138,14 +140,14 @@
       case 'balcik': A.sfx('sarimsak'); bubble(SUN, rp(D.SOZ.gunesBalcik), 2); break;
       case 'horoz': A.sfx('horoz', { pan: pan(e.P.a) }); bubble(e.P, rp(D.SOZ.horoz), 1.5); if (Math.random() < 0.5) bubble(SUN, rp(D.SOZ.gunesHoroz), 1.6); sunMood = 1; ring(e.P.a, 26, 10, 80, 0.6, COL.turuncu, 1); break;
       case 'sus': pop('SUSTURDUN!', e.P.a, 64, { s: 0.7, c: COL.sari, life: 1.2 }); break;
-      case 'disciDondu': break;
+      case 'disciDondu': say(e.P, 'disci', 0.3); break;
       case 'zipla': A.sfx('zipla'); dust(p.a, 4); sq = -0.22; break;
       case 'kon': if (e.v > 60) { A.sfx('kon'); dust(p.a, 5); sq = 0.26; } break;
       case 'hasar': A.sfx(['gunes', 'flas', 'fener', 'ayna'].includes(e.cause) ? 'yan' : 'hasar'); A.sfx('dede'); V.shake = 9; hurtT = 0.3; stars(p.a, 30, 8, COL.kan); if (e.cause === 'gunes') { sunMood = 1; sunWord = 0; bubble(SUN, w.run.hp > 0 ? 'GÜNAYDIN!' : rp(D.SOZ.gunes), 1.6); } break;
       case 'oldu': A.sfx('hasar'); V.shake = 14; hurtT = 0.6; dieFx(); break;
       case 'sik': A.sfx('kalkan'); ring(p.a, 26, 8, 90, 0.6, COL.sari, 2); pop('DİŞİNİ SIKTIN!', p.a, 74, { s: 0.75, c: COL.sari, life: 1.6 }); break;
       case 'can': A.sfx('can'); pop('+1 CAN', p.a, 76, { s: 0.6, c: COL.pembe, life: 1.2 }); break;
-      case 'ofke': pop('KANI BEYNİNE SIÇRADI!', p.a, 84, { s: 0.55, c: COL.kan, o: COL.cream, life: 1.4 }); break;
+      case 'ofke': pop('KAN BEYNİNE SIÇRADI!', p.a, 84, { s: 0.55, c: COL.kan, o: COL.cream, life: 1.4 }); break;
       case 'barDolu': A.sfx('al'); break;
       case 'genc': A.sfx('genc'); V.shake = 8; zoomP = 0.1; ring(p.a, 26, 6, 150, 0.6, COL.sari, 2.4); ring(p.a, 26, 6, 110, 0.45, COL.kan, 2); stars(p.a, 30, 18, COL.sari); pop('DELİKANLI!', p.a, 86, { s: 1.1, c: COL.sari, life: 1.5 }); break;
       case 'yasli': A.sfx('yasli'); burst(p.a, 24, 14, (x, y) => ({ n: 'puf', x, y, vx: rnd(-90, 90), vy: rnd(-90, 90), drag: 3, life: rnd(0.4, 0.8), s0: 1, s1: 0.2, c: fade(COL.gri, 0.9) })); bubble(DEDE, rp(D.SOZ.dede), 1.6); break;
@@ -154,10 +156,10 @@
       case 'tokat': A.sfx('cekic'); ring(e.a, 26, 8, e.r + 14, 0.32, COL.turuncu, 2.4); pop('OSMANLI TOKADI!', p.a, 96, { s: 0.6, c: COL.turuncu, life: 1.1 }); break;
       case 'kirdi': stars(e.a, e.h, 5, COL.cream); A.sfx('cekic'); break;
       case 'periGeldi': A.sfx('peri'); A.sfx('kahkaha'); pop('DİŞ PERİSİ GELİYOR!', p.a, 84, { s: 0.55, c: COL.pembe, life: 1.5 }); break;
-      case 'periKapti': A.sfx('peri'); pop('DİŞ GİTTİ!', p.a, 72, { s: 0.6, c: COL.pembe }); if (w.fairy) bubble(w.fairy, rp(D.SOZ.peri), 1.6); break;
+      case 'periKapti': A.sfx('peri'); pop('PERİYİ YAKALA!', p.a, 72, { s: 0.6, c: COL.pembe, life: 1.4 }); if (w.fairy) bubble(w.fairy, rp(D.SOZ.peri), 1.6); break;
       case 'periBirakti': bubble(w.fairy, rp(D.SOZ.periBirak), 1.6); A.sfx('dus'); break;
       case 'periVurdu': A.sfx('yakala'); A.sfx('peri'); stars(e.a, e.h, 8, COL.pembe); break;
-      case 'tabut': pop('TABUT GELİYOR!', p.a, 90, { s: 0.8, c: COL.sari, life: 1.8 }); A.sfx('uyari'); sunMood = 1; bubble(SUN, rp(D.SOZ.gunesKalk), 2); break;
+      case 'tabut': A.sfx('uyari'); sunMood = 1; bubble(SUN, rp(D.SOZ.gunesKalk), 2); break;
       case 'tabutIndi': A.sfx('tabut', { pan: pan(e.a) }); V.shake = 8; dust(e.a, 12); break;
       case 'girdi': A.sfx('kapak'); coffinAnim = 0.001; break;
       case 'bossGeldi': break;
@@ -343,11 +345,11 @@
   }
 
   /* Güneş, ay, bulutlar: ekran kenarında gezer */
-  function edge(ang, inset, minR) { const dx = Math.cos(ang), dy = Math.sin(ang), k = S * zoom, l = cx / k - inset, r = (W - cx) / k - inset, u = cyCur / k - inset - 18 / k, d = (H - cyCur) / k - inset; const tx = dx > 0 ? r / dx : dx < 0 ? l / -dx : 1e9, ty = dy > 0 ? d / dy : dy < 0 ? u / -dy : 1e9; const t = Math.max(minR, Math.min(tx, ty)); return [dx * t, dy * t]; }
+  function edge(ang, inset, minR, bot) { const dx = Math.cos(ang), dy = Math.sin(ang), k = S * zoom, l = cx / k - inset, r = (W - cx) / k - inset, u = cyCur / k - inset - 18 / k, d = (H - cyCur) / k - inset - (bot || 0) / k; const tx = dx > 0 ? r / dx : dx < 0 ? l / -dx : 1e9, ty = dy > 0 ? d / dy : dy < 0 ? u / -dy : 1e9; const t = Math.max(minR, Math.min(tx, ty)); return [dx * t, dy * t]; }
   let sunWord = 0, sunChat = 9;
   function sunTalk(dt) { // ışıkta kaldıkça "GÜN... GÜNAY..." diye başlar, sözünü ancak yakarsa bitirir
     const w = V.w, p = w.p; sunChat -= dt; if (w.phase === 'bitti' || w.phase === 'oldu') return;
-    if (p.lit && p.burn > 0.06 && p.young <= 0) { const n = p.burn < 0.3 ? 1 : p.burn < 0.55 ? 2 : p.burn < 0.8 ? 3 : 4; if (n !== sunWord) { sunWord = n; } bubble(SUN, ['', 'GÜN...', 'GÜNAY...', 'GÜNAYDI...', 'GÜNAYDIII...'][n], 0.4); sunChat = 6; }
+    if (p.lit && p.burn > 0.06 && p.young <= 0 && p.inv <= 0) { const n = p.burn < 0.3 ? 1 : p.burn < 0.55 ? 2 : p.burn < 0.8 ? 3 : 4; if (n !== sunWord) { sunWord = n; } bubble(SUN, ['', 'GÜN...', 'GÜNAY...', 'GÜNAYDI...', 'GÜNAYDIII...'][n], 0.4); sunChat = 6; }
     else if (sunWord) { if (sunWord > 1) bubble(SUN, rp(D.SOZ.gunesKacti), 1.3); sunWord = 0; }
     else if (sunChat <= 0 && !w.tut && !V.silent) { sunChat = rnd(9, 17); bubble(SUN, rp(D.SOZ.gunesGordu), 1.7); }
   }
@@ -357,8 +359,9 @@
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + time * 0.02 * (i % 2 ? 1 : -1) + rot + i, r = w.R + 128 + i * 34, x = Math.cos(a) * r, y = Math.sin(a) * r; G.at('bulut', x, y, a + Math.PI / 2, 1 + i * 0.1, 1 + i * 0.1, fade(WHITE, 0.92), LIT); }
     const ma = w.nightMid() + rot, m = edge(ma, 34, w.R + 98); moonPos.x = m[0]; moonPos.y = m[1]; G.at('isik', m[0], m[1], 0, 3, 3, add(hex('#b9a8ff'), 0.4), ADD); G.at('ay', m[0], m[1] + Math.sin(time * 1.2) * 2, Math.sin(time * 0.7) * 0.05, 0.92, 0.92, WHITE, RAW);
     for (let i = 0; i < 3; i++) { const t = (time * 0.42 + i / 3) % 1; G.at('zzz', m[0] + 22 + t * 20 + Math.sin(t * 7) * 3, m[1] - 20 - t * 34, Math.sin(t * 6) * 0.3, 0.6 + t * 0.7, 0.6 + t * 0.7, fade(COL.cream, Math.sin(t * Math.PI) * 0.85), RAW); }
+    const bot = V.title || W > H ? 0 : 112; // güneş alttan geçerken düğmelerin arkasına saklanmasın
     w.suns.forEach((s, i) => {
-      const a = s.a + rot, e = edge(a, 36, w.R + 96), k = (i ? 0.72 : 1) * (1 + 0.05 * Math.sin(time * 3) + sunMood * 0.13 + boost * 0.05); if (!i) { sunPos.x = e[0]; sunPos.y = e[1]; SUN.x = e[0]; SUN.y = e[1]; }
+      const a = s.a + rot, e = edge(a, 36, w.R + 96, bot), k = (i ? 0.72 : 1) * (1 + 0.05 * Math.sin(time * 3) + sunMood * 0.13 + boost * 0.05); if (!i) { sunPos.x = e[0]; sunPos.y = e[1]; SUN.x = e[0]; SUN.y = e[1]; }
       G.at('isik', e[0], e[1], 0, 4.4 * k, 4.4 * k, add(COL.sari, 0.55), ADD); G.at('gunes', e[0], e[1], time * (0.12 + boost * 0.5), k, k, WHITE, RAW);
       // yüzü dik durur, gözleri Drakula'yı kovalar
       const px = X(w.p.a, 24) - e[0], py = Y(w.p.a, 24) - e[1], L = Math.sqrt(px * px + py * py) || 1, lx = px / L * 2.6, ly = py / L * 3, wake = Math.max(sunMood, boost), big = 1 + wake * 0.2, sl = !i && w.t < 0.1 ? 1 : 0; if (sl) { G.at('gunes_uyku', e[0], e[1], 0, k, k, WHITE, RAW); return; }
@@ -456,10 +459,11 @@
 
   /* Çekirdekteki sayaç: kalan boyun ve birikmiş kan */
   function coreText() {
-    const w = V.w, c = core(w); if (w.phase === 'oldu') return;
+    const w = V.w, c = core(w); if (w.phase === 'oldu' || w.quota > 999) return;
     if (w.boss) { const k = clamp(w.boss.hp / w.boss.max, 0, 1); text(w.boss.B.ad, 0, -c * 0.42, 0, 0.44, 'g', COL.cream, COL.ink); box(0, -c * 0.02, c * 0.72, 5, COL.ink, 1.4); if (k > 0) box(-c * 0.72 * (1 - k), -c * 0.02, Math.max(5, c * 0.72 * k), 4.6, COL.kan, 0); if (w.pot > 0) text('×' + w.mult, 0, c * 0.46, 0, 0.72, 'g', COL.sari, COL.ink); return; }
+    if (w.phase === 'tabut') { text('TABUTA', 0, -c * 0.2, 0, 0.72, 'g', COL.sari, COL.ink); text('KOŞ!', 0, c * 0.24, 0, 0.95 + 0.08 * Math.sin(time * 9), 'g', COL.sari, COL.ink); return; }
     if (w.pot > 0 || w.mult > 1) { const pls = 1 + beat * 0.12; text('×' + w.mult, 0, -c * 0.2, 0, (1.25 + Math.min(0.5, w.mult * 0.05)) * pls, 'g', w.mult >= 6 ? COL.sari : COL.cream, COL.ink); text(DD.U.fmt(w.pot) + ' KAN', 0, c * 0.44, 0, 0.5, 'g', COL.cream, COL.ink); return; }
-    if (w.phase === 'oyun') { const left = Math.max(0, w.quota - w.bites); text(String(left), 0, -c * 0.14, 0, 1.5 * (1 + beat * 0.12), 'g', COL.cream, COL.ink); text('BOYUN', 0, c * 0.46, 0, 0.46, 'g', COL.cream, COL.ink); } else if (w.phase === 'tabut') { text('TABUTA', 0, -c * 0.2, 0, 0.72, 'g', COL.sari, COL.ink); text('KOŞ!', 0, c * 0.24, 0, 0.95 + 0.08 * Math.sin(time * 9), 'g', COL.sari, COL.ink); }
+    if (w.phase === 'oyun') { const left = Math.max(0, w.quota - w.bites); text(String(left), 0, -c * 0.14, 0, 1.5 * (1 + beat * 0.12), 'g', COL.cream, COL.ink); text('BOYUN', 0, c * 0.46, 0, 0.46, 'g', COL.cream, COL.ink); }
   }
 
   /* ============ kare ============ */
@@ -487,7 +491,7 @@
     sky(dt); structures(); drawCoffin(dt); drawPeople(dt); drawBoss(dt); drawBusFairy(dt); drawHero(dt); drawTeeth(dt); drawShots(); particles(dt); overlay(dt); coreText(); popups(dt);
     R.end();
     // süren sesler
-    const A = V.silent ? SESSIZ : DD.Audio, T = w.T; A.loop('ates', p.burn > 0.03 && p.young <= 0 && w.phase !== 'bitti' ? 0.3 + p.burn * 0.7 : 0); A.loop('vin', T.st === 'fly' && T.ttc < 1.1 && !frozen ? Math.pow(1 - T.ttc / 1.1, 2) * 0.8 : 0, 0.7 + T.lv * 0.1 + (T.ttc < 1.1 ? (1 - T.ttc / 1.1) * 1.4 : 0)); A.loop('matkap', w.boss && (w.boss.st === 'gaz' || w.boss.st === 'matkap') ? 0.8 : 0, w.boss && w.boss.st === 'matkap' ? 1.5 : 1);
+    const A = V.silent ? SESSIZ : DD.Audio, T = w.T, live = !frozen && (w.phase === 'oyun' || w.phase === 'tabut'); A.loop('ates', live && p.burn > 0.03 && p.young <= 0 ? 0.3 + p.burn * 0.7 : 0); A.loop('vin', live && T.st === 'fly' && T.ttc < 1.1 ? Math.pow(1 - T.ttc / 1.1, 2) * 0.8 : 0, 0.7 + T.lv * 0.1 + (T.ttc < 1.1 ? (1 - T.ttc / 1.1) * 1.4 : 0)); A.loop('matkap', live && w.boss && (w.boss.st === 'gaz' || w.boss.st === 'matkap') ? 0.8 : 0, w.boss && w.boss.st === 'matkap' ? 1.5 : 1);
   };
   V.shadowTest = () => rot;
 })(window.DD = window.DD || {});

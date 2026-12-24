@@ -7,7 +7,7 @@
 (function (DD) {
   'use strict';
   const { clamp } = DD.U;
-  const DEAD = 9, FULL = 30, TRAIL = 46, TAP_MS = 230, TAP_PX = 13;
+  const DEAD = 9, FULL = 30, TRAIL = 46, TAP_MS = 400, TAP_PX = 13;
 
   const I = DD.Input = { move: 0, tap: false, jump: false, hold: false, power: false, on: false, stick: null, urgent: null, onFirst: null };
   const ptr = new Map(); let mover = null; const keys = {};
@@ -15,17 +15,19 @@
   function down(e) {
     if (e.target.closest && e.target.closest('.dgm')) return; // düğmeler kendi işini görür
     if (I.onFirst) I.onFirst(); if (!I.on) return; e.preventDefault();
-    const p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, role: 'bekle', far: 0, ry: e.clientY, rx: e.clientX, rt: e.timeStamp };
+    const p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, role: 'bekle', far: 0, ry: e.clientY, rx: e.clientX, rt: e.timeStamp, ly: e.clientY, lx: e.clientX, lt: e.timeStamp };
     ptr.set(e.pointerId, p);
     // Başka parmak yürütürken ya da diş tam dönüyorken: bekletmeden vur
     if (mover || (I.urgent && I.urgent())) { I.tap = true; p.role = mover ? 'vur' : 'vurdu'; }
   }
   function move(e) {
     const p = ptr.get(e.pointerId); if (!p) return; e.preventDefault(); p.x = e.clientX; p.y = e.clientY; const dx = p.x - p.x0, dy = p.y - p.y0; p.far = Math.max(p.far, Math.hypot(dx, dy));
-    // Yukarı fiske: parmağın son en alçak noktasından hızlı yükseliş.
+    // Yukarı fiske: parmağın son dönüş noktasından hızlı yükseliş. Parmak kalkmadan tekrar tekrar yapılabilir.
     // Zaman olarak olayın kendi damgası kullanılır, telefon takılsa bile fiske kaçmaz.
-    if (p.y >= p.ry) { p.ry = p.y; p.rx = p.x; p.rt = e.timeStamp; p.jumped = false; }
-    else { const rise = p.ry - p.y; if (!p.jumped && rise > 26 && e.timeStamp - p.rt < 260 && rise > Math.abs(p.x - p.rx) * 0.75) { p.jumped = true; I.jump = true; I.hold = true; p.hold = true; } else if (e.timeStamp - p.rt >= 260 && !p.jumped) { p.ry = p.y; p.rx = p.x; p.rt = e.timeStamp; } }
+    const yuk = p.y < p.ly;
+    if (yuk && (!p.yuk || e.timeStamp - p.lt > 200 || (!p.jumped && e.timeStamp - p.rt >= 260))) { p.ry = p.ly; p.rx = p.lx; p.rt = Math.max(p.lt, e.timeStamp - 34); p.jumped = false; }
+    const rise = p.ry - p.y; p.yuk = yuk; p.ly = p.y; p.lx = p.x; p.lt = e.timeStamp;
+    if (yuk && !p.jumped && rise > 26 && e.timeStamp - p.rt < 260 && rise > Math.abs(p.x - p.rx) * 0.75) { p.jumped = true; I.jump = true; I.hold = true; p.hold = true; }
     if (p.role === 'vur') return;
     if (p !== mover && !mover && Math.abs(dx) > DEAD && Math.abs(dx) > Math.abs(dy) * 0.6) { mover = p; p.role = 'yuru'; }
     if (p === mover) { let d = p.x - p.x0; if (Math.abs(d) > TRAIL) { p.x0 = p.x - Math.sign(d) * TRAIL; d = Math.sign(d) * TRAIL; } const m = Math.abs(d) < DEAD * 0.6 ? 0 : clamp(Math.abs(d) / FULL, 0.35, 1) * Math.sign(d); I.move = m; I.stick = p; }

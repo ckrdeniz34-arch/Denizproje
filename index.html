@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dişsiz Drakula</title>
-<meta name="claude:search" content="Telefonda dikey oynanan Türkçe bir vampir oyunu. 600 yaşındaki dişsiz Drakula, takma dişini minicik bir gezegenin etrafında fırlatıp boyun ısırıyor; diş gezegeni dolanıp geri geliyor, tam zamanında vurursan hızlanıyor. Gecenin içinde kalıp güneşten kaçıyorsun. Boomerang, tenis ve kart seçmeli arcade karışımı.">
+<meta name="claude:search" content="Telefonda dikey oynanan Türkçe bir vampir oyunu. 600 yaşındaki dişsiz Drakula, takma dişini minicik bir gezegenin etrafında fırlatıp boyun ısırıyor; diş gezegeni dolanıp geri geliyor, tam zamanında vurursan hızlanıyor. Gecenin içinde kalıp güneşten kaçıyorsun. Bumerang, tenis ve kart seçmeli arcade karışımı.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1c1146">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="css/yazi.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -51,7 +52,7 @@
     <div class="alt">
       <div class="kapi"><span id="picKapi" aria-hidden="true"></span><p id="davet">Davet etmezsen giremem.</p></div>
       <button id="btnBasla" class="btn buyuk">Buyur, gel!</button>
-      <button id="btnDevam" class="btn ikinci" hidden>Yarım kalan geceye dön</button>
+      <button id="btnYeni" class="btn ikinci" hidden>Yeni oyun</button>
       <nav>
         <button id="btnGunluk" class="mini"><span class="ik" id="picGunluk"></span><span>Günün oyunu</span></button>
         <button id="btnDolap" class="mini"><span class="ik" id="picDolap"></span><span>Başucu</span></button>
@@ -82,8 +83,8 @@
       <h2 id="manset"></h2>
       <div class="foto"><span id="picSon"></span><p id="sonLaf"></p></div>
       <dl id="skorlar"></dl>
-      <div id="yorumlar"></div>
       <div id="kazanc"></div>
+      <div id="yorumlar"></div>
     </article>
     <div class="ikili"><button id="btnTekrar" class="btn buyuk">5 dakika daha!</button><button id="btnKopya" class="btn ikinci">Skoru kopyala</button><button id="btnEv" class="btn ikinci">Ana sayfa</button></div>
   </section>
@@ -95,7 +96,7 @@
       <div id="durduKart" class="cepler"></div>
       <button id="btnSurdur" class="btn buyuk">Devam</button>
       <div class="ayarlar" data-ayar></div>
-      <div class="ikili"><button id="btnBastan" class="btn ikinci">Baştan başla</button><button id="btnCik" class="btn ikinci">Ana sayfa</button></div>
+      <div class="ikili"><button id="btnBastan" class="btn ikinci">1. geceden başla</button><button id="btnCik" class="btn ikinci">Ana sayfa</button></div>
     </div>
   </section>
 
@@ -112,7 +113,7 @@
     <div class="kagit">
       <h2>Ayarlar</h2><div class="ayarlar" data-ayar></div>
       <h3>Nasıl oynanır</h3>
-      <ul class="nasil"><li>Parmağını sağa sola sürükle: Drakula yürür.</li><li>Ekrana dokun: takma dişi fırlatır.</li><li>Diş geri gelirken, halka daralınca dokun: vole, daha hızlı döner.</li><li>Dokunmazsan dişi yakalar, biriken kan senin olur.</li><li>Yukarı fiske: zıplar. Basılı tutarsan pelerinle süzülür.</li></ul>
+      <ul class="nasil"><li>Parmağını sağa sola sürükle: Drakula yürür.</li><li>Ekrana dokun: takma dişi fırlatır.</li><li>Diş geri gelirken, halka daralınca dokun: vole, daha hızlı döner.</li><li>Dokunmazsan dişi yakalar, biriken kan senin olur.</li><li>Parmağını hızla yukarı kaydır: zıplar. Parmağını çekmezsen pelerinle süzülür.</li><li>Güneş yakar: karanlıkta ya da bina gölgesinde kal.</li><li>Ortadaki sayı kadar boyun ısır, tabut insin. Tabuta girince gece biter.</li></ul>
       <claude-share></claude-share>
       <div class="ikili"><button id="btnDersTekrar" class="btn ikinci">Dersi tekrar oyna</button><button id="btnSifirla" class="btn ikinci">Kaydı sil</button></div>
       <button id="btnAyarKapat" class="btn buyuk">Tamam</button>

@@ -110,41 +110,41 @@
     zurafa: { ad: 'Kaçak zürafa', not: 'Bir zürafa kayıp, bul ve ısır', ek: { zurafa: 1 }, risk: 0 },
     sefer: { ad: 'Dolmuş seferi', not: 'Dolmuş durmadan yolcu indiriyor', dolmus: 1.8, risk: 0 },
     av: { ad: 'Av mevsimi', not: 'Avcı çok, kan 1,4 kat', ek: { avci: 2 }, kan: 1.4, risk: 1 },
-    sifa: { ad: 'Kan bankası', not: 'Tabuta girince 1 can', can: 1, risk: 0 },
+    sifa: { ad: 'Kan bankası', not: 'Tabuta girince 1 can dolar', can: 1, risk: 0 },
     uzun: { ad: 'Uzun gece', not: 'Güneş ağır dönüyor', sun: 0.6, risk: 0 },
   };
 
   /* ---------- deyim kartları ----------
      Hepsi bildiğin deyimin kelimesi kelimesine uygulanmış hali. en: en çok kaç kez alınır, n: nadirlik (1 sık .. 3 nadir) */
   const KART = {
-    bile: { ad: 'Diş Bilemek', not: 'Her vole çarpanı 1 fazla artırır.', en: 2, n: 2, tip: 'dis' },
+    bile: { ad: 'Diş Bilemek', not: 'Her volede çarpan 1 fazla artar.', en: 2, n: 2, tip: 'dis' },
     doymaz: { ad: 'Gözü Doymaz', not: 'Diş doymadan önce 2 boyun fazla ısırır.', en: 3, n: 1, tip: 'dis' },
     kopek: { ad: 'Köpek Dişi', not: 'Diş boyun kokusu alır, yüksekliğini kendi ayarlar.', en: 1, n: 1, tip: 'dis' },
     sut: { ad: 'Süt Dişleri', not: 'Her 3 ısırıkta bir minik diş kopar, o da ısırır.', en: 3, n: 1, tip: 'dis' },
-    yirmilik: { ad: 'Yirmilik Diş', not: 'Bir yirmilik diş gezegeni kendi kendine turlar.', en: 3, n: 2, tip: 'dis' },
+    yirmilik: { ad: 'Yirmilik Diş', not: 'Gezegeni kendi kendine turlar, önüne geleni ısırır.', en: 3, n: 2, tip: 'dis' },
     gecir: { ad: 'Diş Geçirmek', not: 'Boyunluk, sarımsak, kerpeten fark etmez: geçirir.', en: 1, n: 2, tip: 'dis' },
-    tel: { ad: 'Diş Teli', not: 'Isırınca elektrik atlar, yakındaki bir boynu daha alır.', en: 3, n: 1, tip: 'dis' },
-    ip: { ad: 'Diş İpi', not: 'Fırlattığın yerden ip gerilir, takılan kapaklanır.', en: 2, n: 1, tip: 'dis' },
-    gicirt: { ad: 'Diş Gıcırdatmak', not: 'Yere düşen diş boş durmaz, etrafı kendi ısırır.', en: 1, n: 1, tip: 'dis' },
-    gargara: { ad: 'Gargara', not: 'Dişi yakalayınca püskürtürsün: yakındakiler sersemler.', en: 2, n: 1, tip: 'dis' },
-    kanal: { ad: 'Kanal Tedavisi', not: 'Her 18 ısırıkta 1 can dolar.', en: 2, n: 2, tip: 'can' },
+    tel: { ad: 'Diş Teli', not: 'Her 3 ısırığın birinde elektrik atlar, yandaki boynu da alır.', en: 3, n: 1, tip: 'dis' },
+    ip: { ad: 'Diş İpi', not: 'Dişi attığın yere ip gerilir, takılan kapaklanır.', en: 2, n: 1, tip: 'dis' },
+    gicirt: { ad: 'Diş Gıcırdatmak', not: 'Yere düşen diş boş durmaz, yakındakileri kendi ısırır.', en: 1, n: 1, tip: 'dis' },
+    gargara: { ad: 'Gargaraya Getirmek', not: 'Dişi yakalayınca püskürtürsün: yakındakiler sersemler.', en: 2, n: 1, tip: 'dis' },
+    kanal: { ad: 'Cana Can Katmak', not: 'Her 18 ısırıkta 1 can dolar.', en: 2, n: 2, tip: 'can' },
     kaplama: { ad: 'Altın Kaplama', not: 'Kazandığın kan yüzde 35 artar.', en: 2, n: 1, tip: 'kan' },
     sik: { ad: 'Dişini Sıkmak', not: 'Öldürücü darbede 1 canla ayakta kalırsın. Her gezegende 1 kez.', en: 1, n: 3, tip: 'can' },
-    tirnak: { ad: 'Dişten Tırnaktan Artırmak', not: 'Her molada kanına yüzde 20 faiz işler (en çok 40).', en: 2, n: 1, tip: 'kan' },
-    disedis: { ad: 'Dişe Diş', not: 'Can yanınca dört yana süt dişi saçılır.', en: 2, n: 1, tip: 'can' },
+    tirnak: { ad: 'Dişinden Tırnağından Artırmak', not: 'Her gecenin sonunda kanına yüzde 20 faiz işler (en çok 40).', en: 2, n: 1, tip: 'kan' },
+    disedis: { ad: 'Dişe Diş', not: 'Canın yanınca dört yana süt dişi saçılır.', en: 2, n: 1, tip: 'can' },
     soguk: { ad: 'Soğukkanlı', not: 'Diş yaklaşırken zaman ağırlaşır, vole kolaylaşır.', en: 2, n: 2, tip: 'kan' },
-    beyin: { ad: 'Kanı Beynine Sıçramak', not: 'Can yanınca 5 saniye dişler uçar, kan 2 katı.', en: 1, n: 1, tip: 'kan' },
+    beyin: { ad: 'Kan Beynine Sıçramak', not: 'Canın yanınca 5 saniye diş hızlanır, kan 2 katına çıkar.', en: 1, n: 1, tip: 'kan' },
     uyku: { ad: 'Kan Uykusu', not: 'Tabuta her girişte 1 can dolar.', en: 1, n: 2, tip: 'can' },
-    ense: { ad: 'Ense Yapmak', not: 'Gecede kıpırdamadan durursan Delikanlı barı dolar.', en: 2, n: 1, tip: 'kan' },
+    ense: { ad: 'Ense Yapmak', not: 'Karanlıkta kıpırdamadan durursan Delikanlı barı dolar.', en: 2, n: 1, tip: 'kan' },
     boza: { ad: 'Ensesinde Boza Pişirmek', not: 'Isırdığının yanındakiler korkudan donakalır.', en: 1, n: 1, tip: 'kan' },
     tokat: { ad: 'Osmanlı Tokadı', not: 'Tam zamanında vole, yakındakileri uçurur.', en: 2, n: 2, tip: 'dis' },
-    etek: { ad: 'Etekleri Tutuşmak', not: 'Güneşte yanarken yarı yarıya hızlı koşarsın.', en: 1, n: 1, tip: 'can' },
-    krem: { ad: 'Güneş Kremi 50+', not: 'Güneşte yüzde 45 daha geç yanarsın.', en: 2, n: 1, tip: 'can' },
-    tansiyon: { ad: 'Tansiyon Hapı', not: 'En çok can 1 artar, 1 can da dolar.', en: 3, n: 2, tip: 'can' },
-    terlik: { ad: 'Uçan Terlik', not: '5 saniyede bir terlik uçar, en yakın tehdidi sersemletir.', en: 2, n: 1, tip: 'can' },
-    kanter: { ad: 'Kan Ter İçinde', not: 'Tek canın kaldıysa hızın ve kanın yarı yarıya artar.', en: 1, n: 1, tip: 'kan' },
+    etek: { ad: 'Etekleri Tutuşmak', not: 'Güneşte yanarken yüzde 50 daha hızlı koşarsın.', en: 1, n: 1, tip: 'can' },
+    krem: { ad: 'Güneş Kremi 50+', not: 'Güneşte yüzde 45 daha yavaş yanarsın.', en: 2, n: 1, tip: 'can' },
+    tansiyon: { ad: 'Tansiyon Hapı', not: 'Fazladan 1 canın olur, dolu gelir.', en: 3, n: 2, tip: 'can' },
+    terlik: { ad: 'Pabuç Bırakmamak', not: '5 saniyede bir terlik uçar, en yakın tehdidi sersemletir.', en: 2, n: 1, tip: 'can' },
+    kanter: { ad: 'Kan Ter İçinde', not: 'Tek canın kaldıysa hızın ve kazandığın kan yüzde 50 artar.', en: 1, n: 1, tip: 'kan' },
     balcik: { ad: 'Güneş Balçıkla Sıvanmaz', not: 'Sıvanmaz ama denersin: 20 saniyede bir güneş 5 saniye yerinde sayar.', en: 2, n: 2, tip: 'can' },
-    delikan: { ad: 'Kanı Deli Akmak', not: 'Delikanlı 3 saniye uzun sürer, bar daha çabuk dolar.', en: 2, n: 2, tip: 'kan' },
+    delikan: { ad: 'Kanı Kaynamak', not: 'Delikanlılık 3 saniye daha uzun sürer, barı da çabuk dolar.', en: 2, n: 2, tip: 'kan' },
   };
 
   /* ---------- takma diş takımları (kalıcı açılır) ---------- */
@@ -152,28 +152,28 @@
     dis: { ad: 'Emekli Protezi', not: 'Devletin verdiği standart takım. İş görür.', fiyat: 0 },
     disc: { ad: 'Çelik Köprü', not: 'Boyunluğu tek geçişte kırar. Ağırdır, biraz yavaş uçar.', fiyat: 60, hiz: 0.9, zirhDel: true },
     disy: { ad: 'Timsah', not: 'Koca ağız: uzaktan kapar, 5 boyunda doyar, kalın enseye 2 sayar.', fiyat: 120, menzil: 1.5, guc: 2, mide: 1 },
-    disa: { ad: 'Altın Diş', not: 'Kan yüzde 60 fazla akar. Ama 1 canla eksik başlarsın.', fiyat: 200, kan: 1.6, can: -1 },
+    disa: { ad: '24 Ayar', not: 'Kan yüzde 60 fazla akar. Ama 1 can eksik başlarsın.', fiyat: 200, kan: 1.6, can: -1 },
     dism: { ad: 'Hayalet Diş', not: 'Dişçi de peri de tutamaz. Hızlıdır, vole zamanı daha dar.', fiyat: 320, hiz: 1.14, hayalet: true, vole: 0.8 },
   };
 
   /* ---------- kalıcı geliştirmeler ---------- */
   const KALICI = {
     kalp: { ad: 'Emekli Sandığı', not: 'Oyuna 1 fazla canla başla.', en: 2, fiyat: [50, 140] },
-    kart: { ad: 'Fazladan Muayene', not: 'Kart seçerken 1 kez ücretsiz yenile.', en: 2, fiyat: [40, 110] },
-    kan: { ad: 'Kan Grubu Kartı', not: 'Oyuna 30 kanla başla.', en: 3, fiyat: [30, 70, 130] },
+    kart: { ad: 'Fazladan Muayene', not: 'Her oyunda 1 kez yaprakları bedava yenile.', en: 2, fiyat: [40, 110] },
+    kan: { ad: 'Kan Grubu Kartı', not: 'Oyuna 30 kan fazlayla başla.', en: 3, fiyat: [30, 70, 130] },
     bar: { ad: 'Kuvvet Macunu', not: 'Delikanlı barı yarı dolu başlar.', en: 1, fiyat: [90] },
   };
 
   /* ---------- metinler ---------- */
   const SOZ = {
-    korku: ['Ensemde bir şey var!', 'Dişler uçuyor!', 'Dede n\'apıyon?', 'Kaçıııın!', 'Boynum açık çıktım!', 'Atkımı almalıydım!', 'Kolonya getirin!', 'O dişler kimin?!'],
-    isirik: ['Ay!', 'Enseeem!', 'Tansiyonum!', 'Pffft!', 'Boynum!', 'Annemm!', 'Oyy!', 'Gıdıklandım!'],
+    korku: ['Ensemde bir şey var!', 'Dişler uçuyor!', 'Dede n\'apıyon?', 'Kaçıııın!', 'Annem boğazlı giy demişti!', 'Ocağın altı açık kaldı!', 'Atkımı almalıydım!', 'Kolonya getirin!', 'O dişler kimin?!'],
+    isirik: ['Ay!', 'Enseeem!', 'Tansiyonum!', 'Pffft!', 'Boynum!', 'Anneeem!', 'Oyy!', 'Gıdıklandım!'],
     dissiz: ['Dede dişini takmamışsın!', 'Gıdıklanıyorum!', 'Isırdın mı şimdi?', 'Önce dişini bul!', 'Çorba ister misin?', 'Bu masaj mıydı?'],
     genc: ['...', '♪♫♪', 'Hı?', 'Şarjım bitti.'],
-    terlik: ['Terbiyesiz!', 'Al sana terlik!', 'Ayıp ayıp!'],
+    terlik: ['Terbiyesiz!', 'Al sana terlik!', 'Yaşından başından utan!'],
     turist: ['Selfie!', 'So exotic!', 'Cheese!'],
     avci: ['Kıpırdama!', 'Gördüm seni!'],
-    sarim: ['Sarımsak iyi gelir!', 'Kokla bunu!'],
+    sarim: ['Sarımsak iyi gelir!', 'Kokla bunu!', 'Al sana bir diş!'],
     bekci: ['Kimlik!', 'Kim var orda?', 'Işığa gel!'],
     disci: ['Ağzını aç!', 'Bunlar çürük!', 'Bir bakayım!'],
     disciKap: ['Bu protez bende kalsın!', 'Emanete aldım!'],
@@ -181,20 +181,19 @@
     peri: ['Dişler benim!', 'Yastığın hazır mı?', 'Kaça satarsın?'],
     periBirak: ['Aaa, takmaymış bu!'],
     horoz: ['Ü-ürü-üüü!'],
-    dolmus: ['İnecek var!', 'Müsait bir yerde!', 'Köşede bırak kaptan!', 'Sağda inecek var!'],
+    dolmus: ['İnecek var!', 'Müsait bir yerde!', 'Köşede bırak kaptan!', 'Para üstü alamadım!'],
     halay: ['Halaya gel dede!', 'Hoppa!', 'Mendili sallaaa!', 'Omuz omuza!'],
-    dede: ['Oy belim!', 'Dişim nerde?', 'Gençlik işte...', 'Eskiden kalan yok!', 'Ağzımın tadı kalmadı.'],
-    kendi: ['Kendi ensemi ısırdım!', 'Oy ensem!', 'Bu benim boynum!'],
+    dede: ['Oy belim!', 'Dişim nerde?', 'Gençlik işte...', 'Nerde o eski geceler!', 'Ağzımın tadı kalmadı.'],
+    kendi: ['Erken salladım, ensem!', 'Acele ettim, oy ensem!', 'Bu benim boynum!'],
     gunes: ['GÜNAYDIN!', 'Sonunda sarıldık!', 'Bir daha sarılalım!', 'Çok özledim yaaa!'],
-    gunesGordu: ['Sarılsak mı?', 'Nerdesin dedem?', 'Saklambaç mı oynuyoruz?', 'Bi\' öpeyim!', 'Beni özledin mi?', 'Azıcık gelsene!', 'Bulucam seni!'],
+    gunesGordu: ['Sarılsak mı?', 'Nerdesin dedem?', 'Saklambaç mı oynuyoruz?', 'Bi\' öpeyim!', 'Beni özledin mi?', 'Azıcık gelsene!', 'Bulurum ben seni!'],
     gunesKacti: ['Tüh!', 'Yaa...', 'Sözümü kesme!', 'Küstüm!', 'Gitme yaa!'],
-    gunesKalk: ['Tabut mu? Dur, ben de geleyim!', 'Gitme daha sarılmadık!', 'Bekle beniii!'],
+    gunesKalk: ['Tabut mu? Dur, ben de geleyim!', 'Gitme, daha sarılmadık!', 'Bekle beniii!'],
     gunesHoroz: ['Uyandım uyandım!', 'Biri beni mi çağırdı?'],
     gunesBalcik: ['Gözüme bir şey kaçtı!', 'Kim kapattı ışığı?'],
-    helsing: ['Van\'dan buraya geldim!', 'Peynirin otlusu makbul!', 'Seni kazıklarım!'],
+    helsing: ['Van\'dan buraya geldim!', 'Van kahvaltım yarım kaldı!', 'Peynirin otlusu makbul!', 'Seni kazıklarım!'],
     basdisci: ['Sıradaki hasta!', 'Azıcık acıyacak.', 'Kanal lazım buna.'],
-    // oyun içi tabelalar
-    vole: ['VOLE!', 'ŞAK!', 'HOP!'], tam: ['TAM ISIRDIN!', 'CUK!', 'NEFİS!'],
+    tam: ['TAM VAKTİNDE!', 'CUK!', 'NEFİS!'],
   };
 
   /* İlk karşılaşmada bir kez gösterilen tanışma notları (önem sırasıyla) */
@@ -233,13 +232,13 @@
   const YORUM = [
     [null, 1, 'Nermin T.', 'Boynum tutulmuş, klimadan sandım. Klima değilmiş.'],
     [null, 2, 'Hüsnü D.', 'Isırık temiz ama kolonya ikram edilmedi.'],
-    [null, 1, 'Selin K.', 'Isıran ortada yok, dişi var. Müşteri hizmetleri açmıyor.'],
+    [null, 1, 'Selin K.', 'Kargo sandım, kapıyı açtım. Paket yok, diş var.'],
     [null, 3, 'Rıza B.', 'Yörüngeye çıktım, manzara güzeldi. Dönüş yolu belirsiz.'],
-    [null, 1, 'Cemile H.', 'Yetmiş yaşımdayım, böyle terbiyesizlik görmedim.'],
+    [null, 4, 'Cemile H.', 'Tansiyonum 18\'di, 12\'ye indi. Haftaya yine gelsin.'],
     [null, 4, 'Kaan Y.', 'Kulaklık takılıydı, fark etmedim bile. Tavsiye ederim.'],
-    [null, 2, 'Muzaffer A.', 'Dede tatlı ama dişleri çok sinirli.'],
+    [null, 2, 'Muzaffer A.', 'Apartman grubuna yazdım, kimse dişi sahiplenmedi.'],
     ['zurafa', 5, 'Zürafa', 'Beş kere ısırıldım. Boyun uzun olunca hizmet de uzun.'],
-    ['patron', 1, 'Ensar Bey', 'Üç kere ısırdı, muhasebeye bildirdim.'],
+    ['patron', 1, 'Cevdet Bey', 'Üç kere ısırdı, muhasebeye bildirdim.'],
     ['turist', 5, 'Klaus', 'Sehr authentisch! Fotoğrafta çıkmadı ama.'],
     ['horoz', 1, 'Çil Horoz', 'Lafımı böldü. Güneşe söyleyeceğim.'],
     ['disci', 2, 'Dt. Oğuz', 'Protezi inceledim. Kırk yıllık. Saygı duydum.'],
@@ -254,9 +253,10 @@
   // Oyun sonu manşetleri: ulaşılan geceye göre
   const MANSET = [
     [1, 'SON DAKİKA: Yaşlı adam dişini düşürdü'], [2, 'SON DAKİKA: Köyde dişli saldırı, dişin sahibi aranıyor'],
-    [3, 'SON DAKİKA: Boyun atkısı satışları patladı'], [5, 'SON DAKİKA: Dişçiler Odası acil toplandı'],
+    [3, 'SON DAKİKA: Boğazlı kazak karaborsaya düştü'], [5, 'SON DAKİKA: Dişçiler Odası acil toplandı'],
     [7, 'SON DAKİKA: Horoz istifa etti'], [9, 'SON DAKİKA: Güneş rötar yaptı, sebep bir dede'],
-    [11, 'SON DAKİKA: Diş Perisi iflas bayrağını çekti'], [13, 'SON DAKİKA: Dişsiz Drakula milli takıma çağrıldı'],
+    [11, 'SON DAKİKA: Diş Perisi dişe doydu'], [13, 'SON DAKİKA: Diş Perisi iflas bayrağını çekti'],
+    [15, 'SON DAKİKA: Dişsiz Drakula milli takıma çağrıldı'],
   ];
 
   DD.Data = { rgb, THEMES, YAPI, AHALI, TANIS, TANIS_AD, IPUCU, BOSS, GEZEGEN, SECILEBILIR, EK, KART, TAKIM, KALICI, SOZ, YORUM, MANSET };
