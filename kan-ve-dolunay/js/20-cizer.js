@@ -9,9 +9,9 @@
   const U = KD.U = {
     uZaman: u(0), uGoz: u(V3(0, 0, 0)), uAyYon: u(V3(-0.36, 0.6, -0.715).normalize()), uAyRenk: u(V3(1, 1, 1)), uGokUst: u(V3(0, 0, 0)), uGokUfuk: u(V3(0, 0, 0)), uOrtam: u(V3(0, 0, 0)), uYerIsik: u(V3(0, 0, 0)),
     uSisRenk: u([V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)]), uSis: u(new T.Vector4(0.0042, 0.03, 9, 0.5)), uBolge: u(null), uArazi: u(null), uArazi2: u(null), uYuk: u(null),
-    uGolge: u(null), uGolgeM: u(new T.Matrix4()), uDGolge: u(null), uDGolgeM: u(new T.Matrix4()), uDGolgeY: u(new T.Matrix4()), uIsikP: u([0, 1, 2, 3].map(() => new T.Vector4(0, -999, 0, 1))), uIsikR: u([0, 1, 2, 3].map(() => V3(0, 0, 0))), uKan: u(0), uOyuncu: u(new T.Vector4(0, 0, 0, 0)), uPoz: u(1),
+    uGolge: u(null), uGolgeM: u(new T.Matrix4()), uDGolge: u(null), uDGolgeM: u(new T.Matrix4()), uDGolgeY: u(new T.Matrix4()), uIsikP: u([0, 1, 2, 3].map(() => new T.Vector4(0, -999, 0, 1))), uIsikR: u([0, 1, 2, 3].map(() => V3(0, 0, 0))), uKan: u(0), uAyrim: u(new T.Vector4(0.5, 0, 1, 1)), uDolgu: u(V3(0.30, 0.32, 0.38)), uOyuncu: u(new T.Vector4(0, 0, 0, 0)), uPoz: u(1),
   };
-  C.malzeme = (vs, fs, o) => { o = o || {}; const m = new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3, vertexShader: KD.GL.bas + (o.tanim || '') + vs, fragmentShader: KD.GL.bas + (o.tanim || '') + KD.GL.isik + fs, uniforms: Object.assign({}, U, o.uniforms) }, o.ayar)); return m; };
+  C.malzeme = (vs, fs, o) => { o = o || {}; const m = new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3, vertexShader: KD.GL.bas + (o.tanim || '') + vs, fragmentShader: KD.GL.bas + (o.tanim || '') + KD.GL.isik + fs.replace('void main(){', 'void main(){ gEx = gl_FragCoord.x * uAyrim.z; gEy = gl_FragCoord.y * uAyrim.w; '), uniforms: Object.assign({}, U, o.uniforms) }, o.ayar)); return m; };
   C.kur = canvas => {
     const g = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!g) return false;
     const r = C.r = new T.WebGLRenderer({ canvas, context: g, antialias: false, alpha: false, depth: false, stencil: false }); r.autoClear = false; r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = false; r.info.autoReset = false; r.sortObjects = true;
@@ -30,12 +30,12 @@
         else c = texture(t, vUv).rgb;
         if (uE.w > .001) { c.r = texture(t, vUv + d * uE.w).r; c.b = texture(t, vUv - d * uE.w).b; }
         c += texture(tP, vUv).rgb * uE.x; float l = dot(c, vec3(.25, .62, .13)); c = mix(vec3(l), c, uF.y); c *= uTon;
-        float v = dot(d, d); c *= 1. - uE.y * smoothstep(.12, .62, v); c = mix(c, vec3(l * .9 + .12, .01, .03), uF.x * smoothstep(.1, .5, v)); c = mix(c, vec3(1.), uF.z); c *= 1. - uF.w; c += (n(gl_FragCoord.xy + fract(uZ) * 61.) - .5) / 255. * 1.6; o = vec4(c, 1.); }`, { t: u(null), tP: u(null), uE: u(new T.Vector4(0.9, 0.55, 0, 0)), uF: u(new T.Vector4(0, 1.06, 0, 0)), uTon: u(V3(1, 1, 1)), uZ: U.uZaman });
+        float v = dot(d, d); c *= 1. - uE.y * smoothstep(.12, .62, v); c = mix(c, vec3(l * .9 + .12, .01, .03), uF.x * smoothstep(.1, .5, v)); c = mix(c, vec3(1.), uF.z); c *= 1. - uF.w; c += (n(gl_FragCoord.xy + fract(uZ) * 61.) - .5) / 255. * 1.6; o = vec4(c, 1.); }`, { t: u(null), tP: u(null), uE: u(new T.Vector4(0.8, 0.34, 0, 0)), uF: u(new T.Vector4(0, 1.06, 0, 0)), uTon: u(V3(1, 1, 1)), uZ: U.uZaman });
     return true;
   };
   const RT = (w, h, o) => { const t = new T.WebGLRenderTarget(w, h, Object.assign({ minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false, generateMipmaps: false }, o)); t.texture.colorSpace = T.NoColorSpace; return t; };
   C.boyut = (w, h, oran, ms) => {
-    C.w = w; C.h = h; C.oran = oran; const W = Math.max(2, Math.round(w * oran)), Hh = Math.max(2, Math.round(h * oran)); C.r.setPixelRatio(1); C.r.setSize(W, Hh, false); C.pw = W; C.ph = Hh; if (C.ana) { C.ana.dispose(); C.par.forEach(p => p.dispose()); C.cik.forEach(p => p.dispose()); }
+    C.w = w; C.h = h; C.oran = oran; const W = Math.max(2, Math.round(w * oran)), Hh = Math.max(2, Math.round(h * oran)); C.r.setPixelRatio(1); C.r.setSize(W, Hh, false); C.pw = W; C.ph = Hh; U.uAyrim.value.z = 1 / W; U.uAyrim.value.w = 1 / Hh; if (C.ana) { C.ana.dispose(); C.par.forEach(p => p.dispose()); C.cik.forEach(p => p.dispose()); }
     C.ana = RT(W, Hh, { depthBuffer: true, samples: ms === undefined ? 4 : ms }); C.par = []; C.cik = []; for (let i = 0, a = W >> 2, b = Hh >> 2; i < 5 && Math.min(a, b) > 6; i++, a >>= 1, b >>= 1) { C.par.push(RT(a, b)); if (i < 4) C.cik.push(RT(a, b)); }
     C.kam.aspect = w / h; C.kam.updateProjectionMatrix();
   };

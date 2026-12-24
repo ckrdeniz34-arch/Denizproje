@@ -22,5 +22,7 @@ window.KD = window.KD || {};
   };
   // Küçük olay hattı: KD.on('bolgeAlindi', f), KD.yay('bolgeAlindi', veri)
   const L = {}; KD.on = (n, f) => { (L[n] = L[n] || []).push(f); }; KD.yay = (n, d) => { const l = L[n]; if (l) for (let i = 0; i < l.length; i++) l[i](d); };
+  // Ton eğrisinin tersi: KD.hedef('#rrggbb') ışık değeri, ekranda tam o renk olarak görünür (POZ: genel parlaklık)
+  KD.POZ = 1.25; KD.hedef = (h, k) => { const n = parseInt(h.slice(1), 16), f = c => { const y = Math.min(0.985, Math.pow(c / 255, 2.2)), a = 2.51 - 2.43 * y, b = 0.03 - 0.59 * y; return (Math.sqrt(b * b + 4 * a * 0.14 * y) - b) / (2 * a) / KD.POZ * (k || 1); }; return new THREE.Vector3(f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)); };
   KD.renk = h => { const n = parseInt(h.slice(1), 16), f = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return new THREE.Vector3(f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)); }; // #rrggbb -> doğrusal ışık
 })(window.KD);
