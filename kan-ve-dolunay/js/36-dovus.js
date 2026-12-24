@@ -22,7 +22,7 @@
   D.hedefSec = (en, hepsi) => { const w = KD.Kam.yonu(G.x, G.y), y = w === null ? O.yon : w; let e = null, m = -9; for (const b of B.liste) { if (b.olu || dost(b) || b.gizli) continue; const d = uzk(O, b); if (d > en || Math.abs(b.y - O.y) > (hepsi ? 30 : 3.2)) continue; const a = Math.cos(M.angDiff(y, Math.atan2(b.x - O.x, b.z - O.z))); const p = 1 - d / en + 0.9 * a + (b === D.hedef ? 0.35 : 0) + (b.sersem > 0 ? 0.3 : 0) + (b.hazir ? 0.25 : 0) + (b === D.kilit ? 2 : 0); if (p > m) { m = p; e = b; } } return e; };
   D.noktayaYakin = (x, z, r) => { let e = null, m = r; for (const b of B.liste) { if (b.olu || dost(b)) continue; const d = Math.hypot(b.x - x, b.z - z); if (d < m) { m = d; e = b; } } return e; };
   D.ozelEkle = n => { const k = KD.Savas && KD.Savas.tasma ? 2 : 1; if (O.ultiAc) return; O.ozel = M.clamp(O.ozel + n * k * (O.ozelHiz || 1), 0, O.ozelM); };
-  D.iyi = n => { if (O.durum === 'dus') return; O.can = Math.min(O.canM, O.can + n); };
+  D.iyi = n => { if (O.durum === 'dus') return; if (D.yakin < 20) n *= O.iyiK || 1; O.can = Math.min(O.canM, O.can + n); };
   // ---- isabet ----
   // b birimine vur. h: { hasar, denge, it, yon, agir, yere, kir, kim }
   D.vur = (b, h) => {

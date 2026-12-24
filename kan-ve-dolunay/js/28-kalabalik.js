@@ -30,7 +30,7 @@ void main(){ vec2 t = vec2(vUv.x, 1. - vUv.y);
   const yaz = (L, b) => { if (L.n * EN >= L.b.array.length) return; const a = L.b.array, o = L.n++ * EN; a[o] = b.x; a[o + 1] = b.y; a[o + 2] = b.z; a[o + 3] = b.olcek; a[o + 4] = Math.sin(b.yon); a[o + 5] = Math.cos(b.yon); a[o + 6] = b.satir; a[o + 7] = 0; a[o + 8] = b.r; a[o + 9] = b.g; a[o + 10] = b.b; a[o + 11] = b.flas; a[o + 12] = b.erit; a[o + 13] = b.isi; a[o + 14] = b.isik; a[o + 15] = b.kenar; };
   // her karede: görünen birimlerin matrislerini ve örnek listelerini doldur (duruşlar önceden hesaplanmış olmalı)
   K.guncelle = kam => {
-    let s = 0; for (const a in K.turler) { const t = K.turler[a]; t.lod.forEach(l => { l.n = 0; }); if (t.golge) t.golge.n = 0; } const g = kam.position;
+    let s = 0; for (const a in K.turler) { const t = K.turler[a]; if (!t.lod) continue; t.lod.forEach(l => { l.n = 0; }); if (t.golge) t.golge.n = 0; } const g = kam.position;
     for (const b of K.birimler) { if (b.gizli || s >= SATIR) continue; const d = Math.hypot(b.x - g.x, b.y + 1 - g.y, b.z - g.z), gor = b.hep || KD.Arazi.kirp.intersectsSphere(K._kure(b)); if (!gor && d > 26) { b.satir = -1; continue; } b.satir = s++; KD.Har.deri(b.beden, K.kemik, b.satir * KM * 12); const L = b.tur.lod, i = b.enyakin ? 0 : Math.min(L.length - 1, d < 13 ? 0 : d < 34 ? 1 : 2); if (gor) yaz(L[i], b); if (b.tur.golge && d < 36) yaz(b.tur.golge, b); }
     for (const a in K.turler) { const t = K.turler[a]; t.lod.concat(t.golge || []).forEach(l => { l.g.instanceCount = l.n; l.me.visible = l.n > 0; if (l.n) { l.b.clearUpdateRanges(); l.b.addUpdateRange(0, l.n * EN); l.b.needsUpdate = true; } }); }
     if (s) yukle(s); K.sayi = s;
