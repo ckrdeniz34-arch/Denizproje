@@ -7,10 +7,10 @@
     gulbahcesi: [[-250, -260], [[-236, -229], [-281, -270], [-222, -279]], [-246, -248]], mezarlik: [[260, -250], [[232, -238], [283, -274], [286, -232]], [263, -240]], sislikoy: [[-330, 0], [[-300, 6], [-334, -31], [-346, 28]], [-327, 10]],
     gumusgol: [[0, 16], [[-20, 38], [21, -6], [-22, -4]], [18, 70]], kervansaray: [[330, -10], [[299, -10], [350, 14], [334, -40]], [333, 0]], degirmentepe: [[-262, 262], [[-232, 254], [-280, 288], [-283, 240]], [-255, 283]],
     maden: [[270, 260], [[240, 262], [276, 230], [299, 270]], [283, 298]], taskopru: [[0, -190], [[0, -162], [0, -218], [-9, -200]], [4, -177]], karacam: [[-15, 268], [[-44, 252], [12, 250], [-14, 238]], [-15, 268]] };
-  // üstünde durulacak kot: köprü tabliyesi ya da ağaç platformu varsa onun üstü (savaş koduyla aynı kural: yerden en çok 14 m)
-  const kot = n => KD.Carp.zemin(n[0], n[1], KD.Arazi.y(n[0], n[1]) + 14, 0), koy = (ad, n, yon, k) => { const y = kot(n); return V.koy(ad, n[0], n[1], yon, k || 1, 1, y - KD.Arazi.y(n[0], n[1])); };
+  // üstünde durulacak kot: köprü tabliyesi varsa onun üstü (savaş ve efekt koduyla aynı kural: nöbet yerden en çok 14, taş 30 m yukarıda aranır)
+  const kot = (n, m) => KD.Carp.zemin(n[0], n[1], KD.Arazi.y(n[0], n[1]) + m, 0), koy = (ad, n, yon, k) => { const y = kot(n, ad === 'tas' ? 30 : 14); return V.koy(ad, n[0], n[1], yon, k || 1, 1, y - KD.Arazi.y(n[0], n[1])); };
   const kur = () => { for (const b of KD.Bolge.liste) {
-      const e = YEDEK[b.id]; if (!e) continue; const Y = b.yer = b.yer || {}, on = Y.oneri || {}; if (Y.tasO) continue; Y.tas = Y.tas || e[0]; Y.nobet = Y.nobet && Y.nobet.length ? Y.nobet : e[1]; Y.kare = Y.kare || on.kare || e[2]; const t = Y.tas; b.tx = t[0]; b.tz = t[1]; Y.y = kot(t);
+      const e = YEDEK[b.id]; if (!e) continue; const Y = b.yer = b.yer || {}, on = Y.oneri || {}; if (Y.tasO) continue; Y.tas = Y.tas || e[0]; Y.nobet = Y.nobet && Y.nobet.length ? Y.nobet : e[1]; Y.kare = Y.kare || on.kare || e[2]; const t = Y.tas; b.tx = t[0]; b.tz = t[1]; Y.y = kot(t, 30);
       Y.nobetO = Y.nobet.map(n => koy('ates_kasesi', n, (n[0] * 7.3 + n[1]) % 6.28)); Y.nobetI = Y.nobetO.map(o => { const l = { x: o.x, y: o.y + 1.25, z: o.z, r: 10, alev: 1 }; KD.Isiklar.push(l); return l; });
       // yarık, bölgenin ay karesindeki kameraya bakar
       const dx = Y.kare[0] - t[0], dz = Y.kare[1] - t[1]; Y.tasO = koy('tas', t, Math.hypot(dx, dz) < 1 ? -0.32 : Math.atan2(dx, dz), BOY); const dm = Math.hypot(dx, dz) || 1, ox = dm < 1.01 ? 0.32 : dx / dm, oz = dm < 1.01 ? 0.95 : dz / dm; // ışık kristalin ön yüzünde dursun ki yarığın olduğu taraf da aydınlansın

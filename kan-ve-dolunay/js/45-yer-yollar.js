@@ -14,7 +14,12 @@
   // eşya kuru ve düzce yere konur; üstüne denk gelen ağacı orman dosyası sonradan kaldırır (KD.Orman.temizle)
   const uygun = (x, z, eg) => { const A = KD.Arazi.y; return KD.Su.kot(x, z) < A(x, z) - 0.4 && Math.max(Math.abs(A(x + 1.5, z) - A(x - 1.5, z)), Math.abs(A(x, z + 1.5) - A(x, z - 1.5))) < (eg || 1.3); };
   const sancak = (x, z, yon, o) => { const v = V.koy('flama', x, z, yon, o, 1, -0.1), k = V.koy('flama_kurt', x, z, yon, o, 1, -0.1); k.gizli = true; S.push({ v, k, x, z, o, h: 0, t: 1 }); };
+  // sancak değişimi: sahibi değişen yerdekiler yaylanarak yenilenir (saniyede 6 yoklama, yalnız yakındakiler canlanır)
+  const pay = [0, 0], yay = t => t >= 1 ? 1 : 1 + Math.sin(t * PI * 1.5) * 0.12 * (1 - t) - Math.pow(1 - t, 3); let b = 0;
+  const degis = (a, dt) => { b += dt; const yokla = b > 0.16; if (yokla) b = 0; const g = KD.C.kam.position;
+    for (let i = 0; i < S.length; i++) { const s = S[i]; if (yokla) { KD.Bolge.pay(s.x, s.z, pay); const h = pay[1] > 0.5 ? 1 : pay[0] > 0.5 ? 0 : s.h; if (h !== s.h) { s.h = h; s.t = Math.hypot(s.x - g.x, s.z - g.z) < 150 ? 0 : 0.99; } } if (s.t >= 1) continue; s.t = Math.min(1, s.t + dt / 0.55); const y = s.h ? s.k : s.v, e = s.h ? s.v : s.k, q = M.clamp(1 - s.t * 2.4, 0, 1); e.gizli = q <= 0; e.k = s.o * Math.max(0.01, q); y.gizli = s.t < 0.2; y.k = s.o * Math.max(0.01, yay(M.clamp((s.t - 0.2) / 0.8, 0, 1))); } };
   const kur = () => {
+    KD.Ana.sistemler.push({ yer: 1, ciz: degis });
     const r = M.RNG(77), I = KD.Isiklar; let sira = 0, taraf = 1;
     for (const ad in YOL) {
       const p = cizgi(YOL[ad]), n = p.length; let s = 0; const L = [0]; for (let i = 1; i < n; i++) L.push(s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
@@ -41,8 +46,4 @@
       for (const u of [-3.6, 3.8]) { const x = cx + u * c + 5.4 * s, z = cz + 5.4 * c - u * s; sancak(x, z, yon, 1.05); } for (const [u, v, a] of [[-8.6, -5.4, 1.15], [-7.0, -8.4, 0.5], [-3.2, -10.0, 0.1], [5.4, -9.4, -0.35]]) koy('cit_ahsap', u, v, a, 1, 0); }
   };
   KD.Yer.push({ ad: 'yollar', modeller: [['lamba', { adet: 60, uzak: 170 }], ['cit_ahsap', { adet: 60, uzak: 110 }], ['sandik', { adet: 40, uzak: 85 }], ['fici', { adet: 30, uzak: 85 }], ['kup', { adet: 30, uzak: 75, golge: false }], ['sira', { adet: 24, uzak: 85 }], ['mil_tasi', { adet: 12, uzak: 120 }], ['araba', { adet: 6, uzak: 120 }], ['ocak', { adet: 10, uzak: 80, golge: false }], ['flama', { adet: 24, uzak: 180 }], ['flama_kurt', { adet: 24, uzak: 180 }], ['cadir', { adet: 14, uzak: 260 }], ['kafes', { adet: 4, uzak: 130 }], ['duvar_alcak', { adet: 26, uzak: 200 }]], koy: () => { Promise.resolve().then(kur); } });
-  // sancak değişimi: sahibi değişen yerdekiler yaylanarak yenilenir (saniyede 6 yoklama, yalnız yakındakiler canlanır)
-  const pay = [0, 0], yay = t => t >= 1 ? 1 : 1 + Math.sin(t * PI * 1.5) * 0.12 * (1 - t) - Math.pow(1 - t, 3); let b = 0;
-  KD.Ana.sistemler.push({ yer: 1, ciz: (a, dt) => { b += dt; const yokla = b > 0.16; if (yokla) b = 0; const g = KD.C.kam.position;
-    for (let i = 0; i < S.length; i++) { const s = S[i]; if (yokla) { KD.Bolge.pay(s.x, s.z, pay); const h = pay[1] > 0.5 ? 1 : pay[0] > 0.5 ? 0 : s.h; if (h !== s.h) { s.h = h; s.t = Math.hypot(s.x - g.x, s.z - g.z) < 150 ? 0 : 0.99; } } if (s.t >= 1) continue; s.t = Math.min(1, s.t + dt / 0.55); const y = s.h ? s.k : s.v, e = s.h ? s.v : s.k, q = M.clamp(1 - s.t * 2.4, 0, 1); e.gizli = q <= 0; e.k = s.o * Math.max(0.01, q); y.gizli = s.t < 0.2; y.k = s.o * Math.max(0.01, yay(M.clamp((s.t - 0.2) / 0.8, 0, 1))); } } });
 })(window.KD);

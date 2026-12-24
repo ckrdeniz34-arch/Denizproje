@@ -18,4 +18,4 @@ sv(np.stack([n[..., 0] * .5 + .5, n[..., 2] * .5 + .5, sh, ao], -1), 'arazi1.png
 AVLU = [(-250, -260, 17), (260, -250, 16), (-330, 0, 16), (0, 16, 17), (330, -10, 16), (-262, 262, 16), (270, 260, 16), (0, -190, 15), (-15, 268, 15), (0, 372, 17), (0, -400, 22)] + [(x, z, 7) for x, z in ((-236, -214), (-296, -272), (-206, -284), (216, -236), (272, -288), (286, -220), (-288, 8), (-334, -46), (-350, 40), (-28, 102), (38, -66), (290, -10), (352, -10), (330, -46), (-232, 228), (-286, 300), (-282, 228), (216, 244), (286, 202), (322, 282), (0, -146), (0, -234), (-46, -236), (-54, 240), (18, 238), (-14, 220))]
 bic = np.zeros((N, N))
 for cx, cz, r in AVLU: bic = np.maximum(bic, .08 * ss(r + 3.5, r - .5, np.hypot(X - cx, Z - cz)))
-sv(np.stack([np.maximum(np.maximum(YOL, tas), bic), np.clip(orm, 0, 1) * (1 - tas), kiyi, tas], -1), 'arazi2.png'); print('paket', round(time.time() - t, 1), 'sn')
+sv(np.stack([np.maximum(np.maximum(np.maximum(YOL, tas), bic), .92 * ss(48, 45, np.hypot(X - 270, Z - 260))), np.clip(orm, 0, 1) * (1 - tas), kiyi, tas], -1), 'arazi2.png'); print('paket', round(time.time() - t, 1), 'sn')

@@ -14,7 +14,7 @@ KD.VERI = {
   },
   ev: { // yol: kuşatmanın başladığı yer, avlu: son dalgalar, arena: [x, z, r], içi 18 m düz
     1: { ad: "Kızılkale", x: 0, z: -390, k: [3, 4, 10], teras: [0, -360], yol: [31, -251], kapi: [0, -345], avlu: [0, -382], arena: [0, -415, 22], ek: ["Kızılkale'ye", "Kızılkale'yi", "Kızılkale'de", "Kızılkale'nin"] },
-    2: { ad: "Uluorman", x: 0, z: 390, k: [8, 9, 11], ucurum: [-15, 300], yol: [10, 285], kapi: [0, 322], avlu: [0, 338], arena: [0, 372, 24], ek: ["Uluorman'a", "Uluorman'ı", "Uluorman'da", "Uluorman'ın"] }
+    2: { ad: "Uluorman", x: 0, z: 390, k: [8, 9, 11], ucurum: [-15, 300], yol: [10, 285], kapi: [6.6, 329.9], avlu: [0, 338], arena: [0, 372, 24], ek: ["Uluorman'a", "Uluorman'ı", "Uluorman'da", "Uluorman'ın"] }
   },
   oneri: { 1: [10, 4, 7, 6, 3, 5, 11, 8, 9], 2: [11, 8, 5, 6, 9, 7, 10, 3, 4] }, // yarasaların / ulumanın gösterdiği sıra
   odul: { iyilesme: 1.3, kalkisCan: 100, kalkisR: 6, fisiltiTp: 1.1, gecisSn: 2.5, yolcu: 2, guc: 1.2, hasar: 1.12, akin: -2, pusu: 3, pusuTaban: 1.5 },

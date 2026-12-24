@@ -234,11 +234,11 @@ html,body{margin:0;padding:0;position:fixed;inset:0;overflow:hidden;overscroll-b
 @keyframes yuru{to{stroke-dashoffset:-9}}
 .tht .tp{position:absolute;left:0;right:0;text-align:center}.tht .tp .say{font-size:16px;margin-top:3px}.tht .tp .say b{font-weight:800;font-size:18px}
 .yr{position:absolute!important;width:104px;height:80px;margin:-30px 0 0 -52px!important;transform-origin:52px 30px;transform:scale(var(--q,1))}
-.yr .par{position:absolute;left:-28px;top:-50px;width:160px;height:160px;border-radius:50%;background:radial-gradient(closest-side,var(--yh) 0,transparent 100%);opacity:.62}.vadili .yr .par{display:none}.yr{--yh:rgba(150,212,246,.52)}.yr.v{--yh:rgba(255,52,66,.62)}
+.yr .par,.yr .hlk{pointer-events:none}.yr .par{position:absolute;left:-28px;top:-50px;width:160px;height:160px;border-radius:50%;background:radial-gradient(closest-side,var(--yh) 0,transparent 100%);opacity:.62}.vadili .yr .par{display:none}.yr{--yh:rgba(150,212,246,.52)}.yr.v{--yh:rgba(255,52,66,.62)}
 .yr .dolun{position:absolute;left:30px;top:8px;width:44px;height:44px;box-shadow:0 0 0 2px rgba(9,10,22,.72),0 0 16px 1px var(--yh)}
 .yr .dolun svg{position:absolute;left:10px;top:10px;width:24px;height:24px;z-index:2;color:#1C2740;stroke-width:2.1}.yr .dolun.v svg{color:#FFEDE2}
 .yr .am{position:absolute;left:-14px;right:-14px;top:56px;font-size:17px;line-height:19px;text-align:center;white-space:nowrap}
-.secme .tp .basl{font-size:29px;max-width:272px;margin:0 auto;text-wrap:balance}.yatay .secme .tp .basl{font-size:25px}.secme .yr{opacity:.30;pointer-events:none}.secme .yr.acik{opacity:1;pointer-events:auto}.secme .yr.acik .hlk{opacity:1;animation:secil 1.3s ease-in-out infinite}.secme .yr.burada{opacity:.62}
+.secme .tp .basl{font-size:29px;max-width:272px;margin:0 auto;text-wrap:balance}.yatay .tht .tp .basl{font-size:32px}.yatay .secme .tp .basl{font-size:25px}.secme .yr{opacity:.30;pointer-events:none}.secme .yr.acik{opacity:1;pointer-events:auto}.secme .yr.acik .hlk{opacity:1;animation:secil 1.3s ease-in-out infinite}.secme .yr.burada{opacity:.62}
 @keyframes secil{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.13);opacity:1}}
 .yr .hlk{position:absolute;left:24px;top:2px;width:56px;height:56px;border-radius:50%;border:2.2px solid #FFC94A;opacity:0;transition:opacity .2s}.yr.secili .hlk{opacity:1}.yr .hlk::after{content:"";position:absolute;left:50%;top:-7px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#FFC94A;box-shadow:0 0 0 2px rgba(9,10,22,.85);opacity:0}.yr.burada .hlk::after{opacity:1}.yr.burada .hlk{opacity:.55}.yr.burada.secili .hlk{opacity:1}
 .yr.akinda .dolun{animation:yan .5s steps(2,jump-none) infinite}
