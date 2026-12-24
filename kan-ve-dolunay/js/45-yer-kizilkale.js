@@ -1,10 +1,14 @@
-/* Kızılkale: kayalığın tepesindeki kale, yukarı köprüsü, avlusu ve Ay Penceresi. */
+/* Kızılkale: kayalığın tepesindeki kale, yukarı köprüsü, avlusu ve Ay Penceresi. Modeller: atolye/kuzey (Blender). */
 (function (KD) {
   'use strict';
-  const X = 0, Z = -400, Y = 56, SINIR = 170; // bu uzaklıktan sonra siluet modeli çizilir
-  KD.Yer.push({ ad: 'kizilkale', modeller: [['kizilkale', { adet: 1, uzak: 1e9, lod: 80 }], ['kizilkale_uzak', { adet: 1, uzak: 1e9, golge: false }]],
+  const X = 0, Z = -400, Y = 56, SINIR = 170; // bu uzaklıktan sonra (kalenin kıyısından) tek parça siluet çizilir
+  KD.Yer.push({ ad: 'kizilkale', modeller: [['kizilkale', { adet: 1, uzak: 1e9, lod: 80 }], ['kizilkale_uzak', { adet: 1, uzak: 1e9, golge: false }], ['kale_koprusu', { adet: 1, uzak: 1e9, lod: 60 }], ['kopru_kalas', { adet: 2, uzak: 150 }]],
     koy() {
-      const V = KD.Varlik, dy = Y - KD.Arazi.y(X, Z), a = V.koy('kizilkale', X, Z, 0, 1, 1, dy), b = V.koy('kizilkale_uzak', X, Z, 0, 1, 1, dy), g = KD.C.kam.position, yakin = () => Math.hypot(g.x - X, g.y - Y - 20, g.z - Z) - 75 < SINIR;
-      Object.defineProperty(a, 'gizli', { get: () => !yakin() }); Object.defineProperty(b, 'gizli', { get: yakin });
+      const V = KD.Varlik, g = KD.C.kam.position, kot = (ad, x, y, z, yon, ton) => V.koy(ad, x, z, yon || 0, 1, ton || 1, y - KD.Arazi.y(x, z));
+      const uz = () => Math.hypot(g.x - X, g.y - Y - 20, g.z - Z) - 75, yakin = () => uz() < SINIR;
+      const a = kot('kizilkale', X, Y, Z), b = kot('kizilkale_uzak', X, Y, Z), c = kot('kale_koprusu', 31, 29, -251);
+      for (const o of [a, c]) Object.defineProperty(o, 'gizli', { get: () => !yakin() }); Object.defineProperty(b, 'gizli', { get: yakin });
+      const kalas = [kot('kopru_kalas', 23.36, 35.6, -272.5, 1.9121), kot('kopru_kalas', 13.18, 44.4, -301.17, 1.9121)];
+      for (const p of [[29.04, 37.65, -266.45], [22.78, 37.65, -264.22], [23.95, 42.05, -280.78], [17.69, 42.05, -278.56], [18.86, 46.45, -295.11], [12.6, 46.45, -292.89], [13.76, 50.85, -309.45], [7.51, 50.85, -307.22], [32.91, 36, -258.47], [24.81, 36, -255.59], [5.09, 28.54, -245.67], [7.53, 28.54, -238.79]]) KD.Isiklar.push({ x: p[0], y: p[1], z: p[2], r: 9, alev: 1 });
     } });
 })(window.KD);

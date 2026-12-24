@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Arayüz denemesi</title><link rel="stylesheet" href="css/arayuz.css"><style>html,body{margin:0;position:fixed;inset:0;overflow:hidden;background:#0b0c18}canvas,#kat,#arayuz{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}</style></head><body><canvas id="c"></canvas><div id="kat"></div><div id="arayuz"></div>
+<script src="lib/three.js"></script><script>window.KD = { GELISTIR: 1 };</script>
+<script src="js/00-temel.js"></script><script src="js/10-yukle.js"></script><script src="js/20-cizer.js"></script><script src="js/21-golge.js"></script><script src="js/22-gok.js"></script><script src="js/23-arazi.js"></script><script src="js/24-ot.js"></script><script src="js/25-su.js"></script><script src="js/26-yapi.js"></script><script src="js/27-hareket.js"></script><script src="js/29-isik.js"></script><script src="js/28-kalabalik.js"></script><script src="js/30-veri.js"></script><script src="js/30-bolge.js"></script><script src="js/31-girdi.js"></script><script src="js/32-carpisma.js"></script><script src="js/33-anim.js"></script><script src="js/34-kamera.js"></script><script src="js/35-oyuncu.js"></script><script src="js/36-dovus.js"></script><script src="js/37-birim.js"></script><script src="js/38-savas.js"></script><script src="js/39-lider.js"></script><script src="js/46-oyku.js"></script><script src="js/47-kayit.js"></script><script src="js/48-kalite.js"></script><script src="js/40-varlik.js"></script><script src="atolye/yerler.js"></script><script src="js/43-arayuz.js"></script><script src="js/44-baslik.js"></script><script src="js/50-ana.js"></script>
+<script>
+/* Arayüzün deneme sayfası: oyna.html + 43, 44 ve css. DENE.baslik varsa başlık ekranını, yoksa oyunu arayüzüyle açar. Yayına girmez. */
+if (!(window.DENE && DENE.baslik)) document.write('<script src="atolye/oyna.js"><\/script>');
+</script>
+<script>
+(function (KD) {
+  const D = window.DENE || {}, ek = document.getElementById('arayuz');
+  if (!D.baslik) { window.hazir = window.hazir.then(r => { if (D.arayuz === 0) return r; KD.Arayuz.kur(ek); KD.Ana.sistemler.push({ adim: dt => KD.Arayuz.adim(dt), ciz: (a, dt) => KD.Arayuz.ciz(a, dt) }); return r; }); return; }
+  // başlık: gerçek açılış sırası
+  window.hazir = (async () => {
+    const C = KD.C, V = KD.Varlik, B = KD.Baslik; B.kur(ek); if (D.baslik === 'yukle') return 'tamam'; if (!C.kur(document.getElementById('c'))) return 'webgl2 yok'; let n = 0; const a = k => B.yukle(n = Math.max(n, k));
+    C.golgeKur(1024); KD.Kal.kur(); C.dGolgeKur(2048, 80); await V.dunya(); a(0.5); await V.klipler(); a(0.7); for (const k of D.kar || [{ ad: 'zifir', klip: 'insan', adet: 2 }, { ad: 'ayaz', klip: 'kurtadam', adet: 2 }]) await V.karakter(k); a(1);
+    for (const y of D.yapi || []) { await V.yapi(y.ad, y.o || { adet: 200 }); for (const k of y.koy || []) V.koy(y.ad, ...k); if (y.sac) { const r = KD.M.RNG(y.sac[4] || 1); for (let i = 0; i < y.sac[0]; i++) { const q = r() * 6.28, d = Math.sqrt(r()) * y.sac[3]; V.koy(y.ad, y.sac[1] + Math.cos(q) * d, y.sac[2] + Math.sin(q) * d, r() * 6.28, 0.8 + r() * 0.5, 0.85 + r() * 0.3, -0.1); } } }
+    if (D.kayit) { KD.Kayit = KD.Kayit || {}; KD.Kayit.var = () => true; KD.Kayit.d = { ayar: {}, gecmis: { zafer: {}, son: 0 }, oyun: D.kayit }; }
+    const boy = () => { C.boyut(innerWidth, innerHeight, D.oran || Math.min(devicePixelRatio, 1.8), 0); KD.Girdi.yerlesim(innerWidth, innerHeight); }; addEventListener('resize', boy); boy(); KD.Arayuz.kur(ek); KD.Arayuz.goster(false); KD.Ana.sistemler.push({ adim: (dt, w) => { B.adim(dt); }, ciz: (q, dt) => { B.ciz(q, dt); } });
+    window.SONUC = null; if (D.hemen) { B.sec((t, devam) => { window.SONUC = { t, devam }; }); } else B.hazir().then(() => B.basla((t, devam) => { window.SONUC = { t, devam }; })); if (!D.elle) KD.Ana.basla(); return 'tamam'; })();
+  window.kare = (n, dt) => { for (let i = 0; i < (n || 1); i++) KD.Ana.adim(dt || 1 / 60); KD.Ana.ciz(1, 1 / 60); };
+})(window.KD);
+</script>
+</body></html>

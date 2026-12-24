@@ -17,7 +17,9 @@ vec2 dunyaUV(vec2 p){ return p / DUNYA + .5; }
 vec4 bolge(vec2 p){ if (uAyrim.y > .5) { float k = kanPay(); return vec4(k, 1. - k, 0., 0.); } vec4 b = textureLod(uBolge, dunyaUV(p), 0.); return vec4(b.xyz, max(0., 1. - b.x - b.y)); }
 vec3 kar3(vec3 a[3], vec4 b){ return a[0] * b.w + a[1] * b.x + a[2] * b.y; }
 float yukseklik(vec2 p){ vec2 u = dunyaUV(p) * ${D.n}. - .5; ivec2 i = ivec2(floor(u)); vec2 f = u - vec2(i); ivec2 m = ivec2(${D.n - 1}); float a = texelFetch(uYuk, clamp(i, ivec2(0), m), 0).r, b = texelFetch(uYuk, clamp(i + ivec2(1, 0), ivec2(0), m), 0).r, c = texelFetch(uYuk, clamp(i + ivec2(0, 1), ivec2(0), m), 0).r, d = texelFetch(uYuk, clamp(i + ivec2(1, 1), ivec2(0), m), 0).r; return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
-float h1(float n){ return fract(sin(n) * 43758.5453); } float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// tam sayı karması: sin() tabanlı karma telefon çiplerinde bozulur
+float h2(vec2 p){ uvec2 q = floatBitsToUint(p + vec2(0.)) * uvec2(1597334673u, 3812015801u); uint n = q.x ^ q.y; n = (n ^ (n >> 15)) * 2246822519u; n = (n ^ (n >> 13)) * 3266489917u; return float((n ^ (n >> 16)) >> 8) * 5.9604645e-8; }
+float h1(float n){ return h2(vec2(n, 1.37)); }
 float gur(vec2 p);
 // çayırın rengi: zemin ve ot yaprakları aynı yerden okur, böylece kaynaşırlar
 vec3 otRenk(vec2 p, vec4 b){ return mix(kar3(uOtA, b), kar3(uOtB, b), smoothstep(.25, .75, gur(p * .05) * .65 + gur(p * .013 + 5.) * .35)); }
@@ -33,7 +35,7 @@ float karGolge(vec3 p){ vec4 q = uGolgeM * vec4(p, 1.); vec3 s = q.xyz / q.w * .
 float dunyaGolge(vec3 p, float yedek){ vec4 q = uDGolgeM * vec4(p, 1.); vec3 s = q.xyz / q.w * .5 + .5; s.z -= .0009; vec2 e = smoothstep(vec2(.5), vec2(.44), abs(s.xy - .5)); float k = e.x * e.y; if (k <= 0.) return yedek; vec2 t = vec2(1.) / vec2(textureSize(uDGolge, 0)); float r = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2831; vec2 d = vec2(cos(r), sin(r)) * t * 1.6, f = vec2(-d.y, d.x); float a = texture(uDGolge, s + vec3(d, 0.)) + texture(uDGolge, s - vec3(d, 0.)) + texture(uDGolge, s + vec3(f, 0.)) + texture(uDGolge, s - vec3(f, 0.)); return mix(yedek, min(yedek, a * .25), k); }
 vec3 aydinlat(Yuzey y, vec3 p, vec4 b){
   vec3 v = normalize(uGoz - p), n = y.n, L = uAyYon, h = normalize(L + v); float nl = dot(n, L), nv = max(dot(n, v), 0.), nh = max(dot(n, h), 0.), lh = max(dot(L, h), 0.);
-  float d = max(0., (nl + .12) / 1.12); d *= d * (3. - 2. * d) * .35 + .65; vec3 ay = uAyRenk * mix(vec3(1.), vec3(1.25, .55, .55), b.x * .7) * y.golge;
+  float d = max(0., (nl + .12) / 1.12); d *= d * (3. - 2. * d) * .35 + .65; vec3 ay = uAyRenk * mix(vec3(1.), vec3(1.12, .82, .80), b.x * .7) * y.golge;
   vec3 ort = mix(kar3(uYer3, b), kar3(uGok3, b), n.y * .5 + .5) * y.ao;
   vec3 dif = y.renk * (1. - y.metal) * (ay * d + ort); vec3 f0 = mix(vec3(.04), y.renk, y.metal); float a = y.puruz * y.puruz + .012, a2 = a * a, q = nh * nh * (a2 - 1.) + 1.; float sp = a2 / (q * q * max(.1, lh * lh) * (y.puruz * 4. + 2.)); vec3 spe = f0 * min(sp, 24.) * max(nl, 0.) * ay;
   vec3 r = reflect(-v, n); vec3 env = mix(kar3(uYer3, b), kar3(uGok3, b) * 1.6, smoothstep(-.3, .6, r.y)); spe += env * (f0 + (1. - y.puruz) * .5 * pow(1. - nv, 5.)) * y.ao * (1. - y.puruz * .7);

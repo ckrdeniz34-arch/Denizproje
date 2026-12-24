@@ -15,18 +15,21 @@ def fbm(x, y, f, o, seed, lac=2.03, gain=.5, ridge=False):
         n = grad_noise(x * f + i * 17.3, y * f - i * 9.1, seed + i) * 1.42; n = (1 - 2 * abs(n)) if ridge else n; s = s + n * a; t += a; f *= lac; a *= gain
     return s / t
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-BOLGE = {'kizilkale': (0, -390, 60), 'uluorman': (0, 390, 60), 'gulbahcesi': (-250, -260, 48), 'mezarlik': (260, -250, 46), 'sislikoy': (-330, 0, 50), 'gumusgol': (0, 10, 30), 'kervansaray': (330, -10, 46), 'degirmentepe': (-270, 250, 34), 'maden': (270, 260, 46), 'taskopru': (0, -190, 20), 'karacam': (0, 200, 40)}
+# taşların yeri (x, z), düzlük yarıçapı, istenen kot (None: arazinin kendi kotu)
+BOLGE = {'kizilkale': (0, -390, 60, 56.0), 'uluorman': (0, 372, 30, 38.0), 'gulbahcesi': (-250, -262, 52, None), 'mezarlik': (260, -250, 17, None), 'sislikoy': (-330, 0, 46, None), 'gumusgol': (0, 16, 20, None), 'kervansaray': (330, -10, 42, None), 'degirmentepe': (-262, 262, 19, None), 'maden': (270, 260, 17, None), 'taskopru': (0, -190, 20, 24.5), 'karacam': (-15, 268, 15, 20.0)}
 R = np.hypot(X, Z); W = X + 26 * fbm(X, Z, 1 / 190, 3, 50), Z + 26 * fbm(X, Z, 1 / 190, 3, 60)
 # --- büyük biçim ---
-H = 16 + 9 * fbm(*W, 1 / 260, 4, 1) + 2.2 * fbm(X, Z, 1 / 60, 3, 5)
+H = 17 + 9 * fbm(*W, 1 / 260, 4, 1) + 5.2 * fbm(*W, 1 / 95, 3, 5) + 1.4 * fbm(X, Z, 1 / 38, 3, 6)
 ang = np.arctan2(Z, X); edge = 505 + 26 * np.sin(ang * 3 + 1) + 18 * np.sin(ang * 5 - .6) + 30 * fbm(X, Z, 1 / 160, 3, 20); m = ss(-30, 150, np.maximum(R - edge, np.maximum(abs(X), abs(Z)) - 560)); mount = 46 + 105 * (fbm(*W, 1 / 210, 6, 30, ridge=True) * .5 + .5) ** 1.35; H = H + m * mount
 def tepe(cx, cz, r, h, k=2.0, n=.18, seed=70):
     d = np.hypot(X - cx, Z - cz) / r * (1 + n * fbm(X, Z, 1 / 40, 3, seed)); return h * np.exp(-np.maximum(d, 0) ** k)
-H += tepe(-270, 250, 95, 27, 2.4) + tepe(255, -255, 90, 11, 2.2, seed=71) + tepe(-20, 400, 120, 17, 2.6, seed=72) + tepe(-150, 110, 80, 9, 2, seed=73) + tepe(170, 90, 90, 10, 2, seed=74) + tepe(-130, -330, 70, 16, 2, seed=75) + tepe(140, -350, 80, 18, 2, seed=76)
+H += tepe(-262, 262, 92, 26, 2.2, n=.10) + tepe(-20, 420, 120, 13, 2.6, seed=72) + tepe(-172, 128, 62, 19, 2.2, seed=73) + tepe(178, 104, 60, 21, 2.2, seed=74) + tepe(-196, -112, 54, 17, 2.2, seed=77) + tepe(196, -128, 58, 20, 2.2, seed=78) + tepe(-392, 132, 60, 18, 2, seed=79) + tepe(408, 118, 62, 20, 2, seed=80) + tepe(-404, -150, 60, 17, 2, seed=81) + tepe(404, -150, 60, 19, 2, seed=82) + tepe(-118, 330, 56, 15, 2, seed=83) + tepe(196, 356, 58, 17, 2, seed=84) + tepe(-88, -108, 38, 9, 2, seed=85) + tepe(112, 214, 40, 10, 2, seed=86) + tepe(-130, -330, 70, 16, 2, seed=75) + tepe(140, -350, 80, 18, 2, seed=76)
 # kale kayalığı: dik yamaçlı, tepesi düz; çevresinde yarık
-d = np.hypot((X - 0) / 1.12, Z + 402) * (1 + .1 * fbm(X, Z, 1 / 34, 4, 90)); H = H - 20 * np.exp(-((d - 92) / 20) ** 2); top = 74 + 1.0 * fbm(X, Z, 1 / 30, 2, 91); H = H * ss(56, 76, d) + top * (1 - ss(56, 76, d))
+d = np.hypot((X - 0) / 1.12, Z + 402) * (1 + .1 * fbm(X, Z, 1 / 34, 4, 90)); H = H - 20 * np.exp(-((d - 92) / 20) ** 2); top = 56 + .5 * fbm(X, Z, 1 / 30, 2, 91); H = H * ss(56, 76, d) + top * (1 - ss(56, 76, d))
 # maden ocağı: basamaklı çukur
-d = np.hypot(X - 280, Z - 268) * (1 + .12 * fbm(X, Z, 1 / 36, 3, 95)); pit = ss(74, 28, d); base = H.copy(); floor = 2.0; q = base * (1 - pit) + floor * pit; st = 4.2; terr = np.floor(q / st) * st + st * ss(.62, .98, q / st - np.floor(q / st)); H = np.where(d < 92, q * (1 - ss(92, 60, d)) + terr * ss(92, 60, d), H)
+d = np.hypot(X - 270, Z - 260) * (1 + .07 * fbm(X, Z, 1 / 30, 3, 95)); MB = float(np.median(H[(d > 46) & (d < 60)])); H = np.where(d < 74, H * ss(48, 74, d) + MB * (1 - ss(48, 74, d)), H); prof = MB - 7.3 * (1 - ss(43.5, 46, d)) - 7.3 * (1 - ss(33.5, 36, d)) - 7.4 * (1 - ss(23.5, 26, d)); H = np.where(d < 48, prof + .4 * fbm(X, Z, 1 / 9, 2, 96), H)
+# mezarlık: doğuya tırmanan beş seki (taşın olduğu orta seki geniş)
+u = X - 260 + 5 * fbm(X, Z, 1 / 40, 2, 97); mz = ss(66, 46, ((abs(u) * .98) ** 5 + abs((Z + 250) * 1.08) ** 5) ** .2 + 5 * fbm(X, Z, 1 / 24, 3, 101)); MZ = float(np.median(H[np.hypot(X - 215, Z + 250) < 14])); sek = MZ + 2.8 * (ss(-36, -32.5, u) + ss(-19, -16.5, u) + ss(16.5, 19, u) + ss(31, 34, u) + ss(44, 47, u)); H = H * (1 - mz) + sek * mz
 # --- nehir ve göl ---
 def spline(p, step=3.0):
     p = np.array(p, float); out = []
@@ -55,22 +58,36 @@ def asindir(h, it=220, dt=.02, seed=3):
         if i % 4 == 0: # ısıl aşınma
             for dx, dy in [(1, 0), (0, 1), (-1, 0), (0, -1)]: df = h - sh(h, dx, dy); mv = np.maximum(0, df - l * 1.25) * .12; h = h - mv; h = h + sh(mv, -dx, -dy)
     return h
-h5 = zoom(H, .5, order=1); e5 = asindir(h5); D = zoom(gaussian_filter(e5 - h5, .7), 2, order=1); keep = np.clip(ss(8, 40, R - 0) * 1.0, 0, 1); H = H + np.clip(D, -14, 9) * (.35 + .65 * ss(430, 540, R)); print('asinma', round(time.time() - T0, 1), 'sn', D.min().round(1), D.max().round(1))
+h5 = zoom(H, .5, order=1); import hashlib, os; kl = 'dunya/asinma_' + hashlib.md5(np.round(h5, 2).tobytes()).hexdigest()[:10] + '.npy'
+if not os.path.exists(kl): np.save(kl, (asindir(h5) - h5).astype('f4'))
+D = zoom(gaussian_filter(np.load(kl).astype(float), .7), 2, order=1); keep = np.clip(ss(8, 40, R - 0) * 1.0, 0, 1); H = H + np.clip(D, -14, 9) * (.35 + .65 * ss(430, 540, R)); print('asinma', round(time.time() - T0, 1), 'sn', D.min().round(1), D.max().round(1))
 # nehir yatağı aşınmadan sonra yeniden açılsın
 for k, pl in enumerate((NEHIR1, NEHIR2)): d, i = uzak(pl[:, :2]); hw, lv = pl[i, 3], pl[i, 2]; H = np.where(d < hw + 1.5, np.minimum(H, lv - 2.6 * np.sqrt(np.maximum(0, 1 - (d / (hw + 1.5)) ** 2)) + .3), H)
 H = np.where(gd < 92, np.minimum(H, np.maximum(Hs, -50) + .2), H)
 # --- bölge düzlükleri ---
+# Uluorman sekisi: (-15, 300) hattında 18 m'lik uçurum, güneyi yüksek
+uc = Z - (300 + 4 * fbm(X, Z, 1 / 26, 3, 98)) - .10 * abs(X + 15); yan = ss(118, 78, abs(X + 8)); yuk = 38 + 1.0 * fbm(X, Z, 1 / 40, 2, 99); alt = 20 + 1.2 * fbm(X, Z, 1 / 40, 2, 100); g1 = ss(-1.4, 2.2, uc); up = ss(150, 96, np.hypot(X, Z - 360)) * yan * ss(10, 24, uzak(NEHIR2[:, :2])[0]); H = H * (1 - up * g1) + np.maximum(yuk, H * .25 + yuk * .75) * up * g1; dn = ss(72, 36, np.hypot(X + 15, Z - 262)) * (1 - g1); H = H * (1 - dn) + alt * dn
+# köprü başları
+for cx, cz in ((0, -150), (0, -230)): d = np.hypot(X - cx, (Z - cz)); t = ss(34, 16, d); H = H * (1 - t) + 24.4 * t
 KOT = {}
-for k, (cx, cz, r) in BOLGE.items():
+for k, (cx, cz, r, ys) in BOLGE.items():
     if k in ('taskopru', 'gumusgol'): continue
-    d = np.hypot(X - cx, Z - cz); y = float(np.median(H[d < r * .8])); y = 74.0 if k == 'kizilkale' else y; KOT[k] = y; t = ss(r * 1.5, r * .8, d) if k != 'kizilkale' else ss(56, 48, np.hypot(X / 1.12, Z + 402)); H = H * (1 - t) + (y + .35 * fbm(X, Z, 1 / 22, 2, 130)) * t
-KOT['gumusgol'] = float(H[int((10 + S) / 1.25), int(S / 1.25)])
+    d = np.hypot(X - cx, Z - cz); y = ys if ys is not None else float(np.median(H[d < r * .8])); KOT[k] = y; t = ss(r * 1.5, r * .8, d) if k != 'kizilkale' else ss(56, 48, np.hypot(X / 1.12, Z + 402)); H = H * (1 - t) + (y + .35 * fbm(X, Z, 1 / 22, 2, 130)) * t
+KOT['gumusgol'] = float(H[int((16 + S) / 1.25), int(S / 1.25)]); KOT['taskopru'] = 24.5
+# nöbet ateşlerinin çevresi düz (7 m) olsun: noktalar oyunun js/30-veri.js dosyasındakilerle aynıdır
+NOBET = [(-236, -214), (-296, -272), (-206, -284), (216, -236), (272, -288), (286, -220), (-288, 8), (-334, -46), (-350, 40), (-28, 102), (38, -66), (290, -10), (352, -10), (330, -46), (-232, 228), (-286, 300), (-282, 228), (216, 244), (286, 202), (322, 282), (0, -146), (0, -234), (-46, -236), (-54, 240), (18, 238), (-14, 220)]
+for cx, cz in NOBET: d = np.hypot(X - cx, Z - cz); y = float(np.median(H[d < 5])); t = ss(12.5, 6.5, d); H = H * (1 - t) + y * t
 # --- yollar --- (köprü ayakları: gorge üstünde y ayrı, burada yalnız kıyılara kadar)
-YOL = {'gol-kopru': [(0, -98), (6, -130), (0, -160)], 'kopru-kale': [(0, -220), (-14, -262), (-4, -300), (0, -318)], 'gol-koy': [(-112, 10), (-190, -14), (-262, 6), (-330, 0)], 'gol-kervan': [(114, 14), (190, 24), (262, 4), (330, -10)], 'kopru-gul': [(0, -226), (-70, -240), (-150, -232), (-250, -260)], 'kopru-mezar': [(0, -226), (80, -248), (160, -262), (260, -250)], 'koy-gul': [(-330, -30), (-352, -100), (-330, -172), (-250, -260)], 'koy-degirmen': [(-330, 30), (-342, 110), (-318, 190), (-270, 250)], 'kervan-mezar': [(330, -40), (356, -110), (326, -184), (260, -250)], 'kervan-maden': [(330, 20), (352, 100), (330, 180), (270, 260)], 'gol-karacam': [(-22, 116), (-34, 150), (0, 200)], 'karacam-ulu': [(0, 200), (-24, 262), (-14, 320), (0, 390)], 'degirmen-karacam': [(-270, 250), (-190, 236), (-96, 212), (0, 200)], 'maden-karacam': [(270, 260), (200, 246), (130, 226), (102, 216)], 'degirmen-ulu': [(-270, 250), (-214, 320), (-120, 372), (0, 390)], 'maden-ulu': [(270, 260), (230, 340), (168, 400), (124, 402)]}
+sp = [(270 + (47.5 - 31 * t) * np.cos(-2.6 + 7.6 * t), 260 + (47.5 - 31 * t) * np.sin(-2.6 + 7.6 * t)) for t in np.linspace(0, 1, 26)]  # maden sarmal yolu
+YOL = {'gol-kopru': [(30, -76), (22, -112), (4, -140), (0, -158)], 'kopru-kale': [(0, -222), (12, -238), (31, -251)], 'gol-koy': [(-104, 40), (-190, 16), (-262, 14), (-300, 4)], 'gol-kervan': [(112, -8), (190, 4), (262, -14), (296, -10)], 'kopru-gul': [(0, -226), (-70, -240), (-140, -232), (-196, -250), (-220, -260)], 'kopru-mezar': [(0, -226), (80, -248), (160, -262), (222, -250), (246, -250)], 'koy-gul': [(-330, -30), (-352, -100), (-330, -172), (-282, -232)], 'koy-degirmen': [(-330, 30), (-342, 110), (-326, 190), (-286, 248)], 'kervan-mezar': [(296, -14), (290, -80), (300, -150), (262, -200), (256, -236)], 'kervan-maden': [(296, -4), (296, 80), (306, 160), (300, 206)], 'gol-karacam': [(-40, 100), (-46, 150), (-30, 200), (-18, 252)], 'karacam-ulu': [(-6, 276), (12, 284), (34, 296), (34, 316), (12, 326), (2, 338), (0, 360)], 'degirmen-karacam': [(-244, 262), (-170, 244), (-100, 240), (-30, 262)], 'maden-karacam': [(222, 262), (160, 250), (112, 252), (52, 262), (0, 270)], 'degirmen-ulu': [(-262, 282), (-214, 340), (-120, 380), (-26, 374)], 'maden-ulu': [(270, 310), (230, 350), (168, 396), (122, 398)], 'maden-in': sp}
 YM = np.zeros((N, N)); 
 for k, p in YOL.items():
-    pl = spline(p, 2.0); c = (pl[:, 0] + S) / (2 * S) * N - .5; r = (pl[:, 1] + S) / (2 * S) * N - .5; y = map_coordinates(H, [r, c], order=1, mode='nearest'); y = gaussian_filter(y, 9, mode='nearest'); d, i = uzak(pl); t = ss(8.5, 2.2, d); H = H * (1 - t) + y[i] * t; YM = np.maximum(YM, ss(4.2, 1.6, d + 1.1 * fbm(X, Z, 1 / 7, 2, 140)))
+    pl = spline(p, 2.0); c = (pl[:, 0] + S) / (2 * S) * N - .5; r = (pl[:, 1] + S) / (2 * S) * N - .5; y = map_coordinates(H, [r, c], order=1, mode='nearest'); y = gaussian_filter(y, 9, mode='nearest') if k not in ('maden-in', 'karacam-ulu') else np.interp(np.linspace(0, 1, len(y)), [0, .06, .94, 1], [y[0], y[0], y[-1], y[-1]]); d, i = uzak(pl); t = ss(8.5, 2.2, d) if k not in ('maden-in', 'karacam-ulu') else ss(4.4, 2.4, d); H = H * (1 - t) + y[i] * t; YM = np.maximum(YM, ss(4.2, 1.6, d + 1.1 * fbm(X, Z, 1 / 7, 2, 140)))
 H = gaussian_filter(H, .55)
+# ay geçitleri: her taşın manzara noktasından bakınca dağ halkası dev ayı kapatmasın
+KARE = dict(kopru=(4, -177), karacam=(-15, 268), koy=(-327, 10), gol=(18, 70), kervan=(333, 0), degirmen=(-255, 283), maden=(283, 298), bahce=(-246, -248), mezar=(263, -240), halka=(0, 372), kale=(6, -398)); AY = np.arctan2(.30, .92)
+for k, (cx, cz) in KARE.items():
+    y = H[int((cz + S) / 1.25), int((cx + S) / 1.25)] + 3; dx, dz = X - cx, Z - cz; d = np.hypot(dx, dz); a = np.degrees(abs((np.arctan2(-dx, -dz) - AY + np.pi) % (2 * np.pi) - np.pi)); t = ss(8, 15, a); iz = y + d * np.tan(np.radians(7.8)); iz = iz - (d - 150).clip(0, 260) * .075 * (1 + fbm(X, Z, 1 / 90, 5, 102, ridge=True)) + np.minimum(12, (H - iz).clip(0) * .10); H = np.where((d > 150) & (H > iz) & (t < 1) & (np.hypot(X / 1.12, Z + 402) > 80), iz * (1 - t) + H * t, H)
 Hn = H + 0; np.savez_compressed('dunya/arazi.npz', H=H.astype('f4'), SU=SU.astype('f4'), YOL=YM.astype('f4'), KOT=np.array(list(KOT.items()), dtype=object), NEHIR1=NEHIR1, NEHIR2=NEHIR2, GD=gd.astype('f4')); print('H', H.min().round(1), H.max().round(1), {k: round(v, 1) for k, v in KOT.items()}, round(time.time() - T0, 1), 'sn')
 # önizleme: gölgeli kabartma
 from PIL import Image
