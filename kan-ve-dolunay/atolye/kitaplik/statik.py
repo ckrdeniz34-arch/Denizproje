@@ -9,7 +9,7 @@ from pisir import uygula_mod, yaz_ag, sec, ucgen, kopya
 KATMAN = ['tas', 'blok', 'siva', 'tahta', 'kiris', 'kiremit', 'padavra', 'mermer', 'demir', 'cam', 'bez', 'saz', 'kaya', 'kabuk', 'kaldirim', 'altin']
 OLCEK = dict(tas=2.4, blok=2.4, siva=3.0, tahta=2.0, kiris=1.6, kiremit=2.0, padavra=2.0, mermer=2.0, demir=1.0, cam=1.0, bez=1.6, saz=2.0, kaya=4.0, kabuk=1.6, kaldirim=2.6, altin=1.0)  # doku kaç metrede bir tekrarlar
 class Statik:
-    def __init__(s, name, out='cikti'): s.name, s.out, s.p = name, os.path.abspath(out), []; os.makedirs(s.out, exist_ok=True)
+    def __init__(s, name, out='cikti'): s.name, s.out, s.p, s.kart = name, os.path.abspath(out), [], [[], []]; os.makedirs(s.out, exist_ok=True)
     def ekle(s, o, katman, renk=(1, 1, 1), boyuna=False, detay=False, ruzgar=None, isik=0.0, sert=35, uv=None):
         """renk: çarpan (0..1.27). boyuna: doku nesnenin en uzun ekseni boyunca (kiriş, direk). detay: uzaktan çizilmez. ruzgar: None | f(V_blender)->0..1.
         isik: kendi ışıması (pencere 0..1). sert: bu açıdan keskin kenarlar keskin görünür (None = hep yumuşak, 0 = hep düz)"""
@@ -28,6 +28,23 @@ class Statik:
             else: U = np.cross([0, 0, 1.0], fn); n = np.linalg.norm(U, axis=1, keepdims=True); U = np.where(n > .05, U / np.maximum(n, 1e-6), [1.0, 0, 0]); W = np.cross(fn, U)
             P = V[T]; uv = np.stack([(P * U[:, None]).sum(-1), (P * W[:, None]).sum(-1)], -1) / ol; m = np.floor(uv.mean(1, keepdims=True)); uv = uv - m * (0 if p['boyuna'] else 0)
         rk = np.clip(np.array(p['renk'], float) * 200, 0, 255); wv = p['ruzgar'](V) if p['ruzgar'] else np.zeros(len(V)); n = len(T); vi = T.ravel(); return dict(P=rig.g(V[vi]), N=rig.g(cn[L.ravel()]), U=uv.reshape(-1, 2), K=np.full(n * 3, KATMAN.index(p['k'])), C=np.tile(rk, (n * 3, 1)), W=np.asarray(wv, float)[vi], I=np.full(n * 3, p['isik']), detay=p['detay'])
+    def yaprak(s, p, yon, yukari, boy, en, hucre, esik=None, ton=1.0, ao=1.0, egim=.0, norm=None, lod=(0,), boy2=1):
+        """yaprak kartı: p tutunduğu nokta (dal ucu), yon büyüdüğü yön, yukari kart yüzünün baktığı yön, boy/en metre, hucre atlas hücresi (0..15).
+        esik 0..1: toprağın yaprak payı bunun altına inince bu kart dala çekilip kaybolur (None = rastgele). ton: renk çarpanı. ao: karanlıkta kalma. egim: ucun sarkması (m).
+        norm: ışık yönü için sahte normal (taç merkezinden dışarı ver, yumuşak durur). lod: hangi ayrıntı düzeylerinde. boy2: boyuna bölme (kıvrılacaksa 2)"""
+        p, d, u = np.array(p, float), np.array(yon, float), np.array(yukari, float); d /= np.linalg.norm(d) + 1e-9; x = np.cross(d, u); x /= np.linalg.norm(x) + 1e-9; n = np.cross(x, d); nn = np.array(norm, float) if norm is not None else n; nn = nn / (np.linalg.norm(nn) + 1e-9); r = np.random.default_rng(int(abs(p @ [917.3, 311.7, 71.9]) * 1000) % 2**31).random() if esik is None else esik
+        for l in lod: s.kart[l].append((p, d, x, n, nn, boy, en, hucre, r, ton, ao, egim, boy2))
+    def _yaprak(s, K, add):
+        P, V, N, U, C, I = [], [], [], [], [], []; b = 0
+        for p, d, x, n, nn, boy, en, h, r, ton, ao, eg, b2 in K:
+            hx_, hy_ = (h % 4) / 4, (h // 4) / 4; e = .004
+            for j in range(b2 + 1):
+                t = j / b2
+                for k in (0, 1): P.append(p + d * boy * t + x * en * (k - .5) - np.array([0, 0, eg * t * t])); V.append((*p, r)); N.append(nn); U.append((hx_ + e + (.25 - 2 * e) * k, hy_ + e + (.25 - 2 * e) * (1 - t))); C.append((ton, ao * (.75 + .25 * t), t, 0))
+            for j in range(b2): q = b + j * 2; I += [q, q + 1, q + 3, q, q + 3, q + 2]
+            b += 2 * (b2 + 1)
+        P, V, N = rig.g(np.array(P)), np.array(V), rig.g(np.array(N)); pv = rig.g(V[:, :3]); al = np.concatenate([P, pv]); lo, hi = al.min(0), al.max(0); sc = float((hi - lo).max()); q = lambda A, w: np.round(np.concatenate([(A - lo) / sc, w], 1) * 65535).astype('<u2'); m = len(P); assert m < 65536; C = np.array(C)
+        return dict(v=m, t=len(I) // 3, min=[float(a) for a in lo], max=[float(a) for a in hi], olcek=sc, pos=add(q(P, np.zeros((m, 1)))), piv=add(q(pv, V[:, 3:])), nor=add(np.round(np.concatenate([N, np.zeros((m, 1))], 1) * 127).astype('i1')), tex=add(np.round(np.array(U) * 65535).astype('<u2')), ren=add(np.round(np.clip(C * [127, 255, 255, 0], 0, 255)).astype('u1')), ix=add(np.array(I, '<u2')))
     def ao(s, ornek=40, uzak=6.0, ofs=.02):
         """köşe başına gök açıklığı: Blender BVH ile yarı küre ışınları"""
         from mathutils.bvhtree import BVHTree; from mathutils import Vector
@@ -64,6 +81,7 @@ class Statik:
                 g_ = {k: v[s0:s0 + bol // 3 * 3] for k, v in G.items()}; key = np.concatenate([np.round(g_['P'] * 500), np.round(g_['N'] * 50), np.round(g_['U'] * 512), g_['K'][:, None], np.round(g_['C'][:, :1])], 1).astype('i4'); _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); q = {k: v[fi] for k, v in g_.items()}; P = q['P']; lo, hi = P.min(0), P.max(0); sc = float((hi - lo).max()); um = float(abs(q['U']).max()) or 1.0; aoV = f(P, q['N']) if f else np.ones(len(P)); m = len(P)
                 dil.append(dict(v=m, t=len(inv) // 3, min=[float(x) for x in lo], max=[float(x) for x in hi], olcek=sc, uv=um, pos=add(np.concatenate([np.round((P - lo) / sc * 65535), np.zeros((m, 1))], 1).astype('<u2')), nor=add(np.concatenate([np.round(q['N'] * 127), np.zeros((m, 1))], 1).astype('i1')), tex=add(np.round(q['U'] / um * 32767).astype('<i2')), ren=add(np.concatenate([q['C'], np.round(aoV * 255)[:, None]], 1).astype('u1')), kat=add(np.stack([q['K'], np.round(np.clip(q['W'], 0, 1) * 255), np.round(np.clip(q['I'], 0, 1) * 255), np.full(m, 255)], 1).astype('u1')), ix=add(inv.ravel().astype('<u2'))))
             H['lod'].append(dil)
+        if s.kart[0]: H['yaprak'] = [s._yaprak(k, add) for k in s.kart if k]; print('  yaprak:', ' | '.join(f"LOD{i} {y['t']} ucgen" for i, y in enumerate(H['yaprak'])))
         open(f'{s.out}/{s.name}.bin', 'wb').write(blob); json.dump(H, open(f'{s.out}/{s.name}.json', 'w')); print(f"  {s.name}:", ' | '.join(f"LOD{i} " + '+'.join(str(d['t']) for d in l) + ' ucgen' for i, l in enumerate(H['lod'])), f'{len(blob) / 1024:.0f} KB'); return H
 # ---- hızlı şekiller (Blender uzayı, metre) ----
 def kutu(name, merkez, boyut, pah=0.0, dondur=0.0, seg=1):

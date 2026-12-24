@@ -104,6 +104,16 @@ def insan(m, ek=()):
     for n, p, c, j, w in INSAN: s.ekle(n, p, g(r[j][0]), c)
     s.yonlendir({'head': g(r['head'][1]) - g(r['head'][0]), 'fing2_l': g(r['finger3-3.L'][1]) - g(r['finger3-2.L'][0]), 'fing2_r': g(r['finger3-3.R'][1]) - g(r['finger3-2.R'][0]), 'thumb_l': g(r['finger1-3.L'][1]) - g(r['finger1-1.L'][0]), 'thumb_r': g(r['finger1-3.R'][1]) - g(r['finger1-1.R'][0]), 'ball_l': g(r['toe3-3.L'][1]) - g(r['toe3-1.L'][0]), 'ball_r': g(r['toe3-3.R'][1]) - g(r['toe3-1.R'][0])}); return s
 
+DORT = ['hips', 'spine_1', 'spine_2', 'spine_3', 'spine_4', 'spine_5', 'head', 'mouth', 'ear_1_l', 'ear_1_r'] + [f'{a}_{b}_{s}' for s in 'lr' for a, bs in (('front_leg', ('shoulder', 'upper', 'lower', 'ankle', 'foot')), ('back_leg', ('upper', 'lower', 'ankle', 'foot', 'toe'))) for b in bs] + ['tail_1', 'tail_2', 'tail_3', 'tail_4']
+def dortayak(olcek=1.0, degis=None):
+    """dört ayaklı kurt iskeleti: tilki hareketleriyle (anim_fox) birebir. degis: {ad: glTF konumu} ile eklem kaydır (oran değiştirmek için)"""
+    s = Iskelet('fox'); k = s.k
+    for n in DORT:
+        p = k.parent[k.id[n]]
+        while p >= 0 and k.names[p] not in DORT: p = k.parent[p]
+        s.ekle(n, k.names[p] if p >= 0 else None, (degis or {}).get(n, k.rp[k.id[n]]) * np.array(olcek), n, B=k.rq[k.id[n]])
+    return s
+
 def mh_agirlik(m, isk):
     """MH köşelerinin KD kemiklerine yoğun ağırlık matrisi (köşe, kemik)"""
     W = m.weights(); N = len(m.v); A = np.zeros((N, len(isk.names))); used = set()

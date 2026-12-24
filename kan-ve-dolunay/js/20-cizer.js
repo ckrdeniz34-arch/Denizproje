@@ -22,21 +22,25 @@
     C.mSuz = post('uniform sampler2D t; uniform vec2 p; vec3 s(vec2 d){ vec4 c = texture(t, vUv + d * p); return c.rgb * c.a; } void main(){ o = vec4((s(vec2(-1,-1)) + s(vec2(1,-1)) + s(vec2(-1,1)) + s(vec2(1,1))) * .25, 1.); }', { t: u(null), p: u(new T.Vector2()) });
     C.mIn = post('uniform sampler2D t; uniform vec2 p; void main(){ vec3 c = texture(t, vUv).rgb * 4.; c += texture(t, vUv + p * vec2(-1,-1)).rgb + texture(t, vUv + p * vec2(1,-1)).rgb + texture(t, vUv + p * vec2(-1,1)).rgb + texture(t, vUv + p * vec2(1,1)).rgb; o = vec4(c / 8., 1.); }', { t: u(null), p: u(new T.Vector2()) });
     C.mCik = post('uniform sampler2D t, t2; uniform vec2 p; uniform float k; void main(){ vec3 c = texture(t, vUv + p * vec2(-1,0)).rgb + texture(t, vUv + p * vec2(1,0)).rgb + texture(t, vUv + p * vec2(0,-1)).rgb + texture(t, vUv + p * vec2(0,1)).rgb; c += 2. * (texture(t, vUv + p * vec2(-.5,.5)).rgb + texture(t, vUv + p * vec2(.5,.5)).rgb + texture(t, vUv + p * vec2(.5,-.5)).rgb + texture(t, vUv + p * vec2(-.5,-.5)).rgb); o = vec4(texture(t2, vUv).rgb + c / 12. * k, 1.); }', { t: u(null), t2: u(null), p: u(new T.Vector2()), k: u(0.85) });
-    C.mSon = post(`uniform sampler2D t, tP; uniform vec4 uE; uniform vec4 uF; uniform vec3 uTon; uniform float uZ;
+    C.mSon = post(`uniform sampler2D t, tP; uniform vec4 uE; uniform vec4 uF; uniform vec3 uTon; uniform float uZ; uniform vec4 uP; uniform vec3 uCizgi;
+      // kenar yumuşatma (FXAA): dokuz okuma, yalnız uP.z açıkken
+      float lm(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+      vec3 yumusat(vec2 u){ vec2 p = uP.xy; vec3 M = texture(t, u).rgb; if (uP.z < .5) return M; float a = lm(texture(t, u - p).rgb), b = lm(texture(t, u + vec2(p.x, -p.y)).rgb), c = lm(texture(t, u + vec2(-p.x, p.y)).rgb), d = lm(texture(t, u + p).rgb), m = lm(M), lo = min(m, min(min(a, b), min(c, d))), hi = max(m, max(max(a, b), max(c, d))); if (hi - lo < max(.035, hi * .09)) return M;
+        vec2 y = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float az = max((a + b + c + d) * .03125, .0078); y = clamp(y / (min(abs(y.x), abs(y.y)) + az), -8., 8.) * p; vec3 A = .5 * (texture(t, u - y * .1667).rgb + texture(t, u + y * .1667).rgb), B = A * .5 + .25 * (texture(t, u - y * .5).rgb + texture(t, u + y * .5).rgb); float l = lm(B); return l < lo || l > hi ? A : B; }
       // uE: parlama, kenar karartma, hız bulanıklığı, renk kayması   uF: can azlığı kızıllığı, doygunluk, flaş, karartma
       float n(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
       void main(){ vec2 d = vUv - .5; vec3 c;
         if (uE.z > .004) { c = vec3(0.); float w = 0.; for (int i = 0; i < 6; i++) { float k = float(i) / 6. + n(gl_FragCoord.xy) / 6.; float g = 1. - k * .5; c += texture(t, vUv - d * k * uE.z * dot(d, d) * 2.2).rgb * g; w += g; } c /= w; }
-        else c = texture(t, vUv).rgb;
+        else c = yumusat(vUv);
         if (uE.w > .001) { c.r = texture(t, vUv + d * uE.w).r; c.b = texture(t, vUv - d * uE.w).b; }
-        c += texture(tP, vUv).rgb * uE.x; float l = dot(c, vec3(.25, .62, .13)); c = mix(vec3(l), c, uF.y); c *= uTon;
-        float v = dot(d, d); c *= 1. - uE.y * smoothstep(.12, .62, v); c = mix(c, vec3(l * .9 + .12, .01, .03), uF.x * smoothstep(.1, .5, v)); c = mix(c, vec3(1.), uF.z); c *= 1. - uF.w; c += (n(gl_FragCoord.xy + fract(uZ) * 61.) - .5) / 255. * 1.6; o = vec4(c, 1.); }`, { t: u(null), tP: u(null), uE: u(new T.Vector4(0.8, 0.34, 0, 0)), uF: u(new T.Vector4(0, 1.06, 0, 0)), uTon: u(V3(1, 1, 1)), uZ: U.uZaman });
+        c += texture(tP, vUv).rgb * uE.x; if (uCizgi.y > .5) { float y = vUv.y, x = uCizgi.x + .014 * sin(y * 6. + uZ * .9) + .006 * sin(y * 15. - uZ * 1.4) + (y - .5) * .07, e = abs(vUv.x - x) * uP.y / uP.x * uCizgi.z; c += vec3(1., .97, .95) * (smoothstep(.006, .0015, e) + exp(-e * 38.) * .35) * uCizgi.y; } float l = dot(c, vec3(.25, .62, .13)); c = mix(vec3(l), c, uF.y); c *= uTon;
+        float v = dot(d, d); c *= 1. - uE.y * smoothstep(.12, .62, v); c = mix(c, vec3(l * .9 + .12, .01, .03), uF.x * smoothstep(.1, .5, v)); c = mix(c, vec3(1.), uF.z); c *= 1. - uF.w; c += (n(gl_FragCoord.xy + fract(uZ) * 61.) - .5) / 255. * 1.6; o = vec4(c, 1.); }`, { t: u(null), tP: u(null), uE: u(new T.Vector4(0.8, 0.34, 0, 0)), uF: u(new T.Vector4(0, 1.06, 0, 0)), uTon: u(V3(1, 1, 1)), uZ: U.uZaman, uP: u(new T.Vector4(1, 1, 1, 0)), uCizgi: u(V3(0.5, 0, 1)) });
     return true;
   };
   const RT = (w, h, o) => { const t = new T.WebGLRenderTarget(w, h, Object.assign({ minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false, generateMipmaps: false }, o)); t.texture.colorSpace = T.NoColorSpace; return t; };
   C.boyut = (w, h, oran, ms) => {
     C.w = w; C.h = h; C.oran = oran; const W = Math.max(2, Math.round(w * oran)), Hh = Math.max(2, Math.round(h * oran)); C.r.setPixelRatio(1); C.r.setSize(W, Hh, false); C.pw = W; C.ph = Hh; U.uAyrim.value.z = 1 / W; U.uAyrim.value.w = 1 / Hh; if (C.ana) { C.ana.dispose(); C.par.forEach(p => p.dispose()); C.cik.forEach(p => p.dispose()); }
-    C.ana = RT(W, Hh, { depthBuffer: true, samples: ms === undefined ? 4 : ms }); C.par = []; C.cik = []; for (let i = 0, a = W >> 2, b = Hh >> 2; i < 5 && Math.min(a, b) > 6; i++, a >>= 1, b >>= 1) { C.par.push(RT(a, b)); if (i < 4) C.cik.push(RT(a, b)); }
+    C.ana = RT(W, Hh, { depthBuffer: true, samples: ms || 0 }); C.mSon.uniforms.uP.value.set(1 / W, 1 / Hh, ms ? 0 : C.yumusat === false ? 0 : 1, 0); C.par = []; C.cik = []; for (let i = 0, a = W >> 2, b = Hh >> 2; i < 5 && Math.min(a, b) > 6; i++, a >>= 1, b >>= 1) { C.par.push(RT(a, b)); if (i < 4) C.cik.push(RT(a, b)); }
     C.kam.aspect = w / h; C.kam.updateProjectionMatrix();
   };
   const ekran = (m, hedef) => { C.ekranMesh.material = m; C.r.setRenderTarget(hedef); C.r.render(C.ekranSahne, C.ekranKam); };

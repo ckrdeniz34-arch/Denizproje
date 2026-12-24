@@ -33,54 +33,65 @@ class Karakter:
         low.data.materials.clear(); low.data.polygons.foreach_set('use_smooth', [True] * len(low.data.polygons))
         if keskin: 
             sec([low]); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(keskin))
-        while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
-        low.data.uv_layers.new(name='UV'); s.p.append(dict(name=name, high=high, low=low, bag=bag, onem=onem, kafes=kafes, yumusat=yumusat)); print(f'  {name}: yuksek {ucgen(high)} -> dusuk {ucgen(low)}'); return low
+        elle = 'elle' in low.data.uv_layers
+        if elle: low.data.uv_layers['elle'].name = 'UV'
+        else:
+            while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
+            low.data.uv_layers.new(name='UV')
+        low['elle'] = int(elle); s.p.append(dict(name=name, high=high, low=low, bag=bag, onem=onem, kafes=kafes, yumusat=yumusat)); print(f'  {name}: yuksek {ucgen(high)} -> dusuk {ucgen(low)}'); return low
     # ---- UV ----
     def _uv(s, margin=0.004):
         for p in s.p:
-            o = p['low']; sec([o]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); me = o.data; me.calc_loop_triangles(); uv = np.empty(len(me.loops) * 2, 'f'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+            o = p['low']
+            if not o.get('elle'): sec([o]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+            me = o.data; me.calc_loop_triangles(); uv = np.empty(len(me.loops) * 2, 'f'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
             V = yaz_ag(o); L = np.array([t.loops[:] for t in me.loop_triangles]); T = np.array([t.vertices[:] for t in me.loop_triangles]); a3 = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1).sum(); e1, e2 = uv[L[:, 1]] - uv[L[:, 0]], uv[L[:, 2]] - uv[L[:, 0]]; a2 = abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]).sum(); uv *= math.sqrt(a3 / max(a2, 1e-9)) * p['onem']; me.uv_layers[0].data.foreach_set('uv', uv.ravel())
         sec([p['low'] for p in s.p]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=margin); bpy.ops.object.mode_set(mode='OBJECT')
     # ---- pişirme ----
     def _kanal(s, mats, ch):
-        """bütün yüksek malzemeleri geçici olarak ışıma gölgelendiricisine çevir; geri alma listesi döner"""
+        """bütün yüksek malzemeleri geçici olarak ışıma gölgelendiricisine çevir; geri alma listesi döner. ch: 'renk' | 'uclu' (pürüz, metal, ışıma tek görüntüde)"""
         undo = []
         for m in mats:
-            nt = m.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); old = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].links else None; e = nt.nodes.new('ShaderNodeEmission'); extra = [e]
+            nt = m.node_tree; nw = nt.nodes.new; ln = nt.links.new; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); old = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].links else None; e = nw('ShaderNodeEmission'); extra = [e]
+            def bag(sok, hedef):
+                if sok.links: ln(sok.links[0].from_socket, hedef)
+                else: v = sok.default_value; hedef.default_value = v if not hasattr(hedef.default_value, '__len__') else (tuple(v) if hasattr(v, '__len__') else (v, v, v, 1))
             if b is None: e.inputs[0].default_value = (0, 0, 0, 1)
-            else:
-                k = {'renk': 'Base Color', 'puruz': 'Roughness', 'metal': 'Metallic', 'isima': 'Emission Color'}[ch]; i = b.inputs[k]
-                if i.links: nt.links.new(i.links[0].from_socket, e.inputs[0])
-                else: v = i.default_value; e.inputs[0].default_value = tuple(v) if hasattr(v, '__len__') else (v, v, v, 1)
-                if ch == 'isima':
-                    j = b.inputs['Emission Strength']; e.inputs[1].default_value = min(1.0, j.default_value) if not j.links else 1.0
-                    if j.links: nt.links.new(j.links[0].from_socket, e.inputs[1])
-            nt.links.new(e.outputs[0], out.inputs['Surface']); undo.append((nt, out, old, extra))
+            elif ch == 'renk': bag(b.inputs['Base Color'], e.inputs[0])
+            else: c = nw('ShaderNodeCombineColor'); extra.append(c); bag(b.inputs['Roughness'], c.inputs[0]); bag(b.inputs['Metallic'], c.inputs[1]); c.inputs[2].default_value = min(1.0, b.inputs['Emission Strength'].default_value) * (1 if max(b.inputs['Emission Color'].default_value[:3]) > 0 or b.inputs['Emission Color'].links else 0); ln(c.outputs[0], e.inputs[0])
+            ln(e.outputs[0], out.inputs['Surface']); undo.append((nt, out, old, extra))
         return undo
     def _geri(s, undo):
         for nt, out, old, ex in undo:
             if old: nt.links.new(old, out.inputs['Surface'])
             for n in ex: nt.nodes.remove(n)
-    def _bake(s, img, typ, samples, margin, **kw):
-        sc = bpy.context.scene; sc.cycles.samples = samples; first = True
-        for p in s.p:
-            lo, hi = p['low'], p['high']; lo.data.materials.clear(); m = bpy.data.materials.new('_b'); m.use_nodes = True; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = img; m.node_tree.nodes.active = n; lo.data.materials.append(m)
-            for q in s.p: q['low'].hide_render = q is not p; q['high'].hide_render = (typ != 'AO') and q is not p
-            sec([hi, lo], lo); bpy.ops.object.bake(type=typ, use_selected_to_active=True, cage_extrusion=p['kafes'], max_ray_distance=p['kafes'] * 2.5, margin=margin, margin_type='EXTEND', use_clear=first, **kw); first = False; lo.data.materials.clear(); bpy.data.materials.remove(m)
-        for q in s.p: q['low'].hide_render = q['high'].hide_render = False
-        a = np.empty(img.size[0] * img.size[1] * 4, 'f'); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], 4)[::-1, :, :3].copy()
-    def pisir(s, size=1024, ss=2, ao=48, ao_uz=0.35):
-        t = time.time(); s._uv(); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; N = size * ss; img = bpy.data.images.new('pis', N, N, float_buffer=True, alpha=False); img.colorspace_settings.name = 'Non-Color'
-        w = sc.world or bpy.data.worlds.new('W'); sc.world = w; mats = {m for p in s.p for m in p['high'].data.materials if m}; R = {}
-        for ch in ['renk', 'puruz', 'metal', 'isima']:
-            u = s._kanal(mats, ch); R[ch] = s._bake(img, 'EMIT', 1, 6 * ss); s._geri(u)
-        R['normal'] = s._bake(img, 'NORMAL', 1, 6 * ss, normal_space='TANGENT')
-        try: sc.world.light_settings.distance = ao_uz
+    def _patlat(s):
+        """parçaları birbirinden uzağa diz (katman katman giysi karışmasın) ve yüksekleri tek nesnede birleştir (ışın araması parça sayısı kadar hızlanır)"""
+        VV, FF, UV, CC, HK, b = [], [], [], [], [], 0
+        for i, p in enumerate(s.p):
+            of = np.array([(i % 7 + 1) * 5.0, (i // 7) * 5.0, 0]); h = kopya(p['high'], '_y'); h.hide_render = False; h.location = h.location + type(h.location)(of); HK.append(h); me = p['low'].data; V = yaz_ag(p['low']); n = np.empty(len(me.vertices) * 3, 'f'); me.vertices.foreach_get('normal', n); uv = np.empty(len(me.loops) * 2, 'f'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); VV.append(V + of); CC.append(V + of + n.reshape(-1, 3) * p['kafes']); FF += [tuple(k + b for k in f.vertices) for f in me.polygons]; UV.append(np.concatenate([uv[f.loop_indices[:]] for f in me.polygons])); b += len(V)
+        bpy.context.view_layer.update(); sec(HK); bpy.ops.object.join() if len(HK) > 1 else None; hi = bpy.context.view_layer.objects.active
+        lo = sahne.ag('_pat', np.concatenate(VV), FF); l = lo.data.uv_layers.new(name='UV'); l.data.foreach_set('uv', np.concatenate(UV).ravel().astype('f')); ka = sahne.ag('_kafes', np.concatenate(CC), FF); ka.hide_render = True; return lo, ka, hi
+    def _bake(s, lo, img, typ, samples, margin, kaynak=None, kafes=None, **kw):
+        sc = bpy.context.scene; sc.cycles.samples = samples; m = bpy.data.materials.new('_b'); m.use_nodes = True; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = img; m.node_tree.nodes.active = n; lo.data.materials.clear(); lo.data.materials.append(m)
+        if kaynak: sec(kaynak + [lo], lo); bpy.ops.object.bake(type=typ, use_selected_to_active=True, use_cage=True, cage_object=kafes.name, margin=margin, margin_type='EXTEND', use_clear=True, **kw)
+        else: sec([lo]); bpy.ops.object.bake(type=typ, margin=margin, margin_type='EXTEND', use_clear=True, **kw)
+        lo.data.materials.clear(); bpy.data.materials.remove(m); a = np.empty(img.size[0] * img.size[1] * 4, 'f'); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], 4)[::-1, :, :3].copy()
+    def pisir(s, size=1024, ss=2, ao=32, ao_uz=0.35, ao_taban=.30, norm_guc=1.0):
+        """kürklü karakterde ao_taban=.6, norm_guc=.6 iyi durur (yoksa kürk benek benek olur). taslak: 512, 1, 10"""
+        t = time.time(); s._uv(); t1 = time.time(); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; N = size * ss; img = bpy.data.images.new('pis', N, N, float_buffer=True, alpha=False); img.colorspace_settings.name = 'Non-Color'; w = sc.world or bpy.data.worlds.new('W'); sc.world = w
+        try: w.light_settings.distance = ao_uz
         except Exception: pass
-        R['ao'] = s._bake(img, 'AO', ao, 6 * ss); from PIL import Image
-        def kucult(a): return a.reshape(size, ss, size, ss, -1).mean((1, 3))
-        R = {k: kucult(v) for k, v in R.items()}; srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-6), 1 / 2.4) - .055); sv = lambda a, n: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(f'{s.out}/{s.name}_{n}.png')
-        sv(srgb(R['renk']), 'renk'); sv(np.stack([R['normal'][..., 0], R['normal'][..., 1], R['puruz'][..., 0]], -1), 'normal'); sv(np.stack([R['ao'].mean(-1), R['metal'][..., 0], R['isima'].max(-1)], -1), 'ek'); s.R = R; print('  pisirme', round(time.time() - t, 1), 'sn'); return R
+        diger = [(o, o.hide_render) for o in bpy.data.objects if o.type == 'MESH']
+        for o, _ in diger: o.hide_render = True
+        R = {}; lo, ka, hi = s._patlat(); mats = {m for m in hi.data.materials if m}; mg = 6 * ss; H = [hi]
+        for ch in ['renk', 'uclu']: u = s._kanal(mats, ch); R[ch] = s._bake(lo, img, 'EMIT', 1, mg, H, ka); s._geri(u)
+        R['normal'] = s._bake(lo, img, 'NORMAL', 1, mg, H, ka, normal_space='TANGENT'); a1 = s._bake(lo, img, 'AO', ao, mg, H, ka); hi.hide_render = True
+        V = np.concatenate([yaz_ag(p['low']) for p in s.p]); lo.data.vertices.foreach_set('co', V.ravel().astype('f')); lo.data.update(); a2 = s._bake(lo, img, 'AO', ao, mg); R['ao'] = (ao_taban + (1 - ao_taban) * np.sqrt(np.clip(a1, 0, 1))) * (.45 + .55 * np.sqrt(np.clip(a2, 0, 1)))
+        for o in (lo, ka, hi): bpy.data.objects.remove(o)
+        for o, v in diger: o.hide_render = v
+        from PIL import Image; kucult = lambda a: a.reshape(size, ss, size, ss, -1).mean((1, 3)); R = {k: kucult(v) for k, v in R.items()}; srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 1e-6), 1 / 2.4) - .055); sv = lambda a, n: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')).save(f'{s.out}/{s.name}_{n}.png')
+        nr = .5 + (R['normal'] - .5) * norm_guc; sv(srgb(R['renk']), 'renk'); sv(np.stack([nr[..., 0], nr[..., 1], R['uclu'][..., 0]], -1), 'normal'); sv(np.stack([R['ao'].mean(-1), R['uclu'][..., 1], R['uclu'][..., 2]], -1), 'ek'); s.R = R; print(f'  pisirme: uv {t1 - t:.1f} sn, toplam {time.time() - t:.1f} sn', flush=True); return R
     # ---- ağırlık ----
     def _agirlik(s, p, V):
         B = len(s.isk.names); b = p['bag']
