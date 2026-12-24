@@ -34,7 +34,7 @@
   let hintNow = ''; U.hint = (txt, now) => { const k = (now ? '!' : '') + (txt || ''); if (k === hintNow) return; hintNow = k; const b = $('ders'); b.innerHTML = ''; if (txt) b.append(el('div', now ? 'simdi' : '', txt)); };
 
   /* ---------- yeni yüzler ---------- */
-  U.meet = list => { const b = $('tanisma'), box = $('tanisIc'); if (!list) { b.hidden = true; return; } box.innerHTML = ''; list.forEach(id => { const d = el('div'), r = el('span'), y = el('span'); r.append(id === 'sarim_bitki' ? DD.Pic.part([['sarim_bitki', 0, 12, 0, 1]], 60, 60, 2.4) : DD.Pic.face(id, 60)); y.append(el('h3', '', D.TANIS_AD[id] || D.AHALI[id].ad), el('p', '', D.TANIS[id])); d.append(r, y); box.append(d); }); b.hidden = false; };
+  U.meet = list => { const b = $('tanisma'), box = $('tanisIc'); if (!list) { b.hidden = true; return; } box.innerHTML = ''; list.forEach(id => { const d = el('div'), r = el('span'), y = el('span'); r.append(id === 'sarim_bitki' ? DD.Pic.part([['sarim_bitki', 0, 12, 0, 1]], 60, 60, 2.4) : DD.Pic.face(id, 60)); y.append(el('h3', '', D.TANIS_AD[id] || (id[1] === '_' ? D.BOSS[id.slice(2)] : D.AHALI[id]).ad), el('p', '', D.TANIS[id])); d.append(r, y); box.append(d); }); b.hidden = false; };
 
   /* ---------- giriş ---------- */
   U.title = d => { $('btnDevam').hidden = !d.yarim; if (d.yarim) $('btnDevam').textContent = d.yarim.run.gece + '. geceye dön'; const g = d.gunluk && d.gunluk.gun === DD.U.dayKey() ? d.gunluk.skor : 0; $('rekor').textContent = d.rekor.gece ? 'En iyi: ' + d.rekor.gece + '. gece, ' + fmt(d.rekor.skor) + ' kan' + (g ? '. Bugün ' + fmt(g) : '') : ''; const l = ['Davet etmezsen giremem.', 'Kapıda kaldım evladım.', 'Dişlerimi gördün mü?', 'Bir bardak kanın var mı?', 'Gece kısa, dizler tutmuyor.']; $('davet').textContent = d.toplam.oyun ? l[d.toplam.oyun % l.length] : l[0]; };
@@ -54,7 +54,7 @@
   U.map = o => { // {list:[{key, ek}], alt, onPick, foot}
     $('haritaAlt').textContent = o.alt; const box = $('tabelalar'); box.innerHTML = ''; let done = false;
     o.list.forEach(s => {
-      const G = D.GEZEGEN[s.key], T = D.THEMES[G.tema], b = el('button', 'tabela' + (G.boss ? ' boss' : '')); b.style.setProperty('--z', { koy: '#c2572f', bostan: '#4d7f33', sahil: '#1f7f98', sehir: '#a63a6a', safari: '#b56a1c', klinik: '#2c8478', lunapark: '#8a48b0', kutup: '#4576b8', peri: '#7a4fc0' }[G.tema]); const r = el('span', 'resim'); r.append(DD.Pic.planet(s.key, G.boss ? 168 : 116)); const y = el('span'); y.append(el('h3', '', G.boss ? D.BOSS[G.boss].ad : G.ad), el('p', '', G.boss ? G.ad + '. ' + D.BOSS[G.boss].unvan : G.not));
+      const G = D.GEZEGEN[s.key], T = D.THEMES[G.tema], b = el('button', 'tabela' + (G.boss ? ' boss' : '')); b.style.setProperty('--z', { koy: '#c2572f', bostan: '#4d7f33', sahil: '#1f7f98', sehir: '#a63a6a', safari: '#b56a1c', klinik: '#2c8478', lunapark: '#8a48b0', kutup: '#4576b8', peri: '#7a4fc0' }[G.tema]); const r = el('span', 'resim'); r.append(DD.Pic.planet(s.key, G.boss ? 168 : 116)); const y = el('span'); y.append(el('h3', '', G.boss ? D.BOSS[G.boss].ad : G.ad), el('p', '', G.boss ? G.ad + '. ' + D.BOSS[G.boss].unvan + (/[."]$/.test(D.BOSS[G.boss].unvan) ? '' : '.') : G.not));
       if (s.ek && s.ek.length) { const u = el('ul'); s.ek.forEach(k => { const E = D.EK[k], li = el('li', E.risk ? '' : 'iyi'); li.append(el('b', '', E.ad + ': '), document.createTextNode(E.not)); u.append(li); }); y.append(u); } b.append(r, y);
       tap(b, () => { if (done) return; done = true; DD.Audio.sfx('korna'); setTimeout(() => o.onPick(s), 160); }); box.append(b);
     });

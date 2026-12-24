@@ -36,7 +36,7 @@
     const w = world({ key: sel.key, ek: sel.ek, run, seed: hash(run.seed + ':' + run.gece + ':' + sel.key), tut: ders, kolay: bela ? Math.min(3, S.d.yenik[bela] || 0) : 0 }); M.state = 'oyun'; V.title = false; $('tuslar').classList.toggle('ders', !!ders); M.paused = false; U.inGame = true; U.hudReset(); U.show(null); I.clear(); I.on = true; const B = w.boss; A.music(B ? 'boss' : 'oyun'); A.intensity(1); if (B) A.sfx('toka');
     if (ders) return; const intro = () => U.banner(B ? D.BOSS[B.tip].ad : w.ad, B ? D.BOSS[B.tip].unvan : run.gunluk && run.gece === 1 ? 'Günün oyunu: ' + D.TAKIM[run.takim].ad + ' ve ' + D.KART[Object.keys(run.kart)[0]].ad : run.gece + '. gece', B || run.gunluk ? 3 : 2);
     // ilk kez karşılaşılacak yüzler: oyun beklesin, okunsun
-    const seenT = S.d.tanis, who = Object.keys(D.TANIS).filter(k => !seenT[k] && (w.G.tehdit[k] || w.G.dost[k] || w.engel.some(e => e.tip === k) || w.people.some(q => q.tip === k)) && !(k === 'hasta' && run.gece < 2) && !(k === 'turist' && run.gece < 2)).slice(0, 2);
+    const seenT = S.d.tanis, bid = B && 'b_' + B.tip, who = B ? (S.d.album[bid] ? [] : [bid]) : Object.keys(D.TANIS).filter(k => !seenT[k] && k[1] !== '_' && (w.G.tehdit[k] || w.G.dost[k] || w.engel.some(e => e.tip === k) || w.people.some(q => q.tip === k)) && !(k === 'hasta' && run.gece < 2) && !(k === 'turist' && run.gece < 2)).slice(0, 2);
     if (who.length) { who.forEach(k => { seenT[k] = 1; }); M.bekle = true; M.sonra = intro; I.on = false; U.meet(who); } else intro();
   }
   function metOk() { if (!M.bekle) return; M.bekle = false; U.meet(null); I.clear(); I.on = true; A.sfx('sec'); if (M.sonra) { M.sonra(); M.sonra = null; } }

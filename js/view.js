@@ -323,7 +323,7 @@
     } else if (T.st === 'ground') { const f = T.wander < 0 ? -1 : 1; if (T.gt > 0.6) G.at('isik', x, y, 0, 0.8, 0.8, add(COL.pembe, 0.35 + 0.25 * Math.sin(time * 8)), ADD); denture(X(T.a, T.h + 8), Y(T.a, T.h + 8), al + Math.PI / 2 + (T.h > 2 ? T.gt * 9 : 0), 1.1, f, Math.abs(Math.sin(time * 19)), skin, COL.white); if (T.gt > 0.5) arrowDown(T.a, 30 + Math.sin(time * 7) * 4, COL.sari); }
     else denture(x, y, al + Math.PI / 2, 0.95, 1, 0.2, skin, COL.white);
   }
-  function arrowDown(a, h, c) { const al = a + rot; G.at('damla', X(a, h), Y(a, h), al - Math.PI / 2, 1.25, 1.25, c, RAW); }
+  function arrowDown(a, h, c) { const al = a + rot; G.outlineAt('ok', X(a, h), Y(a, h), al + Math.PI, 0.95, 0.95, COL.ink); G.at('ok', X(a, h), Y(a, h), al + Math.PI, 0.95, 0.95, c, RAW); }
 
   /* ============ dünya ============ */
   function structures() {

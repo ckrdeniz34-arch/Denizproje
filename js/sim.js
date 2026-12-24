@@ -473,7 +473,7 @@
     function fairyDrop(byPlayer) { const F = w.fairy, T = w.T; if (!F) return; F.has = false; F.st = 'git'; F.t = 2; if (T.by === F) { T.by = null; if (byPlayer) { T.st = 'mouth'; T.lv = 0; } else { T.st = 'ground'; T.gt = 0; T.vh = 0; } } say(byPlayer ? 'periVurdu' : 'periBirakti', { a: F.a, h: F.h }); }
     function stepFairy(dt) {
       const T = w.T, F = w.fairy;
-      if (!F) { if (n >= 4 && !w.tut && !(w.boss && w.boss.tip === 'peri') && T.st === 'ground' && T.gt > 2.1 && T.guard <= 0 && !m.ghost && w.phase === 'oyun') { w.fairy = { peri: true, a: wrap(T.a + Math.PI * 0.75 * rnd.sign()), h: 96, st: 'gel', t: 0, has: false, face: 1, ph: 0 }; say('periGeldi', { a: w.fairy.a, h: 96 }); } return; }
+      if (!F) { if (n >= 4 && !w.tut && !(w.boss && w.boss.tip === 'peri') && T.st === 'ground' && T.gt > 3.2 && T.guard <= 0 && !m.ghost && w.phase === 'oyun') { w.fairy = { peri: true, a: wrap(T.a + Math.PI * 0.75 * rnd.sign()), h: 96, st: 'gel', t: 0, has: false, face: 1, ph: 0 }; say('periGeldi', { a: w.fairy.a, h: 96 }); } return; }
       F.ph += dt; const d = angDiff(F.a, T.a); F.face = sign(d);
       if (F.st === 'gel') { if (T.st !== 'ground') { F.st = 'git'; F.t = 2; } else { F.a = wrap(F.a + clamp(d, -1.5 * dt, 1.5 * dt)); if (Math.abs(d) < 0.35) F.h += (6 - F.h) * Math.min(1, dt * 3); if (Math.abs(d) * w.R < 14 && F.h < 24) { F.st = 'kac'; F.t = 4.4; F.has = true; F.dir = -sign(angDiff(F.a, w.p.a)) || 1; T.st = 'held'; T.by = F; say('periKapti', { a: F.a, h: F.h }); } } }
       else if (F.st === 'kac') { F.t -= dt; F.face = F.dir; F.a = wrap(F.a + F.dir * 0.72 * dt); F.h += (46 + Math.sin(F.ph * 3) * 9 - F.h) * Math.min(1, dt * 2.4); if (Math.abs(angDiff(F.a, w.p.a)) * w.R < 20 && Math.abs(F.h - w.p.h - 22) < 30) fairyDrop(true); else if (F.t <= 0) fairyDrop(false); }
@@ -523,7 +523,7 @@
         else if (B.st === 'ayna') { if (rnd() < dt * 1.4) B.face = sign(dp) || 1; w.cones.push({ a: B.a, face: B.face, len: 128, k: 1, P: B, ayna: true }); mv(16 * B.face); if (B.t <= 0) { B.st = 'yuru'; B.t = 1.6; } }
         else if (B.st === 'incele') { B.v = 0; if (w.T.by === B && ad < 24 && p.h < 30) bossRelease(true); else if (B.t <= 0) { bossRelease(false); B.st = 'yuru'; B.t = 1; } }
       } else { // peri
-        const hover = 58 + Math.sin(B.ph * 1.7) * 8;
+        const hover = 50 + Math.sin(B.ph * 1.3) * 12;
         if (B.st === 'yuru') { B.face = sign(dp) || 1; mv(ad > 90 ? 62 * B.face : 22 * Math.sin(B.ph * 0.8)); B.h += (hover - B.h) * Math.min(1, dt * 3); if (B.t <= 0) { const T = w.T; if (T.st === 'ground' && T.gt > 0.7 && T.guard <= 0 && !m.ghost) { B.st = 'kap'; B.t = 2.4; } else { const r = rnd(); B.st = r < 0.5 ? 'paraHazir' : 'dalisHazir'; B.t = 0.95 - 0.2 * hard; } say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'peri' }); } }
         else if (B.st === 'paraHazir') { if (B.t <= 0) { const c = 2 + Math.round(hard * 1.4); for (let i = 0; i < c; i++) shot('para', B.a, B.h, i % 2 ? 1 : -1, 90 + 28 * Math.floor(i / 2), { grav: 430, vh: 40, bounce: 1, roll: 1, life: 1.9, r: 8 }); say('paraAtti', { a: B.a, h: B.h }); B.st = 'yuru'; B.t = 2.4 - hard; } }
         else if (B.st === 'dalisHazir') { B.h += (92 - B.h) * Math.min(1, dt * 4); B.face = sign(dp) || 1; if (B.t <= 0) { B.st = 'dalis'; B.t = 1.5; B.dir = sign(dp) || 1; } }

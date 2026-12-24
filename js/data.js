@@ -209,6 +209,9 @@
     patron: 'Ensesi kalın, üç ısırıkta anca.',
     zurafa: 'Boyun uzun, bereket bol: tam beş ısırık.',
     sarim_bitki: 'Yerdeki sarımsaklara basma, üstünden zıpla.',
+    b_helsing: 'Çelik boyunluğu soğuk dişi önden sektirir. Arkasından vur ya da iki voleyle kızdırıp gönder. Kazıklarını bastonla geri çak.',
+    b_basdisci: 'Önünden gelen dişi kapar, arkasından vur. Kaparsa yanına koş, geri al. Matkapla gelince üstünden zıpla.',
+    b_peri: 'Yüksekte uçar. Zıplarken fırlat ya da dalışa geçtiği an vur. Yerdeki dişini sakın unutma.',
   };
   const TANIS_AD = { sarim_bitki: 'Sarımsak tarlası' };
 
