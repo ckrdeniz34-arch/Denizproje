@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Dişsiz Drakula</title>
+<meta name="claude:search" content="Telefonda dikey oynanan Türkçe bir vampir oyunu. 600 yaşındaki dişsiz Drakula, takma dişini minicik bir gezegenin etrafında fırlatıp boyun ısırıyor; diş gezegeni dolanıp geri geliyor, tam zamanında vurursan hızlanıyor. Gecenin içinde kalıp güneşten kaçıyorsun. Boomerang, tenis ve kart seçmeli arcade karışımı.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1c1146">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dişsiz Drakula">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sahne">
+  <canvas id="tuval" aria-label="Oyun alanı"></canvas>
+  <div id="kararti" aria-hidden="true"></div>
+  <div id="yanik" aria-hidden="true"></div>
+
+  <!-- Oyun içi göstergeler -->
+  <div id="hud" hidden>
+    <div class="ust">
+      <div class="sol"><div id="kalpler" role="img" aria-label="Can"></div><div id="kan" class="sayac"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0c1 4.5 7 6.500 7 12.500a7 7 0 0 1-14 0C1 6.500 7 4.500 8 0z"/></svg><b>0</b></div></div>
+      <button id="btnDur" class="dgm yuvarlak" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M7 5h3.600v14H7zM13.400 5H17v14h-3.600z"/></svg></button>
+    </div>
+    <div id="tanit" aria-live="polite"></div>
+    <div id="ders" aria-live="polite"></div>
+    <div id="kol" aria-hidden="true"><i></i></div>
+    <div id="tuslar">
+      <button id="btnGenc" class="dgm" aria-label="Delikanlı modu"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="iz" cx="40" cy="40" r="35"/><circle class="dolu" cx="40" cy="40" r="35"/></svg><span id="picGenc"></span></button>
+      <button id="btnZip" class="dgm" aria-label="Zıpla"><svg viewBox="0 0 24 24"><path d="M12 4l7.500 8.500h-4.700V20H9.200v-7.500H4.500z"/></svg></button>
+      <button id="btnDis" class="dgm" aria-label="Dişi fırlat ya da bastonla vur"><span id="picDis"></span></button>
+    </div>
+  </div>
+
+  <!-- Giriş -->
+  <section id="giris" class="ekran" hidden>
+    <h1 class="logo" aria-label="Dişsiz Drakula">
+      <svg viewBox="0 0 360 178" role="img" aria-hidden="true">
+        <g transform="rotate(-5 180 90)">
+          <text class="k" x="172" y="78" text-anchor="middle">Dişsiz</text><text class="k iki" x="186" y="152" text-anchor="middle">Drakula</text>
+          <text class="u" x="172" y="74" text-anchor="middle">Dişsiz</text><text class="u iki" x="186" y="148" text-anchor="middle">Drakula</text>
+        </g>
+      </svg>
+    </h1>
+    <div class="alt">
+      <div class="kapi"><span id="picKapi" aria-hidden="true"></span><p id="davet">Davet etmezsen giremem.</p></div>
+      <button id="btnBasla" class="btn buyuk">Buyur, gel!</button>
+      <button id="btnDevam" class="btn ikinci" hidden>Yarım kalan geceye dön</button>
+      <nav>
+        <button id="btnGunluk" class="mini"><span class="ik" id="picGunluk"></span><span>Günün gezegeni</span></button>
+        <button id="btnDolap" class="mini"><span class="ik" id="picDolap"></span><span>Başucu</span></button>
+        <button id="btnAyar" class="mini"><span class="ik"><svg viewBox="0 0 24 24"><path d="M12 8.200A3.800 3.800 0 1 0 12 15.800 3.800 3.800 0 0 0 12 8.200zm9.300 5.300v-3l-2.700-.500a7 7 0 0 0-.700-1.700l1.500-2.200-2.100-2.100-2.200 1.500a7 7 0 0 0-1.700-.700L13 2.100h-3l-.500 2.700a7 7 0 0 0-1.700.700L5.600 4 3.500 6.100 5 8.300a7 7 0 0 0-.700 1.700l-2.700.500v3l2.700.500c.200.600.400 1.200.700 1.700l-1.500 2.200 2.100 2.100 2.200-1.500c.500.300 1.100.500 1.700.700l.500 2.700h3l.500-2.700c.600-.200 1.200-.400 1.700-.700l2.200 1.500 2.100-2.100-1.500-2.200c.300-.500.500-1.100.700-1.700z"/></svg></span><span>Ayarlar</span></button>
+      </nav>
+      <p id="rekor"></p>
+    </div>
+  </section>
+
+  <!-- Deyim seçimi: takvim yaprakları -->
+  <section id="kartlar" class="ekran perde kaydir" hidden>
+    <header><h2 id="kartBaslik">Bir yaprak kopar</h2><p id="kartAlt"></p></header>
+    <div id="yapraklar"></div>
+    <footer id="kartAltlik"></footer>
+  </section>
+
+  <!-- Gezegen seçimi: dolmuş tabelaları -->
+  <section id="harita" class="ekran perde kaydir" hidden>
+    <header><h2>Nereye, kaptan?</h2><p id="haritaAlt"></p></header>
+    <div id="tabelalar"></div>
+    <footer id="haritaAltlik"></footer>
+  </section>
+
+  <!-- Oyun sonu: gazete -->
+  <section id="bitti" class="ekran perde kaydir" hidden>
+    <article class="gazete">
+      <div class="kunye"><span>Gece Postası</span><span id="gazTarih"></span></div>
+      <h2 id="manset"></h2>
+      <div class="foto"><span id="picSon"></span><p id="sonLaf"></p></div>
+      <dl id="skorlar"></dl>
+      <div id="yorumlar"></div>
+      <div id="kazanc"></div>
+    </article>
+    <div class="ikili"><button id="btnTekrar" class="btn buyuk">5 dakika daha!</button><button id="btnEv" class="btn ikinci">Ana sayfa</button></div>
+  </section>
+
+  <!-- Duraklat -->
+  <section id="durdu" class="ekran perde kaydir" hidden>
+    <div class="kagit">
+      <h2>Çay molası</h2><p id="durduAlt"></p>
+      <div id="durduKart" class="cepler"></div>
+      <button id="btnSurdur" class="btn buyuk">Devam</button>
+      <div class="ayarlar" data-ayar></div>
+      <div class="ikili"><button id="btnBastan" class="btn ikinci">Baştan başla</button><button id="btnCik" class="btn ikinci">Ana sayfa</button></div>
+    </div>
+  </section>
+
+  <!-- Başucu: diş takımları, destekler, albüm -->
+  <section id="dolap" class="ekran perde kaydir" hidden>
+    <header><h2>Başucu</h2><p id="dolapPara"></p></header>
+    <div class="sekme" role="tablist"><button role="tab" data-s="dis" class="secili">Dişler</button><button role="tab" data-s="destek">Destek</button><button role="tab" data-s="album">Albüm</button></div>
+    <div id="dolapIc"></div>
+    <footer><button id="btnDolapKapat" class="btn ikinci">Geri</button></footer>
+  </section>
+
+  <!-- Ayarlar -->
+  <section id="ayar" class="ekran perde kaydir" hidden>
+    <div class="kagit">
+      <h2>Ayarlar</h2><div class="ayarlar" data-ayar></div>
+      <h3>Nasıl oynanır</h3>
+      <ul class="nasil"><li>Parmağını sağa sola sürükle: Drakula yürür.</li><li>Ekrana dokun: takma dişi fırlatır.</li><li>Diş geri gelirken, halka daralınca dokun: vole, daha hızlı döner.</li><li>Dokunmazsan dişi yakalar, biriken kan senin olur.</li><li>Yukarı fiske: zıplar. Basılı tutarsan pelerinle süzülür.</li></ul>
+      <div class="ikili"><button id="btnDersTekrar" class="btn ikinci">Dersi tekrar oyna</button><button id="btnSifirla" class="btn ikinci">Kaydı sil</button></div>
+      <button id="btnAyarKapat" class="btn buyuk">Tamam</button>
+    </div>
+  </section>
+
+  <div id="yukle"><p>Dişler parlatılıyor...</p><progress id="yukleBar" max="100" value="4"></progress></div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/save.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/art.js"></script>
+<script src="js/art-hero.js"></script>
+<script src="js/art-people.js"></script>
+<script src="js/art-world.js"></script>
+<script src="js/art-ui.js"></script>
+<script src="js/art-cards.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/view.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
