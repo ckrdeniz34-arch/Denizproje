@@ -9,7 +9,7 @@
   const U = KD.U = {
     uZaman: u(0), uGoz: u(V3(0, 0, 0)), uAyYon: u(V3(-0.36, 0.6, -0.715).normalize()), uAyRenk: u(V3(1, 1, 1)), uGokUst: u(V3(0, 0, 0)), uGokUfuk: u(V3(0, 0, 0)), uOrtam: u(V3(0, 0, 0)), uYerIsik: u(V3(0, 0, 0)),
     uSisRenk: u([V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)]), uSis: u(new T.Vector4(0.0042, 0.03, 9, 0.5)), uBolge: u(null), uArazi: u(null), uArazi2: u(null), uYuk: u(null),
-    uGolge: u(null), uGolgeM: u(new T.Matrix4()), uDGolge: u(null), uDGolgeM: u(new T.Matrix4()), uDGolgeY: u(new T.Matrix4()), uIsikP: u([0, 1, 2, 3].map(() => new T.Vector4(0, -999, 0, 1))), uIsikR: u([0, 1, 2, 3].map(() => V3(0, 0, 0))), uKan: u(0), uAyrim: u(new T.Vector4(0.5, 0, 1, 1)), uDolgu: u(V3(0.30, 0.32, 0.38)), uOyuncu: u(new T.Vector4(0, 0, 0, 0)), uPoz: u(1),
+    uGolge: u(null), uGolgeM: u(new T.Matrix4()), uDGolge: u(null), uDGolgeM: u(new T.Matrix4()), uDGolgeY: u(new T.Matrix4()), uIsikP: u([0, 1, 2, 3].map(() => new T.Vector4(0, -999, 0, 1))), uIsikR: u([0, 1, 2, 3].map(() => V3(0, 0, 0))), uKan: u(0), uTutul: u(0), uAyrim: u(new T.Vector4(0.5, 0, 1, 1)), uDolgu: u(V3(0.30, 0.32, 0.38)), uOyuncu: u(new T.Vector4(0, 0, 0, 0)), uPoz: u(1),
   };
   C.malzeme = (vs, fs, o) => { o = o || {}; const m = new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3, vertexShader: KD.GL.bas + (o.tanim || '') + vs, fragmentShader: KD.GL.bas + (o.tanim || '') + KD.GL.isik + fs.replace('void main(){', 'void main(){ gEx = gl_FragCoord.x * uAyrim.z; gEy = gl_FragCoord.y * uAyrim.w; '), uniforms: Object.assign({}, U, o.uniforms) }, o.ayar)); return m; };
   C.kur = canvas => {
