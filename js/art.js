@@ -62,7 +62,7 @@
 
   /* Bütün parçaları tek kanvasa yerleştir. scale: birim başına piksel */
   function build(scale, maxSize) {
-    let S = scale, items, size = 1024;
+    let S = scale, items, aw = 1024, ah = 1024;
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
     const layout = () => {
       items = [];
@@ -72,27 +72,27 @@
         if (d.line) { const e = Math.ceil((OUT + 0.6) * s); items.push({ d, s, o: true, w: w + e * 2, h: h + e * 2, e }); }
       }
       items.sort((a, b) => b.h - a.h || b.w - a.w);
-      for (size = 1024; size <= maxSize; size *= 2) {
-        let x = 1, y = 1, row = 0, ok = true;
+      for (const [sw, sh] of [[1024, 1024], [2048, 1024], [2048, 2048], [4096, 2048], [4096, 4096]]) {
+        if (sw > maxSize || sh > maxSize) break; let x = 1, y = 1, row = 0, ok = true;
         for (const it of items) {
-          if (it.w + 2 > size) { ok = false; break; }
-          if (x + it.w + 2 > size) { x = 1; y += row + 2; row = 0; }
-          if (y + it.h + 2 > size) { ok = false; break; }
+          if (it.w + 2 > sw) { ok = false; break; }
+          if (x + it.w + 2 > sw) { x = 1; y += row + 2; row = 0; }
+          if (y + it.h + 2 > sh) { ok = false; break; }
           it.x = x; it.y = y; x += it.w + 2; row = Math.max(row, it.h);
         }
-        if (ok) return true;
+        if (ok) { aw = sw; ah = sh; return true; }
       }
       return false;
     };
     while (!layout()) S *= 0.88;
 
-    const cv = mk(size, size), g = cv.getContext('2d'), map = Object.create(null);
+    const cv = mk(aw, ah), g = cv.getContext('2d'), map = Object.create(null);
     for (const it of items) {
       const d = it.d, s = it.s;
       if (!it.o) {
         g.save(); g.beginPath(); g.rect(it.x, it.y, it.w, it.h); g.clip();
         g.translate(it.x - d.x0 * s, it.y - d.y0 * s); g.scale(s, s); d.draw(g); g.restore();
-        map[d.name] = { u0: it.x / size, v0: it.y / size, u1: (it.x + it.w) / size, v1: (it.y + it.h) / size, x0: d.x0, y0: d.y0, x1: d.x0 + it.w / s, y1: d.y0 + it.h / s };
+        map[d.name] = { u0: it.x / aw, v0: it.y / ah, u1: (it.x + it.w) / aw, v1: (it.y + it.h) / ah, x0: d.x0, y0: d.y0, x1: d.x0 + it.w / s, y1: d.y0 + it.h / s };
       } else {
         // silueti beyaza boya, sonra daire üzerinde kaydırarak şişir
         const t = mk(it.w, it.h), q = t.getContext('2d');
@@ -103,10 +103,10 @@
         for (let i = 0; i < n; i++) g.drawImage(t, it.x + Math.cos(i / n * TAU) * r, it.y + Math.sin(i / n * TAU) * r);
         g.drawImage(t, it.x, it.y);
         g.restore();
-        map[d.name + '~'] = { u0: it.x / size, v0: it.y / size, u1: (it.x + it.w) / size, v1: (it.y + it.h) / size, x0: d.x0 - it.e / s, y0: d.y0 - it.e / s, x1: d.x0 - it.e / s + it.w / s, y1: d.y0 - it.e / s + it.h / s };
+        map[d.name + '~'] = { u0: it.x / aw, v0: it.y / ah, u1: (it.x + it.w) / aw, v1: (it.y + it.h) / ah, x0: d.x0 - it.e / s, y0: d.y0 - it.e / s, x1: d.x0 - it.e / s + it.w / s, y1: d.y0 - it.e / s + it.h / s };
       }
     }
-    return { canvas: cv, map, scale: S, size };
+    return { canvas: cv, map, scale: S, size: aw + 'x' + ah };
   }
 
   /* ---- genel parçalar ---- */

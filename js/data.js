@@ -196,6 +196,35 @@
     vole: ['VOLE!', 'ŞAK!', 'HOP!'], tam: ['TAM ISIRDIN!', 'CUK!', 'NEFİS!'],
   };
 
+  /* İlk karşılaşmada bir kez gösterilen tanışma notları (önem sırasıyla) */
+  const TANIS = {
+    horoz: 'Öterse güneş heyecanlanıp sana koşar. Ötmeden ısır.',
+    avci: 'Attığı kazık gezegeni dolanır. Üstünden zıpla ya da bastonla geri çak.',
+    disci: 'Dişin önünden gelirse kerpetenle kapar. Arkasından gönder.',
+    sarim: 'Sarımsak kokusu dişi geri sektirir. İki voleyle kızdır, öyle gönder.',
+    bekci: 'Feneri güneş gibi yakar. Işığının önünde durma.',
+    turist: 'Fotoğraf çekerken önünde durma, flaşı yakar.',
+    hasta: 'İlk ısırık boyunluğunu kırar, ikincisi boynunu bulur.',
+    patron: 'Ensesi kalın, üç ısırıkta anca.',
+    zurafa: 'Boyun uzun, bereket bol: tam beş ısırık.',
+    sarim_bitki: 'Yerdeki sarımsaklara basma, üstünden zıpla.',
+  };
+  const TANIS_AD = { sarim_bitki: 'Sarımsak tarlası' };
+
+  // Harita ekranının altındaki ipuçları
+  const IPUCU = [
+    'Zıplarken fırlatırsan diş yüksekten uçar. Dolmuşu vurursan herkes iner.',
+    'Güneş sana en kısa yoldan gelir. Bir yana koşup kandır, öbür yana kaç.',
+    'Binaların gölgesinde güneş yakmaz.',
+    'Hızlanan diş boyunluğu da sarımsağı da deler geçer.',
+    'Kazık tam önündeyken bastonu salla, sahibine geri gitsin.',
+    'Yüzün ne yana dönükse diş o yana gider. Önce belalıyı ısır.',
+    'Üst üste üç tam vole, çarpana bir tane daha ekler.',
+    'Dişin yere düşerse koş al. Dişçi de peri de ona bakıyor.',
+    'Horozun boynunu öterken yakalarsan fazladan kan alırsın.',
+    'Yan yana duranları tek atışta toplamak için kalabalık yöne dön.',
+  ];
+
   /* Oyun sonu: kurbanların yorumları. [koşul, yıldız, isim, yorum] */
   const YORUM = [
     [null, 1, 'Nermin T.', 'Boynum tutulmuş, klimadan sandım. Klima değilmiş.'],
@@ -225,5 +254,5 @@
     [11, 'SON DAKİKA: Diş Perisi iflas bayrağını çekti'], [13, 'SON DAKİKA: Dişsiz Drakula milli takıma çağrıldı'],
   ];
 
-  DD.Data = { rgb, THEMES, YAPI, AHALI, BOSS, GEZEGEN, SECILEBILIR, EK, KART, TAKIM, KALICI, SOZ, YORUM, MANSET };
+  DD.Data = { rgb, THEMES, YAPI, AHALI, TANIS, TANIS_AD, IPUCU, BOSS, GEZEGEN, SECILEBILIR, EK, KART, TAKIM, KALICI, SOZ, YORUM, MANSET };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

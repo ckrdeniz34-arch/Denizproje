@@ -28,6 +28,9 @@
   U.bannerOff = () => { clearTimeout(tanT); $('tanit').classList.remove('acik'); };
   let hintNow = ''; U.hint = (txt, now) => { const k = (now ? '!' : '') + (txt || ''); if (k === hintNow) return; hintNow = k; const b = $('ders'); b.innerHTML = ''; if (txt) b.append(el('div', now ? 'simdi' : '', txt)); };
 
+  /* ---------- yeni yüzler ---------- */
+  U.meet = list => { const b = $('tanisma'), box = $('tanisIc'); if (!list) { b.hidden = true; return; } box.innerHTML = ''; list.forEach(id => { const d = el('div'), r = el('span'), y = el('span'); r.append(id === 'sarim_bitki' ? DD.Pic.part([['sarim_bitki', 0, 12, 0, 1]], 60, 60, 2.4) : DD.Pic.face(id, 60)); y.append(el('h3', '', D.TANIS_AD[id] || D.AHALI[id].ad), el('p', '', D.TANIS[id])); d.append(r, y); box.append(d); }); b.hidden = false; };
+
   /* ---------- giriş ---------- */
   U.title = d => { $('btnDevam').hidden = !d.yarim; if (d.yarim) $('btnDevam').textContent = d.yarim.run.gece + '. geceye dön'; const g = d.gunluk && d.gunluk.gun === DD.U.dayKey() ? d.gunluk.skor : 0; $('rekor').textContent = d.rekor.gece ? 'En iyi: ' + d.rekor.gece + '. gece, ' + fmt(d.rekor.skor) + ' kan' + (g ? '. Bugün ' + fmt(g) : '') : ''; const l = ['Davet etmezsen giremem.', 'Kapıda kaldım evladım.', 'Dişlerimi gördün mü?', 'Bir bardak kanın var mı?', 'Gece kısa, dizler tutmuyor.']; $('davet').textContent = d.toplam.oyun ? l[d.toplam.oyun % l.length] : l[0]; };
 
@@ -50,21 +53,21 @@
       if (s.ek && s.ek.length) { const u = el('ul'); s.ek.forEach(k => { const E = D.EK[k], li = el('li', E.risk ? '' : 'iyi'); li.append(el('b', '', E.ad + ': '), document.createTextNode(E.not)); u.append(li); }); y.append(u); } b.append(r, y);
       tap(b, () => { if (done) return; done = true; DD.Audio.sfx('korna'); setTimeout(() => o.onPick(s), 160); }); box.append(b);
     });
-    foot($('haritaAltlik'), o.foot);
+    const f = $('haritaAltlik'); f.innerHTML = ''; if (o.ipucu) f.append(el('p', 'ipucu', o.ipucu));
   };
 
   /* ---------- gazete ---------- */
   const STAR = 'M8 .8l2.200 4.700 5.100.600-3.800 3.500 1 5.100L8 12.200l-4.500 2.500 1-5.100L.700 6.100l5.100-.600z';
   const stars = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 86 16'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', n + ' yıldız'); for (let i = 0; i < 5; i++) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', STAR); p.setAttribute('transform', `translate(${i * 17.5} 0)`); p.setAttribute('fill', i < n ? '#e08a00' : '#d9c7b4'); s.append(p); } return s; };
   U.over = o => { // {gece, skor, seri, isirik, rekor:{}, manset, laf, yorum:[], altin, hedef:{ad, kalan, oran}, cause}
-    const t = new Date(); $('gazTarih').textContent = t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }); $('manset').textContent = o.manset; const ps = $('picSon'); ps.innerHTML = ''; ps.append(DD.Pic.dede(98)); $('sonLaf').textContent = o.laf;
+    const t = new Date(); $('gazTarih').textContent = t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }); $('manset').textContent = o.manset; $('btnTekrar').textContent = o.zafer ? 'Sonsuz geceye devam' : '5 dakika daha!'; $('btnKopya').textContent = 'Skoru kopyala'; const ps = $('picSon'); ps.innerHTML = ''; ps.append(o.zafer ? DD.Pic.face('b_peri', 98) : DD.Pic.dede(98)); $('sonLaf').textContent = o.laf;
     const dl = $('skorlar'); dl.innerHTML = ''; [['Gece', o.gece, o.rekor.gece], ['Kan', fmt(o.skor), o.rekor.skor], ['En uzun seri', o.seri, o.rekor.seri], ['Boyun', o.isirik, false]].forEach(x => { const d = el('div', x[2] ? 'yeni' : ''); d.append(el('dd', '', String(x[1])), el('dt', '', x[0])); if (x[2]) d.append(el('span', '', 'Rekor!')); dl.append(d); });
     const yb = $('yorumlar'); yb.innerHTML = ''; o.yorum.forEach(y => { const d = el('div', 'yorum'), h = el('div'); h.append(stars(y[1]), el('b', '', y[2])); d.append(h, el('p', '', y[3])); yb.append(d); });
-    const k = $('kazanc'); k.innerHTML = ''; const s = el('span'); s.append(el('b', '', '+' + o.altin), document.createTextNode(' altın diş. ' + (o.hedef ? (o.hedef.kalan > 0 ? o.hedef.ad + ' için ' + o.hedef.kalan + ' tane daha.' : o.hedef.ad + ' için yeter, Başucu\'na uğra!') : 'Kasa dolu.'))); k.append(s); if (o.hedef) { const c = el('div', 'cubuk'), i = el('i'); i.style.width = '0%'; c.append(i); k.append(c); setTimeout(() => { i.style.width = Math.round(o.hedef.oran * 100) + '%'; }, 60); }
+    const k = $('kazanc'); k.innerHTML = ''; k.hidden = !!o.zafer; if (o.zafer) return; const s = el('span'); s.append(el('b', '', '+' + o.altin), document.createTextNode(' altın diş. ' + (o.hedef ? (o.hedef.kalan > 0 ? o.hedef.ad + ' için ' + o.hedef.kalan + ' tane daha.' : o.hedef.ad + ' için yeter, Başucu\'na uğra!') : 'Kasa dolu.'))); k.append(s); if (o.hedef) { const c = el('div', 'cubuk'), i = el('i'); i.style.width = '0%'; c.append(i); k.append(c); setTimeout(() => { i.style.width = Math.round(o.hedef.oran * 100) + '%'; }, 60); }
   };
 
   /* ---------- duraklat, ayarlar ---------- */
-  U.pause = w => { $('durduAlt').textContent = w.run.gece + '. gece, ' + w.ad; const box = $('durduKart'); box.innerHTML = ''; Object.keys(w.run.kart).forEach(id => { const K = D.KART[id], c = el('span', 'cep n' + K.n); c.title = K.ad + ': ' + K.not; c.append(DD.Pic.card(id, 46)); if (w.run.kart[id] > 1) c.append(el('b', '', '×' + w.run.kart[id])); box.append(c); }); };
+  U.pause = w => { $('btnBastan').textContent = w.tut ? 'Dersi geç' : 'Baştan başla'; $('durduAlt').textContent = w.run.gece + '. gece, ' + w.ad; const box = $('durduKart'); box.innerHTML = ''; Object.keys(w.run.kart).forEach(id => { const K = D.KART[id], c = el('span', 'cep n' + K.n); c.title = K.ad + ': ' + K.not; c.append(DD.Pic.card(id, 46)); if (w.run.kart[id] > 1) c.append(el('b', '', '×' + w.run.kart[id])); box.append(c); }); };
   const AY = [['ses', 'Ses efektleri'], ['muzik', 'Müzik'], ['titresim', 'Titreşim'], ['sarsinti', 'Ekran sarsıntısı'], ['solak', 'Düğmeler solda']];
   U.settings = (d, change) => { document.querySelectorAll('[data-ayar]').forEach(box => { box.innerHTML = ''; AY.forEach(([k, t]) => { if (k === 'titresim' && !navigator.vibrate) return; const b = el('button', 'anahtar'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!d.ayar[k]); b.append(el('span', '', t), el('i')); tap(b, () => { d.ayar[k] = d.ayar[k] ? 0 : 1; document.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.setAttribute('aria-checked', !!d.ayar[k])); change(k); click(); }); b.dataset.k = k; box.append(b); }); }); };
 

@@ -31,7 +31,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 .kagit .ikili,.gazete+.ikili{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .gazete+.ikili{position:sticky;bottom:calc(-4px + var(--altb));z-index:2}
 .gazete+.ikili .buyuk{grid-column:1/-1}
-.gazete+.ikili .ikinci{grid-column:1/-1}
+.gazete+.ikili .ikinci{font-size:17px;min-height:46px;padding:8px 10px 11px}
 
 /* ---------- ekranlar ---------- */
 .ekran{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(18px + var(--ust)) calc(18px + var(--sag)) calc(18px + var(--altb)) calc(18px + var(--sol));z-index:5}
@@ -111,6 +111,13 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 #ders .simdi{background:var(--altin);color:var(--ink);font:400 34px/1.1 Afis,serif;animation:nabiz .5s infinite}
 @keyframes zipla{from{transform:scale(.7) translateY(16px);opacity:0}}
 
+/* yeni biriyle ilk karşılaşma: oyun durur, okuyunca dokunur */
+#tanisma{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(20px + var(--altb));width:min(calc(100% - 28px),400px);background:var(--krem);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:14px 14px 13px;display:grid;gap:11px;text-align:left;z-index:4;animation:zipla .34s cubic-bezier(.2,1.8,.4,1)}
+#tanisma>span{display:grid;gap:10px}
+#tanisma div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:11px;align-items:center}
+#tanisma h3{font-size:21px}#tanisma p{font-size:16px;line-height:1.28;margin-top:2px}
+#tanisma>b{justify-self:stretch;text-align:center;background:var(--kan);color:var(--krem);border:3px solid var(--ink);border-radius:15px;font:400 21px/1.1 Afis,serif;padding:10px 12px 13px}
+
 /* ---------- takvim yaprakları ---------- */
 #yapraklar{display:grid;gap:16px}
 .yaprak{position:relative;display:grid;grid-template-columns:92px minmax(0,1fr);text-align:left;background:var(--krem);color:var(--ink);border:3px solid var(--ink);border-radius:5px 5px 16px 16px;box-shadow:0 6px 0 var(--ink);min-height:112px;width:100%;transform:rotate(var(--r,0deg));animation:dus .42s cubic-bezier(.2,1.400,.4,1) backwards;transition:transform .1s}
@@ -145,6 +152,8 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 .tabela.boss{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;padding:16px}
 .tabela.boss h3{font-size:32px}
 
+.ipucu{max-width:360px;text-align:center;font-size:15px;line-height:1.35;background:rgba(43,16,54,.72);border-radius:14px;padding:9px 16px 10px}
+
 /* ---------- gazete ---------- */
 .gazete{background:var(--krem);color:var(--ink);border:3px solid var(--ink);border-radius:6px;box-shadow:0 7px 0 var(--ink);padding:12px 16px 16px;transform:rotate(-.6deg)}
 .kunye{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:5px;font-size:14px}
@@ -155,7 +164,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 .foto p{font-size:17px;line-height:1.300}
 #skorlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0;text-align:center}
 #skorlar div{border-right:2px solid var(--ink)}#skorlar div:last-child{border:0}
-#skorlar dd{margin:0;font:400 23px/1.1 Afis,serif}#skorlar dt{font-size:13px}
+#skorlar dd{margin:0;font:400 21px/1.15 Afis,serif;letter-spacing:-.3px}#skorlar dt{font-size:13px}
 #skorlar .yeni dd{color:var(--kan)}#skorlar span{display:inline-block;background:var(--kan);color:var(--krem);border-radius:7px;font-size:13px;line-height:1.200;padding:1px 6px 2px}
 #yorumlar{display:grid;gap:9px}
 .yorum{border-top:2px dashed var(--ink);padding-top:8px;font-size:15px;line-height:1.300}

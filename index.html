@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dişsiz Drakula">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <link rel="stylesheet" href="css/style.css">
@@ -29,6 +29,7 @@
     </div>
     <div id="tanit" aria-live="polite"></div>
     <div id="ders" aria-live="polite"></div>
+    <button id="tanisma" class="dgm" hidden><span id="tanisIc"></span><b>Anladım, başla</b></button>
     <div id="kol" aria-hidden="true"><i></i></div>
     <div id="tuslar">
       <button id="btnGenc" class="dgm" aria-label="Delikanlı modu"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="iz" cx="40" cy="40" r="35"/><circle class="dolu" cx="40" cy="40" r="35"/></svg><span id="picGenc"></span></button>
@@ -52,7 +53,7 @@
       <button id="btnBasla" class="btn buyuk">Buyur, gel!</button>
       <button id="btnDevam" class="btn ikinci" hidden>Yarım kalan geceye dön</button>
       <nav>
-        <button id="btnGunluk" class="mini"><span class="ik" id="picGunluk"></span><span>Günün gezegeni</span></button>
+        <button id="btnGunluk" class="mini"><span class="ik" id="picGunluk"></span><span>Günün oyunu</span></button>
         <button id="btnDolap" class="mini"><span class="ik" id="picDolap"></span><span>Başucu</span></button>
         <button id="btnAyar" class="mini"><span class="ik"><svg viewBox="0 0 24 24"><path d="M12 8.200A3.800 3.800 0 1 0 12 15.800 3.800 3.800 0 0 0 12 8.200zm9.300 5.300v-3l-2.700-.500a7 7 0 0 0-.700-1.700l1.500-2.200-2.100-2.100-2.200 1.500a7 7 0 0 0-1.700-.700L13 2.100h-3l-.500 2.700a7 7 0 0 0-1.700.700L5.600 4 3.500 6.100 5 8.300a7 7 0 0 0-.700 1.700l-2.700.500v3l2.700.500c.200.600.400 1.200.700 1.700l-1.500 2.200 2.100 2.100 2.200-1.500c.500.300 1.100.500 1.700.700l.500 2.700h3l.500-2.700c.600-.200 1.200-.400 1.700-.700l2.200 1.500 2.100-2.100-1.500-2.200c.300-.500.500-1.100.700-1.700z"/></svg></span><span>Ayarlar</span></button>
       </nav>
@@ -84,7 +85,7 @@
       <div id="yorumlar"></div>
       <div id="kazanc"></div>
     </article>
-    <div class="ikili"><button id="btnTekrar" class="btn buyuk">5 dakika daha!</button><button id="btnEv" class="btn ikinci">Ana sayfa</button></div>
+    <div class="ikili"><button id="btnTekrar" class="btn buyuk">5 dakika daha!</button><button id="btnKopya" class="btn ikinci">Skoru kopyala</button><button id="btnEv" class="btn ikinci">Ana sayfa</button></div>
   </section>
 
   <!-- Duraklat -->
@@ -112,6 +113,7 @@
       <h2>Ayarlar</h2><div class="ayarlar" data-ayar></div>
       <h3>Nasıl oynanır</h3>
       <ul class="nasil"><li>Parmağını sağa sola sürükle: Drakula yürür.</li><li>Ekrana dokun: takma dişi fırlatır.</li><li>Diş geri gelirken, halka daralınca dokun: vole, daha hızlı döner.</li><li>Dokunmazsan dişi yakalar, biriken kan senin olur.</li><li>Yukarı fiske: zıplar. Basılı tutarsan pelerinle süzülür.</li></ul>
+      <claude-share></claude-share>
       <div class="ikili"><button id="btnDersTekrar" class="btn ikinci">Dersi tekrar oyna</button><button id="btnSifirla" class="btn ikinci">Kaydı sil</button></div>
       <button id="btnAyarKapat" class="btn buyuk">Tamam</button>
     </div>

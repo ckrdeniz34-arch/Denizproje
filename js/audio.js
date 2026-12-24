@@ -142,7 +142,7 @@
       const k = Math.pow(2, Math.min(o.lv || 0, 12) / 12);
       S.vole(t, o);
       [1, 1.5, 2.01, 2.52].forEach((m, i) => tone('sine', 1046 * k * m, 1046 * k * m, t + i * 0.022, 0.002, 0.42 - i * 0.05, 0.17, { rev: 0.5 }));
-      tone('sine', 95, 45, t, 0.002, 0.2, 0.8, o);
+      tone('sine', 95, 45, t, 0.002, 0.2, 0.7, o); tone('triangle', 300, 120, t, 0.001, 0.12, 0.5, o);
     },
     iska(t, o) { hiss('bandpass', 900, 380, 1.4, t, 0.02, 0.14, 0.32, o); },
     yakala(t, o) { click(t, 1250, 0.6, o); click(t + 0.055, 980, 0.6, o); tone('sine', 210, 130, t, 0.002, 0.08, 0.4, o); },
@@ -172,7 +172,7 @@
     dus(t, o) { let k = t; for (let i = 0; i < 6; i++) { click(k, 1500 - i * 130, 0.5 - i * 0.06, o); k += 0.09 * Math.pow(0.8, i); } },
     tik(t, o) { click(t, 1300 + Math.random() * 500, 0.22, o); },
     zipla(t, o) { tone('sine', 190, 460, t, 0.005, 0.14, 0.34, o); hiss('bandpass', 420, 1100, 1.2, t, 0.02, 0.16, 0.2, o); },
-    kon(t, o) { tone('sine', 120, 55, t, 0.002, 0.09, 0.5, o); hiss('lowpass', 500, 180, 0.7, t, 0.002, 0.07, 0.4, o); },
+    kon(t, o) { tone('sine', 120, 55, t, 0.002, 0.09, 0.4, o); tone('triangle', 280, 150, t, 0.002, 0.06, 0.3, o); hiss('lowpass', 500, 180, 0.7, t, 0.002, 0.07, 0.4, o); },
     hasar(t, o) { tone('sawtooth', 210, 60, t, 0.002, 0.22, 0.45, o); hiss('lowpass', 1400, 220, 0.8, t, 0.002, 0.18, 0.7, o); S.dede(t + 0.03, o); },
     yan(t, o) { hiss('highpass', 1800, 4200, 0.8, t, 0.02, 0.34, 0.42, o); hiss('bandpass', 600, 1700, 2, t, 0.02, 0.22, 0.35, o); },
     kalkan(t, o) { [523, 784, 1046].forEach((f, i) => tone('triangle', f, f * 1.02, t + i * 0.03, 0.004, 0.3, 0.22, { rev: 0.4 })); },
@@ -207,7 +207,7 @@
     al(t, o) { [74, 81, 86].forEach((n, i) => tone('triangle', hz(n), hz(n), t + i * 0.06, 0.003, 0.22, 0.25, { rev: 0.3 })); },
     olmaz(t, o) { tone('square', 196, 180, t, 0.004, 0.1, 0.16, o); tone('square', 165, 150, t + 0.11, 0.004, 0.14, 0.16, o); },
     kart(t, o) { hiss('bandpass', 1300, 2600, 0.9, t, 0.01, 0.09, 0.3, o); },
-    kalp(t, o) { tone('sine', 72, 44, t, 0.004, 0.13, 0.85, {}); tone('sine', 62, 40, t + 0.19, 0.004, 0.15, 0.6, {}); },
+    kalp(t, o) { [[0, 1], [0.19, 0.7]].forEach(([k, v]) => { tone('sine', 72, 44, t + k, 0.004, 0.14, 0.8 * v, {}); tone('triangle', 230, 130, t + k, 0.004, 0.09, 0.42 * v, {}); }); },
     can(t, o) { [69, 74, 78, 81].forEach((n, i) => tone('sine', hz(n), hz(n), t + i * 0.05, 0.004, 0.3, 0.26, { rev: 0.35 })); },
     kazan(t, o) {
       const m = [[62, 0], [66, 0.11], [69, 0.22], [74, 0.33], [73, 0.5], [74, 0.61], [78, 0.72], [81, 0.95]];
@@ -284,7 +284,7 @@
   // ölçü = 18 onaltılık: D düm, T tek, k ka
   const DAR = ['D.k.T.kkD.k.T.T.kk', 'D.kkT.k.D.kkT.TkT.', 'D.T.kkT.D.k.TkkkT.', 'DkkkTkkkDkkkTkTkkk', 'D...k...D...k.k...', 'D.....k.D...k...k.'];
 
-  const dum = (t, v) => { tone('sine', 118, 58, t, 0.002, 0.2, 0.85 * v, { dest: musBus }); hiss('lowpass', 700, 200, 0.8, t, 0.001, 0.05, 0.3 * v, { dest: musBus }); };
+  const dum = (t, v) => { tone('sine', 118, 58, t, 0.002, 0.2, 0.75 * v, { dest: musBus }); tone('triangle', 330, 165, t, 0.001, 0.1, 0.42 * v, { dest: musBus }); hiss('lowpass', 700, 200, 0.8, t, 0.001, 0.05, 0.3 * v, { dest: musBus }); };
   const tek = (t, v, f) => { hiss('bandpass', f || 3300, (f || 3300) * 0.8, 1.6, t, 0.001, 0.045, 0.75 * v, { dest: musBus }); tone('sine', 520, 430, t, 0.001, 0.05, 0.26 * v, { dest: musBus }); };
   const zil = (t, v) => { tone('square', 6300, 6280, t, 0.001, 0.13, 0.05 * v, { dest: musBus, rev: 0.2 }); tone('square', 8850, 8800, t, 0.001, 0.09, 0.035 * v, { dest: musBus }); };
   const sak = (t, v) => { [0, 0.011, 0.024].forEach(k => hiss('bandpass', 1500, 1200, 1.3, t + k, 0.001, 0.05, 0.42 * v, { dest: musBus, rev: 0.25 })); };
@@ -293,7 +293,7 @@
     const o = ac.createOscillator(), f = bq('lowpass', 0, 3); o.type = 'sawtooth'; o.frequency.value = hz(n);
     f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(180, t + d);
     o.connect(f); f.connect(amp(t, 0.004, d, 0.5 * v, musBus)); o.start(t); o.stop(t + d + 0.03);
-    tone('sine', hz(n), hz(n), t, 0.004, d, 0.42 * v, { dest: musBus });
+    tone('sine', hz(n), hz(n), t, 0.004, d, 0.36 * v, { dest: musBus }); tone('triangle', hz(n + 12), hz(n + 12), t, 0.004, d * 0.7, 0.2 * v, { dest: musBus }); tone('triangle', hz(n + 24), hz(n + 24), t, 0.004, d * 0.4, 0.09 * v, { dest: musBus });
   }
   function lead(wave, n, t, d, v, from) {
     const o = ac.createOscillator(), f = bq('lowpass', 0, 0.8), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(), h = hz(n);
@@ -326,7 +326,7 @@
     mmel(t, e, s, b) { melody(MEL[s][b], t, e, (n, tt, d) => org(n, tt, d, 1.0, 0.6)); },
     hbas(t, e, ch) { bass(ROOT[ch], t, e * 5, 0.6); bass(ROOT[ch], t + 8 * e, e * 5, 0.6); [4, 12, 14].forEach(k => CH[ch].forEach(n => org(n, t + k * e, e * 1.4, 0.5))); },
     grit(t, e) {
-      for (let k = 0; k < 16; k += 4) tone('sine', 150, 44, t + k * e, 0.002, 0.17, 1.0, { dest: musBus });
+      for (let k = 0; k < 16; k += 4) { tone('sine', 150, 44, t + k * e, 0.002, 0.17, 0.9, { dest: musBus }); tone('triangle', 420, 150, t + k * e, 0.001, 0.08, 0.5, { dest: musBus }); }
       [4, 12].forEach(k => sak(t + k * e, 1.1)); [2, 6, 10, 14].forEach(k => zil(t + k * e, 1.3));
       const p = 'T.kkT.k.T.kkTkTk'; for (let k = 0; k < 16; k++) { if (p[k] === 'T') tek(t + k * e, 0.37); else if (p[k] === 'k') tek(t + k * e, 0.13, 2500); }
     },

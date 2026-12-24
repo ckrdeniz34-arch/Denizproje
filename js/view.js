@@ -89,7 +89,7 @@
       case 'vole': {
         const tam = e.q === 2; A.sfx(tam ? 'tam' : 'vole', { lv: e.lv }); V.shake = Math.max(V.shake, tam ? 5 : 2.4); zoomP = tam ? 0.05 : 0.02;
         ring(p.a, 30, 8, tam ? 62 : 38, tam ? 0.36 : 0.24, tam ? COL.sari : COL.cream, tam ? 1.5 : 1); if (tam) { stars(p.a, 30, 9, COL.sari); ring(p.a, 30, 4, 92, 0.5, COL.turuncu, 0.7); }
-        if (e.q > 0) pop('×' + e.mult, p.a, 74, { s: 1.05 + Math.min(0.8, e.mult * 0.07), c: tam ? COL.sari : COL.cream, life: 0.8 }); if (tam && (e.lv < 3 || e.lv % 3 === 0)) pop(rp(D.SOZ.tam), p.a, 102, { s: 0.7, c: COL.cream, life: 0.9 }); if (e.q === 0) pop('ERKEN', p.a, 74, { s: 0.6, c: COL.gri }); break;
+        if (e.q > 0) pop('×' + e.mult, p.a, 74, { s: 1.05 + Math.min(0.8, e.mult * 0.07), c: tam ? COL.sari : COL.cream, life: 0.8 }); if (e.ust) pop(e.ust + ' KERE ÜST ÜSTE!', p.a, 104, { s: 0.62, c: COL.sari, life: 1.2 }); else if (tam && e.lv < 3) pop(rp(D.SOZ.tam), p.a, 102, { s: 0.7, c: COL.cream, life: 0.9 }); if (e.q === 0) pop('ERKEN', p.a, 74, { s: 0.6, c: COL.gri }); break;
       }
       case 'iska': A.sfx('iska'); break;
       case 'baston': A.sfx('cekic'); V.shake = Math.max(V.shake, 2); break;

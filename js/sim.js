@@ -204,7 +204,8 @@
     }
     function volley(q) {
       const p = w.p; launch(q); p.queue = 0; p.grace = 0; p.rec = 0; p.swing = 1; w.stop = q === 2 ? 0.06 : 0.028; p.combo = q === 2 ? p.combo + 1 : 0;
-      say('vole', { q, lv: w.T.lv, mult: w.mult, dir: w.T.dir });
+      const ust = p.combo && p.combo % 3 === 0; if (ust) w.mult = Math.min(K.multMax, w.mult + 1);
+      say('vole', { q, lv: w.T.lv, mult: w.mult, dir: w.T.dir, ust: ust ? p.combo : 0 });
       if (q === 2 && m.k('tokat')) { const r = 30 + 26 * m.k('tokat'); say('tokat', { a: p.a, r }); for (const P of w.people.slice()) if (!P.dead && Math.abs(angDiff(p.a, P.a)) * w.R < r && P.st !== 'fall') { P.zirh = 0; bite(P, { dir: sign(angDiff(p.a, P.a)), lv: 5, h: MOUTH }, 'genc'); } }
       if (w.tut) w.tut.vole++;
     }
@@ -318,7 +319,7 @@
       const idle = mv === 0 && p.ground && p.stun <= 0 && p.young <= 0 && w.phase !== 'bitti';
       const tv = idle ? clamp(w.sunV, -w.sunW, w.sunW) * w.R : mv * max, ac = (w.ice && p.ground && p.young <= 0 ? K.ice : Math.abs(tv) < Math.abs(p.v) || tv * p.v < 0 ? K.dec : K.acc) * (p.dash > 0 ? 3 : 1);
       p.v += clamp(tv - p.v, -ac * dt, ac * dt); p.a = wrap(p.a + p.v / w.R * dt);
-      if (inp.jump) p.jbuf = 0.13; else if (p.jbuf > 0) p.jbuf -= dt;
+      if (w._jump) { w._jump = false; p.jbuf = 0.13; } else if (p.jbuf > 0) p.jbuf -= dt;
       if (p.jbuf > 0 && p.ground && p.stun <= 0 && w.phase !== 'bitti') { p.jbuf = 0; p.vh = K.jump * (p.young > 0 ? 1.12 : 1); p.ground = false; say('zipla'); }
       p.gliding = false;
       if (!p.ground) {
@@ -537,7 +538,7 @@
     const NONE = { move: 0 };
     w.step = (dt, inp) => {
       inp = inp || NONE;
-      if (inp.tap) w._tap = 0.07; if (inp.power) goYoung();
+      if (inp.tap) w._tap = 0.07; if (inp.jump) w._jump = true; if (inp.power) goYoung(); // vuruş donmasında basılanlar kaybolmasın
       if (w.stop > 0) { w.stop -= dt; return; }
       if (w.tut && w.tut.wait) { if (w.tut.wait === 'tap' && w._tap > 0) w.tut.wait = null; else return; }
       const p = w.p, T = w.T;
