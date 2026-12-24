@@ -9,6 +9,8 @@ Telefonda oynanan üç boyutlu, açık dünya bir savaş oyunu. Sonsuz bir geced
 - **Zifir havanın efendisi**: ZIPLA iki kez, basılı tutunca süzülür, üçüncü basışta yarasa sürüsü olur. Sersemleyeni ısırır, kanla iyileşir.
 - **Ayaz toprağın efendisi**: ZIPLA'ya basılı tutup halkayı bırakınca 22 metre sıçrar, duvara koşunca tırmanır, vurdukça iyileşir.
 - Bölge almak: üç nöbet ateşini düşür, taşa dokun, dalgaları ve komutanı yen, taşı uyandır.
+- Oyun kendi kaydeder. Vampir ve kurt adam için ayrı kayıt tutulur; mola ekranındaki **Başlığa dön** ile taraf değiştirilir.
+- Dört saniye durunca yol kendini gösterir. Duraklatma ekranının başlığına beş kez hızlı dokunmak kare hızını gösteren satırı açar.
 - Bilgisayarda: WASD, fare, J saldır, K kaç, boşluk zıpla, U ve I güçler, O büyük güç.
 
 ## Klasörler
@@ -21,6 +23,21 @@ Telefonda oynanan üç boyutlu, açık dünya bir savaş oyunu. Sonsuz bir geced
 | `yayin/` | `python3 atolye/yayinla.py` çıktısı: telefona inen sıkıştırılmış oyun. |
 
 Dosyaların sırası adlarındaki sayıdır: 00-10 temel ve yükleme, 20-29 çizim, 30-34 bölge, girdi, çarpışma, canlandırma, kamera, 35-39 kahraman, dövüş, birimler, savaş, liderler, 41-44 efekt, ses, arayüz, başlık, 45 yerleşim, 46 öykü, 47-50 kayıt, kalite, akış, döngü.
+
+## Deneme araçları
+
+Depo kökünde `python3 -m http.server 8123` açıkken, `kan-ve-dolunay/` içinden:
+
+| Komut | Ne yapar |
+|---|---|
+| `node atolye/kampanya.cjs index.html 1 2700 0.6 600` | Botla baştan sona vampir seferi, 600 saniyede bir sayfayı yenileyip kaydı sınar (2: kurt adam) |
+| `node atolye/iki_kayit.cjs index.html cikti` | Başlıktan dokunarak taraf değiştirir, iki kaydın da kaldığını sınar |
+| `node atolye/kayit_birim.js` | Kayıt birleştirme mantığının birim denemesi |
+| `node atolye/ekran.cjs index.html cikti ip15 1` | Bir telefonda bütün ekranların görüntüsü |
+| `node atolye/foto.cjs index.html cikti.png 1 maden '["taskopru"]' 6,5,9` | Bir bölgeden oyun içi kareler |
+| `node atolye/acilis.cjs index.html cikti.png 2 1,3,5,9` | Açılış sahnesi kare kare |
+| `node atolye/yuk.cjs dik` | Her bölgede çizim çağrısı ve üçgen sayısı |
+| `python3 atolye/yayinla.py` | `yayin/` klasörünü kurar |
 
 ## Kaynaklar
 

@@ -102,7 +102,7 @@
   // Sis yolu: içinden geçilen düşman yaralanır; altı saniyede bir geride kalan gölge düşmanı oyalar, sonra patlar
   D.icinden = () => { for (const b of B.liste) if (!b.olu && !dost(b) && !(b.gecT > 0) && uzk(O, b) < 1.1 + b.r) { b.gecT = 1.5; b.yavasT = 2; D.vur(b, { hasar: 10, denge: 6, it: 0, kim: 'guc' }); } };
   D.sisVur = () => { for (const b of B.liste) if (!b.olu && !dost(b) && uzk(O, b) < 2 + b.r) D.vur(b, { hasar: 10, denge: 8, it: .2, kim: 'guc' }); };
-  D.golge = null; D.sisIzi = () => { if (Y.S < 3 || D.golgeBek > 0 || D.yakin > 14) return; D.golgeBek = 6; D.golge = { x: O.x, y: O.y, z: O.z, yon: O.yon, t: 3 }; KD.yay('golge', D.golge); };
+  D.golge = null; D.sisIzi = () => { if (Y.S < 3 || D.golgeBek > 0 || D.yakin > 14) return; D.golgeBek = 6; D.golge = { x: O.x, y: O.y, z: O.z, yon: O.yon, t: .6 }; KD.yay('golge', D.golge); };
   // ---- kahraman hasarı ----
   D.oyuncuVur = (h, b, agir, yon) => { if (O.dokunulmaz > 0 || O.sahne || O.durum === 'dus' || O.durum === 'yarasa' || O.ultiAc) return false; if (gec) vur0(...gec.a); gec = { a: [h, b, agir, yon], t: .06 }; return true; };
   const vur0 = (h, b, agir, yon) => {

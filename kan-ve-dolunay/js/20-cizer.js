@@ -9,6 +9,7 @@
   const U = KD.U = {
     uZaman: u(0), uGoz: u(V3(0, 0, 0)), uAyYon: u(V3(-0.36, 0.6, -0.715).normalize()), uAyRenk: u(V3(1, 1, 1)), uGokUst: u(V3(0, 0, 0)), uGokUfuk: u(V3(0, 0, 0)), uOrtam: u(V3(0, 0, 0)), uYerIsik: u(V3(0, 0, 0)),
     uSisRenk: u([V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)]), uSis: u(new T.Vector4(0.0042, 0.03, 9, 0.5)), uBolge: u(null), uArazi: u(null), uArazi2: u(null), uYuk: u(null),
+    uDalgaR: u(new T.Vector3(.5, .06, .08)), // fetih dalgasının cephesi: toprağın yeni sahibinin rengi
     uGolge: u(null), uGolgeM: u(new T.Matrix4()), uDGolge: u(null), uDGolgeM: u(new T.Matrix4()), uDGolgeY: u(new T.Matrix4()), uIsikP: u([0, 1, 2, 3].map(() => new T.Vector4(0, -999, 0, 1))), uIsikR: u([0, 1, 2, 3].map(() => V3(0, 0, 0))), uKan: u(0), uTutul: u(0), uAyrim: u(new T.Vector4(0.5, 0, 1, 1)), uDolgu: u(V3(0.30, 0.32, 0.38)), uOyuncu: u(new T.Vector4(0, 0, 0, 0)), uPoz: u(1),
   };
   C.malzeme = (vs, fs, o) => { o = o || {}; const m = new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3, vertexShader: KD.GL.bas + (o.tanim || '') + vs, fragmentShader: KD.GL.bas + (o.tanim || '') + KD.GL.isik + fs.replace('void main(){', 'void main(){ gEx = gl_FragCoord.x * uAyrim.z; gEy = gl_FragCoord.y * uAyrim.w; '), uniforms: Object.assign({}, U, o.uniforms) }, o.ayar)); return m; };
@@ -30,8 +31,8 @@
       // uE: parlama, kenar karartma, hız bulanıklığı, renk kayması   uF: can azlığı kızıllığı, doygunluk, flaş, karartma
       float n(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
       void main(){ vec2 d = vUv - .5; vec3 c;
-        if (uE.z > .004) { c = vec3(0.); float w = 0.; for (int i = 0; i < 6; i++) { float k = float(i) / 6. + n(gl_FragCoord.xy) / 6.; float g = 1. - k * .5; c += texture(t, vUv - d * k * uE.z * dot(d, d) * 2.2).rgb * g; w += g; } c /= w; }
-        else c = yumusat(vUv);
+        c = yumusat(vUv); // hız bulanıklığı yalnız ekranın kıyısında, orta hep keskin
+        if (uE.z > .004) { float q = dot(d, d), kk = smoothstep(.03, .11, q); if (kk > 0.) { vec3 h = vec3(0.); float w = 0.; for (int i = 0; i < 6; i++) { float k = float(i) / 6. + n(gl_FragCoord.xy) / 6.; float g = 1. - k * .5; h += texture(t, vUv - d * k * uE.z * q * 2.2).rgb * g; w += g; } c = mix(c, h / w, kk); } }
         if (uE.w > .001) { c.r = texture(t, vUv + d * uE.w).r; c.b = texture(t, vUv - d * uE.w).b; }
         c += texture(tP, vUv).rgb * uE.x; if (uCizgi.y > .5) { float y = vUv.y, x = uCizgi.x + .014 * sin(y * 6. + uZ * .9) + .006 * sin(y * 15. - uZ * 1.4) + (y - .5) * .07, e = abs(vUv.x - x) * uP.y / uP.x * uCizgi.z; c += vec3(1., .97, .95) * (smoothstep(.006, .0015, e) + exp(-e * 38.) * .35) * uCizgi.y; } float l = dot(c, vec3(.25, .62, .13)); c = mix(vec3(l), c, uF.y); c *= uTon;
         float v = dot(d, d); c *= 1. - uE.y * smoothstep(.12, .62, v); c = mix(c, vec3(l * .9 + .12, .01, .03), uF.x * smoothstep(.1, .5, v)); c = mix(c, vec3(1.), uF.z); c *= 1. - uF.w; c += (n(gl_FragCoord.xy + fract(uZ) * 61.) - .5) / 255. * 1.6; o = vec4(c, 1.); }`, { t: u(null), tP: u(null), uE: u(new T.Vector4(0.8, 0.34, 0, 0)), uF: u(new T.Vector4(0, 1.06, 0, 0)), uTon: u(V3(1, 1, 1)), uZ: U.uZaman, uP: u(new T.Vector4(1, 1, 1, 0)), uCizgi: u(V3(0.5, 0, 1)) });

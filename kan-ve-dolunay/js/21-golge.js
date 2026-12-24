@@ -6,7 +6,7 @@
   KD.GL = {};
   KD.GL.bas = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
 #define DUNYA ${D.boy.toFixed(1)}
-uniform float uZaman; uniform vec3 uGoz; uniform vec3 uAyYon, uAyRenk; uniform vec3 uGok3[3], uYer3[3], uSis3[3]; uniform vec4 uSis; uniform sampler2D uBolge, uArazi, uArazi2; uniform highp sampler2D uYuk; uniform vec4 uOyuncu; uniform float uPoz, uKan; uniform vec3 uUst[2], uOrta[2], uUfuk[2], uAyDisk, uOtA[3], uOtB[3]; uniform vec4 uAyrim;
+uniform float uZaman; uniform vec3 uGoz, uDalgaR; uniform vec3 uAyYon, uAyRenk; uniform vec3 uGok3[3], uYer3[3], uSis3[3]; uniform vec4 uSis; uniform sampler2D uBolge, uArazi, uArazi2; uniform highp sampler2D uYuk; uniform vec4 uOyuncu; uniform float uPoz, uKan; uniform vec3 uUst[2], uOrta[2], uUfuk[2], uAyDisk, uOtA[3], uOtB[3]; uniform vec4 uAyrim;
 float gEx = 0., gEy = 0.; // ekrandaki yer (0..1); taraf seçme ekranında geceyi ikiye bölen çizgi için
 float ayrimX(float y){ return uAyrim.x + .014 * sin(y * 6. + uZaman * .9) + .006 * sin(y * 15. - uZaman * 1.4) + (y - .5) * .07; }
 float kanPay(){ return uAyrim.y > .5 ? step(gEx, ayrimX(gEy)) : uKan; } // 0 gümüş gece, 1 kızıl gece

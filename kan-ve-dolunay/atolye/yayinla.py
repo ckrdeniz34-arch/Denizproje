@@ -31,7 +31,7 @@ def yaz():
     if pk: json.dump(pk, open(f'{Y}veri/paket-{n}.json', 'w')); n += 1; pk, boy = {}, 0
 # birinci aşamada (seçim ekranından önce) gerekenler ayrı paketlerde: hareketler, iki kahraman, orman
 orman = open(K + '/js/45-yer-orman.js', encoding='utf8').read() if os.path.exists(K + '/js/45-yer-orman.js') else ''
-ilk = ['k_insan', 'k_kurtadam', 'k_kurt', 'zifir', 'ayaz'] + [a for a in kul if re.search(r"""['"`]%s['"`]""" % re.escape(a), orman) or a == 'orman']; ilk = [a for i, a in enumerate(ilk) if a in kul and a not in ilk[:i]]
+ilk = ['k_insan', 'k_kurtadam', 'k_kurt', 'zifir', 'ayaz', 'kankilici'] + [a for a in kul if re.search(r"""['"`]%s['"`]""" % re.escape(a), orman) or a == 'orman']; ilk = [a for i, a in enumerate(ilk) if a in kul and a not in ilk[:i]]
 sira = ilk + ['|'] + [a for a in kul if a not in ilk]
 for a in sira:
     if a == '|': yaz(); print('birinci aşama paketleri', n, 'adet:', ' '.join(ilk)); continue
