@@ -13,7 +13,8 @@
       const e = YEDEK[b.id]; if (!e) continue; const Y = b.yer = b.yer || {}, on = Y.oneri || {}; if (Y.tasO) continue; Y.tas = Y.tas || e[0]; Y.nobet = Y.nobet && Y.nobet.length ? Y.nobet : e[1]; Y.kare = Y.kare || on.kare || e[2]; const t = Y.tas; b.tx = t[0]; b.tz = t[1]; Y.y = kot(t);
       Y.nobetO = Y.nobet.map(n => koy('ates_kasesi', n, (n[0] * 7.3 + n[1]) % 6.28)); Y.nobetI = Y.nobetO.map(o => { const l = { x: o.x, y: o.y + 1.25, z: o.z, r: 10, alev: 1 }; KD.Isiklar.push(l); return l; });
       // yarık, bölgenin ay karesindeki kameraya bakar
-      const dx = Y.kare[0] - t[0], dz = Y.kare[1] - t[1]; Y.tasO = koy('tas', t, Math.hypot(dx, dz) < 1 ? -0.32 : Math.atan2(dx, dz), BOY); Y.tasI = { x: t[0], y: Y.y + 1.9 * BOY, z: t[1], r: 13, alev: 0, g: 1.1 }; KD.Isiklar.push(Y.tasI);
+      const dx = Y.kare[0] - t[0], dz = Y.kare[1] - t[1]; Y.tasO = koy('tas', t, Math.hypot(dx, dz) < 1 ? -0.32 : Math.atan2(dx, dz), BOY); const dm = Math.hypot(dx, dz) || 1, ox = dm < 1.01 ? 0.32 : dx / dm, oz = dm < 1.01 ? 0.95 : dz / dm; // ışık kristalin ön yüzünde dursun ki yarığın olduğu taraf da aydınlansın
+      Y.tasI = { x: t[0] + ox * 1.3, y: Y.y + 2.3 * BOY, z: t[1] + oz * 1.3, r: 13, alev: 0, g: 1.1, hale: 4 }; KD.Isiklar.push(Y.tasI);
       // plakalar 120° arayla; halka, nöbetlere en yakın düşecek biçimde döndürülür ve her plaka kendi nöbetine bakar
       const a = Y.nobet.map(n => Math.atan2(n[0] - t[0], n[1] - t[1])), s = [0, 1, 2].sort((i, j) => a[i] - a[j]); let sx = 0, sz = 0; s.forEach((i, k) => { const f = a[i] - k * 2 * PI / 3; sx += Math.sin(f); sz += Math.cos(f); }); const f0 = Math.atan2(sx, sz); Y.muhurO = [];
       s.forEach((i, k) => { Y.muhurO[i] = V.koy('muhur', t[0], t[1], f0 + k * 2 * PI / 3, BOY, 1, Y.y - KD.Arazi.y(t[0], t[1])); }); } };

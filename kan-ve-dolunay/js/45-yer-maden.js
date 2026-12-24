@@ -4,7 +4,7 @@
   'use strict';
   const CX = 270, CZ = 260, RD = Math.PI / 180, V = KD.Varlik, kut = (aci, r) => [CX + Math.sin(aci * RD) * r, CZ - Math.cos(aci * RD) * r]; // aci: 0 kuzey, 90 doğu
   const b = KD.Bolge.id.maden, v = KD.VERI ? KD.VERI.bolge[9] : { nobet: [[216, 244], [286, 202], [322, 282]], dogus: [[275, 242], [288, 266], [254, 266]] };
-  const Y = b.yer = Object.assign(b.yer || {}, { tas: [CX, CZ], nobet: v.nobet, dogus: v.dogus, tepe: [[265.7, 39.5, 249.1], [230.5, 19.1, 254], [229, 32.6, 254.2]], kare: [283, 298], tunel: kut(333, 17.5) });
+  const Y = b.yer = Object.assign(b.yer || {}, { tas: [CX, CZ], nobet: v.nobet, dogus: v.dogus, tepe: [[265.7, 39.5, 249.1], [230.5, 19.1, 254], [229, 32.6, 254.2]], kare: [283, 298], firlat: [284, 274.5], tunel: kut(333, 17.5) }); // firlat: sutunun/ay yolunun dibi (ocağın düz tabanında)
   // birliklerin yolu: nöbetlerden ve doğuş yerlerinden taşa düz şeritler boş kalır
   const serbest = (x, z, m) => { for (const L of [v.nobet, v.dogus]) for (const p of L) { const ux = CX - p[0], uz = CZ - p[1], k = KD.M.clamp(((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz), 0, 1); if (Math.hypot(p[0] + ux * k - x, p[1] + uz * k - z) < m) return false; } return true; };
   // kristaller: [açı, yarıçap, ölçek, yana dönme]; sırtı duvarda, ocağın ortasına yatık

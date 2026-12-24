@@ -29,8 +29,8 @@
       I.push({ x: HX, y: A(HX, HZ) + 1.1, z: HZ, r: 7, alev: 0, g: .5 });
       // uçurumun yüzü: arkada boydan boya dilimler (tepeleri uçurumla bir), önlerinde alçak payandalar
       const cizgi = x => { let z = 297; const y0 = Math.min(A(x, 292), A(x - 3, 293), A(x + 3, 293)); while (z < 316 && A(x, z) < (y0 + 37.6) / 2) z += .5; return [z, y0]; };
-      for (let x = -90, i = 0; x < 31; x += 6.9 + r() * 1.7, i++) { const [z, y0] = cizgi(x), h = 36.9 - y0; if (h < 5 || Math.abs(x - 5) < 3.2) continue; const iki = h > 10.5; V.koy(iki ? 'kayalik2' : 'kayalik1', x, z + .4, PI + (r() - .5) * .4, iki ? h / 13.1 : h / 9.8, .86 + r() * .24, y0 - A(x, z + .4) - .3); }
-      { const [z, y0] = cizgi(5); V.koy('kayalik2', 5.4, z + 2.9, PI - .08, (36.4 - y0) / 13.1, .72, y0 - A(5.4, z + 2.9) - .3); } // çağlayanın arkası
+      for (let x = -90, i = 0; x < 31; x += 5.7 + r() * 1.5, i++) { const [z, y0] = cizgi(x), h = 36.9 - y0; if (h < 5 || Math.abs(x - 5) < 3.2) continue; const iki = h > 10.5; V.koy(iki ? 'kayalik2' : 'kayalik1', x, z + .4, PI + (r() - .5) * .4, iki ? h / 13.1 : h / 9.8, .86 + r() * .24, y0 - A(x, z + .4) - .3); }
+      { const [z, y0] = cizgi(5); V.koy('kayalik2', 5.4, z + 1.3, PI - .08, (35.6 - y0) / 13.1, .74, y0 - A(5.4, z + 1.3) - .3); } // çağlayanın arkası
       for (const [x, k, dz] of [[-72, .8, -2.6], [-54.5, .95, -3.0], [-39.5, .8, -2.8], [-25, .62, -2.6], [-7.6, .74, -3.0], [-1.6, .5, -2.4], [11.4, .55, -2.2], [17.5, .82, -2.6]]) { const [z, y0] = cizgi(x); V.koy('kayalik1', x, z + dz, PI + (r() - .5) * .5, k, .9 + r() * .2, y0 - A(x, z + dz) - .3); }
       for (const [z, x, k, ad] of [[352, 61, 1.25, 'kayalik1'], [361, 71, 1.4, 'kayalik2'], [384.5, 76, 1.45, 'kayalik2'], [394, 78, 1.3, 'kayalik1']]) { const alt = Math.max(3, A(x + 9, z)); V.koy(ad, x + 4, z, PI / 2 + (r() - .5) * .3, k * 1.25, .95, alt - A(x + 4, z) + 2); }
       // çağlayanların dibinde yosunlu taşlar
