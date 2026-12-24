@@ -85,6 +85,8 @@
   arm('turist', '#38b0c9', '#23728f', 'd'); leg('turist', '#f3e3c2', '#c9a98a', '#8a5a3c', '#5e3a30');
   def('kamera', [-6, -5, 7, 5], g => { shaded(g, q => rr(q, -5, -3.2, 10, 7, 1.4), '#3b3358', '#241d3c', 0.8, -0.9); rr(g, -3, -4.8, 4, 2, 0.6); fill(g, '#fff3b0'); el(g, 1.4, 0.4, 2.7); fill(g, '#8fa3cf'); el(g, 1.4, 0.4, 1.6); fill(g, '#1c1633'); el(g, 2, -0.3, 0.55); fill(g, '#fff'); });
 
+  def('mendil', [-3, -14, 11, 4], g => { shaded(g, q => blob(q, [[-1, 1], [2, -5], [1, -11], [6, -12.6], [9.6, -8], [6, -4], [4, 1]]), '#fffaf0', '#cbb9dd', 0.8, -0.9); [[4, -9], [5.6, -6], [3, -4]].forEach(p => { el(g, p[0], p[1], 0.7); fill(g, C.red); }); });
+
   /* ============ ENSESİ KALIN PATRON ============ */
   def('h_patron', [-10, -20, 15, 4], g => {
     base(g, 'b', { nose: 1.2, mouth: false, eyes: false }); mustache(g, '#2b1830', 0.4);

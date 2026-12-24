@@ -81,7 +81,7 @@
     disci: { ad: 'Dişçi', hp: 1, kan: 3, v: 24, hz: 175, tur: 'tehdit', boyun: 'boyun_a' },
   };
   const BOSS = {
-    helsing: { ad: 'Vanlı Helsing', unvan: 'Van\'dan geldi, otlu peynirini de getirdi', hp: 11, kan: 20, hz: 100 },
+    helsing: { ad: 'Vanlı Helsing', unvan: 'Van\'dan geldi, otlu peynirini de getirdi', hp: 8, kan: 20, hz: 100 },
     basdisci: { ad: 'Prof. Dr. Azı', unvan: 'Başdişçi. "Bir bakalım şu dişlere."', hp: 13, kan: 30, hz: 120 },
     peri: { ad: 'Diş Perisi', unvan: 'Dişini yastığın altına değil, avucuna istiyor', hp: 11, kan: 40, hz: 520 },
   };
@@ -168,7 +168,7 @@
   const SOZ = {
     korku: ['Ensemde bir şey var!', 'Dişler uçuyor!', 'Dede n\'apıyon?', 'Kaçıııın!', 'Boynum açık çıktım!', 'Atkımı almalıydım!', 'Kolonya getirin!', 'O dişler kimin?!'],
     isirik: ['Ay!', 'Enseeem!', 'Tansiyonum!', 'Pffft!', 'Boynum!', 'Annemm!', 'Oyy!', 'Gıdıklandım!'],
-    opucuk: ['Muck!', 'Dişsiz ısırık mı bu?', 'Amca yapma!', 'Bu öpücük mü?!', 'Iyy, ıslak!'],
+    dissiz: ['Dede dişini takmamışsın!', 'Gıdıklanıyorum!', 'Isırdın mı şimdi?', 'Önce dişini bul!', 'Çorba ister misin?', 'Bu masaj mıydı?'],
     genc: ['...', '♪♫♪', 'Hı?', 'Şarjım bitti.'],
     terlik: ['Terbiyesiz!', 'Al sana terlik!', 'Ayıp ayıp!'],
     turist: ['Selfie!', 'So exotic!', 'Cheese!'],
@@ -182,6 +182,7 @@
     periBirak: ['Aaa, takmaymış bu!'],
     horoz: ['Ü-ürü-üüü!'],
     dolmus: ['İnecek var!', 'Müsait bir yerde!', 'Köşede bırak kaptan!', 'Sağda inecek var!'],
+    halay: ['Halaya gel dede!', 'Hoppa!', 'Mendili sallaaa!', 'Omuz omuza!'],
     dede: ['Oy belim!', 'Dişim nerde?', 'Gençlik işte...', 'Eskiden kalan yok!', 'Ağzımın tadı kalmadı.'],
     kendi: ['Kendi ensemi ısırdım!', 'Oy ensem!', 'Bu benim boynum!'],
     gunes: ['GÜNAYDIN!', 'Sonunda sarıldık!', 'Bir daha sarılalım!', 'Çok özledim yaaa!'],
@@ -241,6 +242,7 @@
     ['disci', 2, 'Dt. Oğuz', 'Protezi inceledim. Kırk yıllık. Saygı duydum.'],
     ['kendi', 5, 'Kendi ensem', 'En sadık müşterisiyim.'],
     ['dolmus', 1, 'Dolmuşçu Vedat', 'Yolcular düştü, para üstü bende kaldı.'],
+    ['halay', 5, 'Halay başı Yusuf', 'Mendil havada kaldı ama ritim bozulmadı.'],
     ['terlik', 3, 'Şükran Teyze', 'Terliğimi geri istiyorum. Tekini.'],
     ['yandi', 5, 'Güneş', 'Sonunda sarıldık. Biraz fazla sıkmışım galiba, çok utandım.'],
     ['kazik', 1, 'Avcı Tahsin', 'Kendi kazığım bana döndü. İade etmek istiyorum.'],

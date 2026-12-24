@@ -163,7 +163,7 @@
     /* ============ ısırık ============ */
     function cancel(P) { P.tel = 0; P.cone = null; }
     function remove(P, how, T) {
-      P.dead = true; P.cone = null;
+      P.dead = true; P.cone = null; if (P.halay !== undefined && w.halay) { w.halay.left--; w.halay.eaten++; }
       run.ist.tur[P.tip] = (run.ist.tur[P.tip] || 0) + 1;
       if (P.hold > 0 && w.T.by === P) { w.T.st = 'ground'; w.T.by = null; w.T.gt = 0; w.T.vh = 60; }
       say('gitti', { P, how, dir: T ? T.dir : rnd.sign(), lv: T ? T.lv || 0 : 0 });
@@ -339,14 +339,14 @@
       // sarımsak bitkisi
       for (const e of w.engel) { if (e.cd > 0) e.cd -= dt; else if (p.young <= 0 && p.h < 9 && Math.abs(angDiff(p.a, e.a)) * w.R < 9) { e.cd = 2.4; p.stink = Math.max(p.stink, 1.1); say('bitki', { a: e.a }); } }
       for (const c of w.clouds) if (p.young <= 0 && p.h < 30 && Math.abs(angDiff(p.a, c.a)) * w.R < 20) p.stink = Math.max(p.stink, 0.25);
-      // temas: dişliyken ısırır, dişsizken öper
+      // temas: dişliyken ısırır, dişsizken gıdıklar
       if (p.stun <= 0 && w.phase !== 'bitti') for (const P of w.people) {
         if (P.dead || P.st === 'fall') continue; const d = Math.abs(angDiff(p.a, P.a)) * w.R;
         if (d > (p.young > 0 ? 21 : 14) || p.h > (P.tip === 'zurafa' ? 60 : 26)) continue;
         if (p.young > 0) { if (P.cdY === undefined || w.t - P.cdY > 0.12) { P.cdY = w.t; bite(P, { dir: p.face, lv: 9, h: MOUTH + p.h }, 'genc'); w.stop = Math.max(w.stop, 0.018); } }
         else if (P.hold > 0 && w.T.by === P) { P.hold = 0; P.stun = 1.4; w.T.st = 'mouth'; w.T.by = null; w.T.lv = 0; say('geriAldi', { P }); }
         else if (w.T.st === 'mouth' && p.grace <= 0) { if (!P.cdA || w.t - P.cdA > 0.45) { P.cdA = w.t; w.mult = 1; const r = bite(P, { dir: p.face, lv: P.A.kokulu ? 0 : 1, h: MOUTH + p.h }, 'agiz'); if (r === 'koku') { p.stink = 0.8; } bank(); } }
-        else if (!P.blush && !isThreat(P) && Math.abs(p.v) > 20) { P.blush = 3; P.stun = 0.9; say('opucuk', { P }); }
+        else if (!P.blush && !isThreat(P) && Math.abs(p.v) > 20) { P.blush = 3; if (P.halay === undefined) P.stun = 0.9; say('dissiz', { P }); }
       }
     }
 
@@ -365,6 +365,7 @@
         for (const r of w.ropes) if (r.n > 0 && Math.abs(angDiff(P.a, r.a)) * w.R < 5 && !(P.tripped > w.t)) { r.n--; P.stun = 2; P.tripped = w.t + 4; cancel(P); say('takildi', { P }); }
         if (P.stun > 0) continue;
         let tv = 0; P.t -= dt;
+        if (P.halay !== undefined && w.halay) { P.face = w.halay.dir; P.panic = 0; P.v += clamp(24 * P.face - P.v, -300 * dt, 300 * dt); P.a = wrap(P.a + P.v / w.R * dt); continue; }
         if (P.hold > 0) { // çalınan dişle kaçış
           P.hold -= dt; P.face = -sign(dp) || 1; tv = 66 * P.face;
           if (P.hold <= 0 && T.by === P) { T.st = 'ground'; T.by = null; T.gt = 0; T.vh = 150; T.wander = -P.face * 50; say('atti', { P }); P.stun = 0.6; }
@@ -455,6 +456,14 @@
       }
     }
 
+    /* ============ halay: altı kişi kol kola iner, kimseden korkmaz ============ */
+    w.halay = null; w.halayT = !boss && !o.tut && n >= 2 && rnd() < 0.5 ? rnd.range(8, 15) : null;
+    function stepHalay(dt) {
+      const Y = w.halay;
+      if (!Y) { if (w.halayT === null || w.phase !== 'oyun') return; w.halayT -= dt; if (w.halayT > 0) return; w.halayT = null; const dir = rnd.sign(), a0 = w.p.a + Math.PI * rnd.range(0.7, 1.3), t = ['koylu', 'teyze', 'genc']; w.halay = { dir, t: 18, left: 6, eaten: 0 }; for (let i = 0; i < 6; i++) { const P = person(t[i % 3], a0 - dir * i * 0.125, 88 + i * 5); P.halay = i; P.face = dir; P.vh = 0; } say('halay', { a: a0 }); return; }
+      Y.t -= dt; if (Y.t <= 0 || Y.left <= 0) { const all = Y.eaten >= 6; for (const P of w.people) P.halay = undefined; if (all) w.pot += 12 * w.mult; w.halay = null; say('halayBitti', { all, a: w.p.a }); }
+    }
+
     /* ============ perinin yavruları: yerde sahipsiz diş bulursa kapar ============ */
     function fairyDrop(byPlayer) { const F = w.fairy, T = w.T; if (!F) return; F.has = false; F.st = 'git'; F.t = 2; if (T.by === F) { T.by = null; if (byPlayer) { T.st = 'mouth'; T.lv = 0; } else { T.st = 'ground'; T.gt = 0; T.vh = 0; } } say(byPlayer ? 'periVurdu' : 'periBirakti', { a: F.a, h: F.h }); }
     function stepFairy(dt) {
@@ -495,11 +504,11 @@
       if (w.phase === 'oldu') return;
       if (B.tip === 'helsing') {
         B.face = sign(dp) || 1;
-        if (B.st === 'yuru') { mv(ad > 60 ? 30 * B.face : 0); if (B.t <= 0) { const r = rnd(); B.st = r < 0.4 ? 'iki' : r < 0.72 ? 'seri' : 'peynir'; B.t = 0.85 - 0.25 * hard; B.shots = B.st === 'seri' ? 2 + Math.round(hard * 2) : 1; say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'helsing' }); } }
+        if (B.st === 'yuru') { mv(ad > 60 ? 30 * B.face : 0); if (B.t <= 0) { const r = rnd(); B.st = r < 0.4 ? 'iki' : r < 0.72 ? 'seri' : 'peynir'; B.t = 1 - 0.25 * hard; B.shots = B.st === 'seri' ? 2 + Math.round(hard) : 1; say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'helsing' }); } }
         else if (B.t <= 0) {
-          const v = 200 + 50 * hard;
+          const v = 188 + 44 * hard;
           if (B.st === 'iki') { shot('kazik', B.a + 0.12, 15, 1, v, {}); shot('kazik', B.a - 0.12, 15, -1, v, {}); } else if (B.st === 'peynir') shot('peynir', B.a + B.face * 0.14, 11, B.face, 128 + 40 * hard, { r: 13, life: TAU * 0.98 }); else shot('kazik', B.a + B.face * 0.12, 15, B.face, v, {});
-          say('yay', { P: B }); if (--B.shots > 0) B.t = 0.5 - 0.1 * hard; else { B.st = 'yuru'; B.t = 1.9 - 0.9 * hard; }
+          say('yay', { P: B }); if (--B.shots > 0) B.t = 0.9 - 0.08 * hard; else { B.st = 'yuru'; B.t = 2.4 - hard; }
         }
       } else if (B.tip === 'basdisci') {
         if (B.st === 'yuru') { B.face = w.T.st === 'fly' ? -w.T.dir : sign(dp) || 1; mv(ad > 50 ? 26 * sign(dp) : 0); if (B.t <= 0) { const r = rnd(); B.st = r < 0.55 ? 'gaz' : 'aynaHazir'; B.t = B.st === 'gaz' ? 0.95 - 0.25 * hard : 0.6; B.dir = sign(dp) || 1; B.face = B.dir; say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'basdisci' }); } }
@@ -511,9 +520,9 @@
       } else { // peri
         const hover = 58 + Math.sin(B.ph * 1.7) * 8;
         if (B.st === 'yuru') { B.face = sign(dp) || 1; mv(ad > 90 ? 62 * B.face : 22 * Math.sin(B.ph * 0.8)); B.h += (hover - B.h) * Math.min(1, dt * 3); if (B.t <= 0) { const T = w.T; if (T.st === 'ground' && T.gt > 0.7 && !m.ghost) { B.st = 'kap'; B.t = 2.4; } else { const r = rnd(); B.st = r < 0.5 ? 'paraHazir' : 'dalisHazir'; B.t = 0.95 - 0.2 * hard; } say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'peri' }); } }
-        else if (B.st === 'paraHazir') { if (B.t <= 0) { const c = 2 + Math.round(hard * 1.4); for (let i = 0; i < c; i++) shot('para', B.a, B.h, i % 2 ? 1 : -1, 96 + 30 * Math.floor(i / 2), { grav: 430, vh: 40, bounce: 1, roll: 1, life: 2.5, r: 8 }); say('paraAtti', { a: B.a, h: B.h }); B.st = 'yuru'; B.t = 2.1 - 0.8 * hard; } }
+        else if (B.st === 'paraHazir') { if (B.t <= 0) { const c = 2 + Math.round(hard * 1.4); for (let i = 0; i < c; i++) shot('para', B.a, B.h, i % 2 ? 1 : -1, 90 + 28 * Math.floor(i / 2), { grav: 430, vh: 40, bounce: 1, roll: 1, life: 1.9, r: 8 }); say('paraAtti', { a: B.a, h: B.h }); B.st = 'yuru'; B.t = 2.4 - hard; } }
         else if (B.st === 'dalisHazir') { B.h += (92 - B.h) * Math.min(1, dt * 4); B.face = sign(dp) || 1; if (B.t <= 0) { B.st = 'dalis'; B.t = 1.5; B.dir = sign(dp) || 1; } }
-        else if (B.st === 'dalis') { B.face = B.dir; mv(165 * B.dir); const tgt = B.t > 0.55 ? 16 : 84; B.h += (tgt - B.h) * Math.min(1, dt * 4.2); if (ad < 14 && B.h < 46 && p.h < B.h + 5) hurt('peri', B.a); if (B.t <= 0) { B.st = 'yuru'; B.t = 1.7 - 0.6 * hard; } }
+        else if (B.st === 'dalis') { B.face = B.dir; mv(165 * B.dir); const tgt = B.t > 0.55 ? 16 : 84; B.h += (tgt - B.h) * Math.min(1, dt * 4.2); if (ad < 14 && B.h < 31 && p.h < B.h + 4) hurt('peri', B.a); if (B.t <= 0) { B.st = 'yuru'; B.t = 1.7 - 0.6 * hard; } }
         else if (B.st === 'kap') { const T = w.T; if (T.st !== 'ground') { B.st = 'yuru'; B.t = 0.8; } else { const d = angDiff(B.a, T.a); B.face = sign(d); B.a = wrap(B.a + clamp(d, -1.7 * dt, 1.7 * dt)); B.h += ((Math.abs(d) < 0.3 ? 12 : 60) - B.h) * Math.min(1, dt * 4); if (Math.abs(d) * w.R < 14 && B.h < 28) { T.st = 'held'; T.by = B; B.peri = true; B.hold = 3.2; B.st = 'kacir'; B.t = 3.2; say('periKapti', { a: B.a, h: B.h }); } } }
         else if (B.st === 'kacir') { mv(-58 * (sign(dp) || 1)); B.h += (44 - B.h) * Math.min(1, dt * 3); if (w.T.by === B && ad < 20 && Math.abs(B.h - p.h - 20) < 32) { bossRelease(true); B.st = 'yuru'; B.t = 1; } else if (B.t <= 0) { bossRelease(false); B.st = 'yuru'; B.t = 1; } }
       }
@@ -555,7 +564,7 @@
       setSuns(); occluders();
       if (m.k('balcik') && w.phase !== 'bitti' && w.phase !== 'oldu') { w.mudT -= dt; if (w.mudT <= 0) { w.mudT = 20 / m.k('balcik'); w.mud = 5; say('balcik'); } }
       if (w.phase !== 'oldu') { stepPlayer(dt, inp); if (w._tap > 0) { w._tap = 0; tap(); } }
-      stepBoss(dt); stepPeople(dt); if (w.phase !== 'oldu') stepTooth(dt); stepHelpers(dt); stepShots(dt); stepBus(dt); stepFairy(dt); stepCoffin(dt);
+      stepBoss(dt); stepPeople(dt); if (w.phase !== 'oldu') stepTooth(dt); stepHelpers(dt); stepShots(dt); stepBus(dt); stepHalay(dt); stepFairy(dt); stepCoffin(dt);
     };
     occluders();
     if (w.boss) say('bossGeldi', { tip: w.boss.tip });

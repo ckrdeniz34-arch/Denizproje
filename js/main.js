@@ -67,7 +67,7 @@
   function over() {
     const run = M.run, w = M.w, d = S.d, i = run.ist; M.state = 'bitti'; I.on = false; I.clear(); U.inGame = false; U.hint(''); A.stopLoops(); A.music('menu'); mergeAlbum(); const g = run.gece, rek = { gece: g > d.rekor.gece, skor: run.skor > d.rekor.skor, seri: i.seri > d.rekor.seri }; d.rekor.gece = Math.max(d.rekor.gece, g); d.rekor.skor = Math.max(d.rekor.skor, run.skor); d.rekor.seri = Math.max(d.rekor.seri, i.seri); d.toplam.isirik += i.isirik; d.toplam.vole += i.vole; d.toplam.kendi += i.kendi; d.toplam.sure += Math.round(i.sure);
     const altin = Math.round(g * 2 + Math.sqrt(run.skor) * 0.55 + i.gezegen); d.altin += altin; if (run.gunluk) { const o = d.gunluk.gun === run.gun ? d.gunluk.skor : 0; d.gunluk = { gun: run.gun, skor: Math.max(o, run.skor) }; } d.yarim = null; S.write();
-    const gor = run.gor || {}, ok = k => k === 'kendi' ? i.kendi > 0 : k === 'yandi' ? w.cause === 'gunes' : k === 'dolmus' ? !!run.dolmus : k === 'terlik' ? !!run.terlikYedi : gor[k] > 0; const sp = D.YORUM.filter(y => y[0] && ok(y[0])), gen = D.YORUM.filter(y => !y[0]), rs = Math.random; const yorum = []; if (sp.length) yorum.push(sp[Math.floor(rs() * sp.length)]); yorum.push(gen[Math.floor(rs() * gen.length)]);
+    const gor = run.gor || {}, ok = k => k === 'kendi' ? i.kendi > 0 : k === 'yandi' ? w.cause === 'gunes' : k === 'dolmus' ? !!run.dolmus : k === 'terlik' ? !!run.terlikYedi : k === 'halay' ? !!run.halay : gor[k] > 0; const sp = D.YORUM.filter(y => y[0] && ok(y[0])), gen = D.YORUM.filter(y => !y[0]), rs = Math.random; const yorum = []; if (sp.length) yorum.push(sp[Math.floor(rs() * sp.length)]); yorum.push(gen[Math.floor(rs() * gen.length)]);
     const need = Object.keys(D.TAKIM).filter(k => !d.takimlar[k]).map(k => ({ ad: D.TAKIM[k].ad, f: D.TAKIM[k].fiyat }))[0] || Object.keys(D.KALICI).filter(k => (d.kalici[k] || 0) < D.KALICI[k].en).map(k => ({ ad: D.KALICI[k].ad, f: D.KALICI[k].fiyat[d.kalici[k] || 0] }))[0]; let man = D.MANSET[0][1]; D.MANSET.forEach(m => { if (g >= m[0]) man = m[1]; });
     U.over({ gece: g, skor: run.skor, seri: i.seri, isirik: i.isirik, rekor: rek, manset: man, laf: SON[w.cause] || 'Yaş kemale erdi.', yorum, altin, hedef: need ? { ad: need.ad, kalan: Math.max(0, need.f - d.altin), oran: clamp(d.altin / need.f, 0, 1) } : null }); U.show('bitti', true); A.sfx('bitti');
   }
@@ -97,9 +97,11 @@
     switch (e.e) {
       case 'vole': buzz(e.q === 2 ? 22 : 11); A.intensity(1 + Math.min(3, (e.lv || 0) * 0.55)); break;
       case 'isir': buzz(8); break; case 'hasar': buzz([30, 40, 50]); break; case 'kendi': buzz([12, 30, 12]); A.intensity(1); break; case 'banka': if (w.phase === 'oyun') A.intensity(1.2); break;
-      case 'genc': A.music('genc', true); buzz(60); break; case 'yasli': A.music(w.boss ? 'boss' : 'oyun', true); break; case 'dolmus': if (M.run) M.run.dolmus = 1; break; case 'terlikYedi': if (M.run) M.run.terlikYedi = 1; buzz(30); break;
+      case 'genc': A.music('genc', true); buzz(60); break; case 'yasli': A.music(w.boss ? 'boss' : w.halay ? 'dugun' : 'oyun', true); break; case 'dolmus': if (M.run) M.run.dolmus = 1; break; case 'terlikYedi': if (M.run) M.run.terlikYedi = 1; buzz(30); break;
       case 'tabut': A.intensity(4); U.banner('Tabut geliyor!', 'Güneş de uyandı. Tabuta koş, yolda ısırdığın iki sayılır.', 2.6); break; case 'oldu': A.music('sus', true); A.stopLoops(); break; case 'girdi': A.music('sus', true); U.hint(''); break; case 'bossOldu': A.music('oyun', true); break;
       case 'doydu': if (!S.d.doydu && !w.tut) { S.d.doydu = 1; U.banner('Diş doydu!', 'Dört boyundan sonra ağzı dolar. Yakala ya da vole vur, boşalsın.', 4.2); } break;
+      case 'halay': A.music('dugun'); U.banner('Halay ekibi geldi!', 'Altısını da ısırırsan bonus kan. Tek tur yetmez, vole vur.', 3.4); if (M.run) M.run.halay = 1; break;
+      case 'halayBitti': if (w.p.young <= 0 && w.phase !== 'bitti') A.music('oyun'); break;
       case 'barDolu': if (!S.d.genc) U.banner('Delikanlı barı doldu!', 'Sağdaki düğmeye bas, 7 saniye gençleş.', 3); break;
     }
     if (e.e === 'genc') { S.d.genc = 1; U.bannerOff(); }

@@ -111,10 +111,12 @@
       case 'kapti': A.sfx('cekic', { pan: pan(e.P.a) }); A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.disciKap), 1.8); pop('DİŞ GİTTİ!', p.a, 72, { s: 0.6, c: COL.turuncu, life: 1.2 }); break;
       case 'atti': A.sfx('dus'); bubble(e.P, rp(D.SOZ.disciBirak), 1.6); break;
       case 'panik': say(e.P, 'korku', 0.2); break;
-      case 'opucuk': A.sfx('sec'); pop('MUCUK!', e.P.a, 60, { s: 0.6, c: COL.pembe }); bubble(e.P, rp(D.SOZ.opucuk), 1.4); break;
+      case 'dissiz': A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.dissiz), 1.5); break;
       case 'indir': if (Math.random() < 0.3) { A.sfx('korna', { pan: pan(e.a) }); bubble(w.bus, rp(D.SOZ.dolmus), 1.3); } break;
       case 'indi': A.sfx('kon', { pan: pan(e.P.a) }); dust(e.P.a, 3); break;
       case 'dolmus': A.sfx('korna'); A.sfx('zirh'); V.shake = 5; stars(e.a, e.h, 12, COL.sari); pop('HERKES İNSİN!', e.a, e.h + 24, { s: 0.7, c: COL.sari, life: 1.4 }); break;
+      case 'halay': A.sfx('korna'); break;
+      case 'halayBitti': if (e.all) { A.sfx('kazan'); V.shake = 7; stars(p.a, 40, 16, COL.sari); pop('HALAY DAĞILDI!', p.a, 92, { s: 0.85, c: COL.sari, life: 1.7 }); } break;
       case 'takildi': A.sfx('kon'); stars(e.P.a, 12, 4, COL.cream); pop('İPE TAKILDI', e.P.a, 54, { s: 0.42 }); break;
       case 'tel': A.sfx('zirh'); arcs.push({ a: e.a, b: e.b, h: e.h, t: 0 }); break;
       case 'nisan': A.sfx('kurul', { pan: pan(e.P.a) }); say(e.P, 'avci', 0.35); break;
@@ -190,13 +192,14 @@
   const NECKS = {};
   function human(q) {
     const id = q.tip, A = q.A, run = clamp(Math.abs(q.v) / 34, 0, 1.25), ph = q.wp || 0, s = Math.sin(ph), fall = q.st === 'fall', pan0 = q.panic > 0 || fall, stun = q.stun > 0 || q.froze > 0;
-    const bob = Math.abs(Math.cos(ph)) * 1.7 * run, lean = pan0 ? 0.1 * run : 0.03 * run, legA = fall ? 0.5 * Math.sin(time * 14) : s * 0.62 * run;
+    const dans = q.halay !== undefined && !fall && !stun ? time * 6.6 : 0, bob = dans ? Math.abs(Math.sin(dans)) * 4.6 : Math.abs(Math.cos(ph)) * 1.7 * run, lean = pan0 ? 0.1 * run : 0.03 * run, legA = fall ? 0.5 * Math.sin(time * 14) : dans ? Math.sin(dans) * 0.75 : s * 0.62 * run;
     const breathe = Math.sin(time * 2.4 + (q.id || 0)) * 0.5;
     G.tr(0, -bob); G.rot(lean + (stun ? Math.sin(time * 9 + q.id) * 0.09 : 0));
     let aB = -s * 0.75 * run + 0.18, aF = s * 0.75 * run - 0.2;
     if (pan0) { aB = 2.7 + Math.sin(time * 26) * 0.35; aF = -2.7 + Math.cos(time * 26) * 0.35; }
+    if (dans) { aB = 1.75; aF = q.halay === 0 ? -2.75 + Math.sin(dans * 2) * 0.35 : -1.75; }
     if (q.tel > 0) { if (id === 'avci') aF = -1.45; else if (id === 'sarim' || id === 'teyze') aF = -2.7; else if (id === 'turist') aF = -1.9; }
-    if (id === 'avci' && q.tel <= 0 && !pan0) aF = -0.9 + s * 0.15; if (id === 'bekci' && !pan0) aF = -1.05 + Math.sin(time * 1.6) * 0.06; if (id === 'genc' && !pan0) aF = -1.5; if (q.hold > 0) aF = -1.9; if (id === 'disci' && q.hold <= 0 && !pan0) aF = -1.25 + Math.sin(time * 5) * 0.12; if (id === 'turist' && q.tel <= 0 && !pan0) aF = -0.8;
+    if (id === 'avci' && q.tel <= 0 && !pan0) aF = -0.9 + s * 0.15; if (id === 'bekci' && !pan0) aF = -1.05 + Math.sin(time * 1.6) * 0.06; if (id === 'genc' && !pan0 && !dans) aF = -1.5; if (q.hold > 0) aF = -1.9; if (id === 'disci' && q.hold <= 0 && !pan0) aF = -1.25 + Math.sin(time * 5) * 0.12; if (id === 'turist' && q.tel <= 0 && !pan0) aF = -0.8;
     // bacaklar
     G.save(); G.tr(-2.8, -11); G.rot(legA); G.spr('b_' + id); G.restore();
     G.save(); G.tr(2.8, -11); G.rot(-legA); G.spr('b_' + id); G.restore();
@@ -213,7 +216,7 @@
     G.restore();
     // ön kol + elindeki
     G.save(); G.tr(5, -22); G.rot(aF); G.spr('k_' + id); G.tr(0.6, 10);
-    if (id === 'avci') { G.rot(-aF); G.spr('arbalet'); } else if (id === 'disci' && !(q.hold > 0)) { G.rot(-aF + 0.5 + Math.sin(time * 9) * 0.1); G.spr('kerpeten'); } else if (id === 'bekci') { G.rot(-aF + 0.05); G.spr('fener'); } else if (id === 'genc') { G.rot(-aF + 0.2); G.spr('telefon'); } else if (id === 'teyze' && q.tel <= 0) { G.rot(-aF); G.spr('poset'); } else if (id === 'teyze') { G.rot(-aF); G.spr('terlik'); } else if (id === 'turist') { G.rot(-aF); G.spr('kamera'); } else if (id === 'sarim' && q.tel > 0) { G.rot(-aF); G.spr('sarimsak'); }
+    if (dans) { if (q.halay === 0) { G.rot(-aF + Math.sin(dans * 2) * 0.9); G.spr('mendil'); } } else if (id === 'avci') { G.rot(-aF); G.spr('arbalet'); } else if (id === 'disci' && !(q.hold > 0)) { G.rot(-aF + 0.5 + Math.sin(time * 9) * 0.1); G.spr('kerpeten'); } else if (id === 'bekci') { G.rot(-aF + 0.05); G.spr('fener'); } else if (id === 'genc') { G.rot(-aF + 0.2); G.spr('telefon'); } else if (id === 'teyze' && q.tel <= 0) { G.rot(-aF); G.spr('poset'); } else if (id === 'teyze') { G.rot(-aF); G.spr('terlik'); } else if (id === 'turist') { G.rot(-aF); G.spr('kamera'); } else if (id === 'sarim' && q.tel > 0) { G.rot(-aF); G.spr('sarimsak'); }
     G.restore();
   }
   function rooster(q) {
@@ -367,8 +370,9 @@
   function drawPeople(dt) {
     const w = V.w;
     for (const q of w.people) {
+      if (q.halay !== undefined && q.halay % 3 === 0 && q.st !== 'fall' && Math.random() < dt * 0.45) bubble(q, rp(D.SOZ.halay), 1.2);
       q.wp = (q.wp || 0) + Math.abs(q.v) * dt * 0.2; q.lk = damp(q.lk === undefined ? litK(q.a, q.h + 16) : q.lk, litK(q.a, q.h + 16), 9, dt); const kind = q.A.tur, tel = q.tel > 0 && kind === 'tehdit', oc = tel ? mix(COL.tehD, COL.white, 0.5 + 0.5 * Math.sin(time * 30)) : outlineOf(q, kind), age = clamp((w.t - q.born) * 4, 0, 1), s = q.st === 'fall' ? 0.6 + 0.4 * age : 1;
-      const cc = q.froze > 0 ? hex('#a9d4ff') : q.blush > 1.6 ? hex('#ffc2cf') : WHITE;
+      const cc = q.froze > 0 ? hex('#a9d4ff') : WHITE;
       place(q.a, q.h, q.face, q.tip === 'patron' ? 1.06 : 1, q.st === 'fall' ? Math.sin(time * 5 + q.id) * 0.3 : 0); G.sc(s, s); G.both(q.tip === 'horoz' ? rooster : q.tip === 'zurafa' ? giraffe : human, q, oc, cc, LIT);
       if (q.stun > 0 && q.tip !== 'horoz') for (let i = 0; i < 3; i++) { const t = time * 5 + i * 2.1; place(q.a, q.h + 58, 1); G.at('yildiz', G.px(Math.cos(t) * 11, Math.sin(t) * 3), G.py(Math.cos(t) * 11, Math.sin(t) * 3), t, 0.55, 0.55, COL.sari, RAW); }
       if (q.tel > 0 && kind === 'tehdit') { const al = q.a + rot, h = q.tip === 'horoz' ? 52 : 68; G.at('isik', X(q.a, h), Y(q.a, h), 0, 0.7, 0.7, add(COL.turuncu, 0.8), ADD); text('!', X(q.a, h), Y(q.a, h), al + Math.PI / 2, 1.05 + 0.18 * Math.sin(time * 26), 'g', COL.sari, COL.tehD); }

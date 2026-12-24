@@ -308,8 +308,8 @@
   // Ezgi çalgıları önceki notadan kayarak girer (klarnetin yayması)
   function melody(ev, t, e, play) { let prev = 0, end = -9; ev.forEach(([p, n, l]) => { play(n, t + p * 2 * e, e * 2 * l * 0.93, p - end < 0.6 ? prev : 0); prev = n; end = p + l; }); }
 
-  const TEMPO = { menu: 0.098, harita: 0.088, oyun: 0.079, boss: 0.07, genc: 0.106 };
-  const STEPS = { genc: 16 };
+  const TEMPO = { menu: 0.098, harita: 0.088, oyun: 0.079, boss: 0.07, genc: 0.106, dugun: 0.114 };
+  const STEPS = { genc: 16, dugun: 16 };
 
   /* Katman çizerleri: ad -> (t, e, a, b) => bütün ölçüyü t anından itibaren kur */
   const LAYER = {
@@ -339,7 +339,7 @@
     const b = bar % 8, out = [];
     if (m === 'menu') { const s = Math.floor(bar / 8) % 2, ch = PRO[s][b]; out.push('dar:' + (4 + bar % 2), 'mpad:' + ch, 'mmel:' + s + ':' + b); return out; }
     if (m === 'harita') { out.push('dar:' + (4 + bar % 2), 'hbas:' + PRO[1][b]); return out; }
-    if (m === 'genc') { out.push('grit', 'gbas:' + YROOT[b], 'gmel:' + b); return out; }
+    if (m === 'genc' || m === 'dugun') { out.push('grit', 'gbas:' + YROOT[b], 'gmel:' + b); return out; }
     const boss = m === 'boss', sec = Math.floor(bar / 8) % 4, s = sec % 2, ch = PRO[s][b];
     if (boss) lvl = 4;
     out.push('dar:' + (lvl < 0.5 ? 4 + bar % 2 : b === 7 ? 3 : (bar + sec) % 3));
