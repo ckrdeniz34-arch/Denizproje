@@ -1,0 +1,5 @@
+veri/*.png
+veri/*.bin
+veri/deneme*
+veri/dene_*
+__pycache__/

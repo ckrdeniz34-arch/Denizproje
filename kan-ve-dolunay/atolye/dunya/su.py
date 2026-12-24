@@ -1,0 +1,3 @@
+import sys; sys.path.insert(0, 'dunya'); import numpy as np; from doku import pfbm, normal; from PIL import Image
+OUT = '/home/user/Denizproje/kan-ve-dolunay/veri/'; h = pfbm(256, 4, 5, 77, .55); Image.fromarray((normal(h, 9.0) * 255).astype('u1')).save(OUT + 'dalga.png')
+D = np.load('dunya/arazi.npz', allow_pickle=True); H, SU = D['H'], D['SU']; n = 256; q = 1024 // n; s = SU.reshape(n, q, n, q).max((1, 3)); low = (H - np.where(SU > -50, SU, -999)).reshape(n, q, n, q).min((1, 3)); s = np.where((s > -50) & (low < .6), s, -99.); s.astype('<f4').tofile(OUT + 'su.bin'); print('su hucre', (s > -50).sum())
