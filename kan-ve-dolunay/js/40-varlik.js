@@ -17,6 +17,9 @@
   V.yapi = async (ad, o) => { const [j, b] = await Promise.all([Y.json(`${R}${ad}.json`), Y.ikili(`${R}${ad}.bin`)]); const m = KD.Yapi.model(ad, j, b, o); m.carp = j.carp || (j.ek && j.ek.carp) || []; return V.yap[ad] = m; };
   // yerleşim dosyaları (45-yer-*.js) KD.Yer listesine kendini ekler: { ad, modeller, koy }
   KD.Yer = KD.Yer || []; V.yerlestir = async (adlar, haric) => { const L = KD.Yer.filter(y => (!adlar || adlar.includes(y.ad)) && !(haric && haric.includes(y.ad))); for (const y of L) for (const [ad, o] of y.modeller || []) if (!V.yap[ad]) try { await V.yapi(ad, o); } catch (e) { if (KD.HATA) KD.HATA('model yok: ' + ad); } for (const y of L) try { y.koy(); } catch (e) { if (KD.HATA) KD.HATA('yerleşim ' + y.ad + ': ' + e.message); } };
+  // kopyayı gizle/göster ya da tümden kaldır: çarpışma şekilleri de uyar
+  V.gor = (o, a) => { if (!o) return; o.gizli = !a; if (o.carp) for (const c of o.carp) c.yok = !a; };
+  V.sil = o => { if (!o) return; V.gor(o, false); KD.Yapi.sil(o); };
   // yapıyı koy ve çarpışma şekillerini ekle
   V.koy = (ad, x, z, yon, olcek, ton, dy) => { if (!V.yap[ad]) return { gizli: true }; const y = KD.Arazi.y(x, z) + (dy || 0), o = KD.Yapi.koy(ad, x, y, z, yon || 0, olcek || 1, ton || 1), m = V.yap[ad]; if (m.carp.length) o.carp = KD.Carp.model(m.carp, x, y, z, yon || 0, olcek || 1); return o; };
 })(window.KD);

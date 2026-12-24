@@ -7,8 +7,9 @@
     const A = {};
     // modeldeki nokta (glTF uzayı) -> dünya
     A.dunya = (o, p) => [o.x + (p[0] * o.c + p[2] * o.s) * o.k, o.y + p[1] * o.k, o.z + (p[2] * o.c - p[0] * o.s) * o.k];
-    // pencere camı ('cam' katmanı) toprağın sahibinden bağımsız, hep kehribar yansın (GORSEL 1.6). Motor bunu kendisi yaparsa değiştirecek satır bulunmaz, zararsız kalır
-    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material; t.fragmentShader = t.fragmentShader.replace('vec3 lam = kar3(', 'vec3 lam = abs(vK - 9.) < .5 ? vec3(1.5, .42, .30) : kar3('); } } };
+    // Pişmiş kehribar: pencere camı ('cam' katmanı) ve duvardaki kehribar ışık lekeleri (köşe başına aK.w = 0) toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6).
+    // Motor bunu kendisi yaparsa değiştirecek satır bulunmaz, zararsız kalır
+    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material; t.vertexShader = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'); t.fragmentShader = t.fragmentShader.replace('vec3 lam = kar3(', 'vec3 lam = abs(vK - 9.) < .1 ? vec3(1.5, .42, .30) : fract(vK) > .1 ? vec3(1.6, .90, .40) : kar3('); } } };
     // modelin içindeki fenerler (ek.isik) sahibin renginde yanar
     A.fenerler = (o, m, ek) => { for (const p of m.ek.isik || []) { const w = A.dunya(o, p); KD.Isiklar.push(Object.assign({ x: w[0], y: w[1], z: w[2], r: 9, alev: 0 }, ek)); } };
     return A;

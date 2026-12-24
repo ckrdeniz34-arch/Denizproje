@@ -8,8 +8,17 @@ INSAN = {**ORTAK, 'dur': ('idle-subtle', D), 'dur2': ('idle-foldarms', D), 'dovu
 KURTADAM = {**ORTAK, 'dur': ('zombie-idle-2', D), 'dur2': ('zombie-idle', D), 'yuru': ('walk-stealth', D), 'kos': ('zombie-run', D), 'yuvarlan': ('roll-rm', dict(kok=1, son=30)), 'zipla': ('ninjajump-start', kes(500)), 'hava': ('ninjajump-idle', D), 'in': ('ninjajump-land', kes(900)), 'uc': ('flying-forward-super', D), 'duvar': ('wall-run', D), 'kay1': ('slide-start', {}), 'kay': ('slide', D), 'kay2': ('slide-exit', {}), 'kac_sol': ('dodge-left-rm', dict(kok=1)), 'kac_sag': ('dodge-right-rm', dict(kok=1)), 'kac_arka': ('dodge-back-rm', dict(kok=1)), 'pence1': ('melee-hook', {}), 'pence2': ('melee-hook', dict(ayna=1)), 'pence1t': ('melee-hook-rec', {}), 'pence2t': ('melee-hook-rec', dict(ayna=1)), 'yervur': ('attack-ground-pound', kes(1700)), 'devyuru': ('walk-large', D), 'tirmala2': ('zombie-scratch', kes(1300, ayna=1)), 'davul': ('drumming', D), 'gogusac': ('chest-open', kes(800)), 'yuksel': ('levitate-entrance', {})}
 del KURTADAM['yuz']
 KURT = {n: (n, dict(dongu=int(n in ('run', 'trot', 'walk', 'idle', 'idle-alert', 'sneak', 'swim', 'sit', 'sleep')), **({'son': k} if k else {}))) for n, k in [('run', 0), ('trot', 0), ('walk', 0), ('idle', 0), ('idle-alert', 0), ('sneak', 0), ('bite', 0), ('jump', 0), ('fall', 0), ('howl', 0), ('sit', 0), ('death', 0), ('swim', 0), ('shake-off', 90), ('sleep', 60)]}
+def kuyruk(pay=.3):
+    """kaynak kliplerde kuyruk çok savrulur: modelin duruşuna yakın tut, hareketin yalnız bir kısmını al"""
+    import numpy as np
+    def f(RQ, RP, isk):
+        B = np.array(isk.B); E = RQ.copy()
+        for n in ('tail_1', 'tail_2', 'tail_3', 'tail_4'):
+            j = isk.id(n); p = isk.parent[j]; r = rig.qmul(rig.qinv(B[p]), B[j]); L = rig.qmul(rig.qinv(E[:, p]), E[:, j]); s = np.where((L * r).sum(1, keepdims=True) < 0, -1., 1.); RQ[:, j] = rig.qmul(RQ[:, p], rig.qnorm(r * (1 - pay) + L * s * pay))
+        return RQ, RP
+    return f
 if __name__ == '__main__':
     import subprocess; ne = sys.argv[1:] or ['insan', 'kurtadam', 'kurt']
     if 'insan' in ne: m = MH().macro(muscle=.7, weight=.4, height=.6, ideal=1); m.ground(); klip.yaz(OUT + 'k_insan', rig.insan(m), INSAN)
     if 'kurtadam' in ne: k = kurt.Kurtadam(boy=1.88, kas=1.0, kilo=.6, omuz=1.25, kol=1.1, el=1.15); f = kurt.digi(52); klip.yaz(OUT + 'k_kurtadam', k.isk, {a: (s, dict(o, islev=f)) for a, (s, o) in KURTADAM.items()})
-    if 'kurt' in ne: klip.yaz(OUT + 'k_kurt', rig.dortayak(), KURT)
+    if 'kurt' in ne: klip.yaz(OUT + 'k_kurt', rig.dortayak(), {a: (q, dict(o, islev=kuyruk())) for a, (q, o) in KURT.items()})

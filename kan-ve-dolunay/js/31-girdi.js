@@ -4,7 +4,7 @@
   'use strict';
   const G = KD.Girdi = { x: 0, y: 0, buyuk: 0, itme: 0, bakX: 0, bakY: 0, solak: false, bakHiz: 1, acik: false, kilit: false, cubuk: null, dokunuldu: 0 }, M = KD.M;
   // sağdan, alttan uzaklık (px) ve çap: dikey, yatay
-  const YER = { saldir: [70, 86, 84, 96, 80, 80], kac: [150, 58, 60, 178, 50, 58], zipla: [60, 178, 66, 66, 166, 62], guc1: [146, 136, 54, 178, 126, 54], guc2: [126, 206, 54, 146, 198, 54], ulti: [54, 262, 62, 66, 246, 60], duraklat: [32, -32, 44, 32, -32, 44] };
+  const YER = { saldir: [70, 90, 84, 96, 80, 80], kac: [150, 64, 60, 178, 50, 58], zipla: [60, 182, 66, 66, 166, 62], guc1: [146, 142, 54, 178, 126, 54], guc2: [126, 212, 54, 146, 198, 54], ulti: [56, 266, 62, 66, 246, 60], duraklat: [32, -32, 44, 150, -32, 44] };
   G.tus = {}; for (const a in YER) G.tus[a] = { ad: a, cx: 0, cy: 0, r: 30, acik: a !== 'guc1' && a !== 'guc2' && a !== 'ulti', basili: false, bas: -9, birak: -9, sure: 0, acilma: 0 };
   let t = 0; G.zaman = () => t; const par = new Map();
   G.yerlesim = (W, H) => {
@@ -12,7 +12,7 @@
     for (const a in YER) { const y = YER[a], o = dik ? 0 : 3, b = G.tus[a]; b.cx = W - y[o] * u; b.cy = y[o + 1] > 0 ? H - y[o + 1] * u : -y[o + 1] * u; b.r = y[o + 2] / 2 * u; if (G.solak && a !== 'duraklat') b.cx = W - b.cx; }
     G.durak = dik ? { x: 104 * u, y: H - 128 * u } : { x: 118 * u, y: H - 104 * u }; if (G.solak) G.durak.x = W - G.durak.x; KD.yay('yerlesim', G);
   };
-  const cubukta = (x, y) => { const W = G.W, H = G.H, a = G.solak ? W - x : x; return G.dik ? a > 24 && a < W * 0.48 && y > H * 0.44 && y < H - 24 : a > 24 && a < W * 0.42 && y > H * 0.30 && y < H - 24; };
+  const cubukta = (x, y) => { const W = G.W, H = G.H, a = G.solak ? W - x : x; return G.dik ? a > 24 && a < W * 0.48 && y > H * 0.44 && y < H - 34 : a > 24 && a < W * 0.42 && y > H * 0.30 && y < H - 34; };
   const bul = (x, y) => { let e = null, m = 1e9; for (const a in G.tus) { const b = G.tus[a]; if (!b.acik) continue; const d = Math.hypot(x - b.cx, y - b.cy); if (d < b.r + 8 && d < m) { m = d; e = b; } } return e; };
   const bas = b => { if (t - b.acilma < 0.25 && b.ad === 'ulti') return; b.basili = true; b.bas = t; b.sure = 0; }, birak = b => { if (b.basili) { b.basili = false; b.birak = t; } };
   G.ac = (ad, ac) => { const b = G.tus[ad]; if (b.acik !== ac) { b.acik = ac; b.acilma = t; if (!ac) b.basili = false; KD.yay('tusAcildi', b); } };
@@ -25,7 +25,7 @@
     const yer = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     el.addEventListener('pointerdown', e => {
       if (!G.acik) return; const [x, y] = yer(e); if (e.pointerType === 'touch' && (Math.max(e.width || 0, e.height || 0) > 80)) return; try { el.setPointerCapture(e.pointerId); } catch (_) { } const p = { x, y, x0: x, y0: y, t0: t, son: performance.now(), rol: 'bak', b: null, kaydi: false }; const b = bul(x, y);
-      if (b) { p.rol = 'tus'; p.b = b; if (b.ad === 'duraklat') p.rol = 'durak'; else bas(b); } else if (x < 24 || x > G.W - 24 || y > G.H - 20) return; else if (!G.cubuk && cubukta(x, y)) { p.rol = 'cubuk'; const bx = G.solak ? Math.min(x, G.W - 80) : Math.max(80, x), by = Math.min(G.H - 80, y); G.cubuk = { ox: x, oy: y, bx, by, kx: 0, ky: 0 }; G.kilit = false; KD.yay('cubuk', G.cubuk); }
+      if (b) { p.rol = 'tus'; p.b = b; if (b.ad === 'duraklat') p.rol = 'durak'; else bas(b); } else if (x < 24 || x > G.W - 24 || y > G.H - 34) return; else if (!G.cubuk && cubukta(x, y)) { p.rol = 'cubuk'; const bx = G.solak ? Math.min(x, G.W - 80) : Math.max(80, x), by = Math.min(G.H - 80, y); G.cubuk = { ox: x, oy: y, bx, by, kx: 0, ky: 0 }; G.kilit = false; KD.yay('cubuk', G.cubuk); }
       else if (t - G.dokunuldu < 0.3) KD.yay('ciftDokun', { x, y }); if (p.rol === 'bak') G.dokunuldu = t; par.set(e.pointerId, p); G.parmak = Math.max(G.parmak || 0, par.size); }, { passive: true });
     el.addEventListener('pointermove', e => { const p = par.get(e.pointerId); if (!p) return; const [x, y] = yer(e), n = performance.now(), dt = (n - p.son) / 1000, dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; p.son = n; if (p.rol === 'cubuk') cubukHes(p); else if (p.rol !== 'durak') { if (!p.kaydi && Math.hypot(x - p.x0, y - p.y0) > (p.rol === 'tus' ? 14 : 3)) { p.kaydi = true; p.b && (p.b.kaydi = true); } if (p.kaydi) { bak(dx, dy, dt); G.sonBak = t; } } }, { passive: true });
     const son = e => { const p = par.get(e.pointerId); if (!p) return; par.delete(e.pointerId); if (p.rol === 'cubuk') { if (G.kilitAdayi) { G.kilit = true; } else G.kilit = false; G.cubuk = null; G.x = G.y = G.buyuk = G.itme = 0; KD.yay('cubuk', null); } else if (p.rol === 'tus') { birak(p.b); setTimeout(() => { p.b.kaydi = false; }, 0); } else if (p.rol === 'durak') { if (Math.hypot(p.x - p.x0, p.y - p.y0) < 10) KD.yay('duraklat'); } else if (!p.kaydi && t - p.t0 < 0.25) KD.yay('dokun', { x: p.x, y: p.y }); };
