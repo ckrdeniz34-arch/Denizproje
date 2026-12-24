@@ -9,7 +9,7 @@
   const M = DD.Main = { state: 'yukle', w: null, run: null, paused: false, bekle: false, hiz: 1, oto: null };
   let bot = null, demoT = 0;                     // giriş ekranında arkada oynayan bot
   let ending = false;                            // gece kapanışı bir kez işlensin
-  let picks = 1, rerolls = 0, second = 0, healCost = 0; // yaprak ekranı
+  let picks = 1, rerolls = 0, second = 0;        // yaprak ekranı
   let tutMoved = 0, tutT = 0, seen = {};         // ders ve olay sayaçları
   let heartT = 0;
 
@@ -19,21 +19,20 @@
     const w = Math.max(200, window.innerWidth), h = Math.max(200, window.innerHeight);
     V.resize(w, h, clamp(Math.min(window.devicePixelRatio || 1, 2.6) * quality, 1, 2.6));
   }
-  // Telefon zorlanıyorsa çözünürlüğü sessizce düşür, akıcılık önce gelir.
-  // Düşürmek işe yaramadıysa (mesela güç tasarrufunda 30 kareye kilitliyse) netliği geri ver ve bir daha deneme.
-  const perf = { sum: 0, n: 0, bad: 0, old: 0, off: false, wait: 90 };
+  /* Telefon zorlanıyorsa çözünürlüğü sessizce düşür, akıcılık önce gelir. Önce kısa bir an en düşüğü dene:
+     kare hızı artmıyorsa sebep çizim değildir (mesela güç tasarrufu 30 kareye kilitlemiştir), netliği geri ver, dinlen.
+     Artıyorsa basamak basamak uygun netliği bul. */
+  const perf = { sum: 0, n: 0, bad: 0, ref: 0, rest: 0, miss: 0, ok: false, wait: 90 };
   function watch(ms) {
-    if (perf.off || ms > 250) return;
+    if (ms > 250) return;
     if (perf.wait > 0 || A.busy()) { perf.wait--; perf.sum = perf.n = 0; return; } // açılış ve müzik hazırlığı ölçüyü şaşırtmasın
     perf.sum += ms; if (++perf.n < 75) return;
     const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
-    if (perf.old) {
-      const gain = avg < perf.old * 0.9; perf.old = 0;
-      if (!gain) { quality = Math.min(1, quality / 0.8); perf.off = true; fit(); return; }
-    }
+    if (perf.ref) { perf.ok = avg < perf.ref * 0.9; perf.ref = 0; quality = perf.ok ? 0.8 : 1; if (!perf.ok) perf.rest = 40 * ++perf.miss; fit(); return; }
+    if (perf.rest > 0) { perf.rest--; return; }
     if (avg <= 21.5) { perf.bad = 0; return; }
     if (++perf.bad < 2 || quality <= 0.5) return;
-    perf.bad = 0; perf.old = avg; quality = Math.max(0.5, quality * 0.8); fit();
+    perf.bad = 0; if (perf.ok) quality = Math.max(0.5, quality * 0.8); else { perf.ref = avg; quality = 0.5; } fit();
   }
 
   /* ---------- dünya ---------- */
@@ -57,11 +56,11 @@
   function startRun(o) {
     o = o || {}; const d = S.d, seed = o.gunluk ? hash('gunluk' + dayKey()) : (Math.random() * 4294967296) >>> 0;
     const run = M.run = DD.Sim.newRun({ takim: d.takim, kalici: d.kalici, seed, gunluk: o.gunluk });
-    run.gun = dayKey(); d.toplam.oyun++; healCost = 80;
+    run.gun = dayKey(); d.toplam.oyun++;
     // köyü ezberleyen hep aynı yerden başlamasın
-    let first = !o.ders && d.rekor.gece >= 4 ? RNG(seed).pick(['koy', 'sahil', 'bostan']) : 'koy';
+    let first = !o.ders && d.rekor.gece >= 4 ? RNG(seed).pick(['koy', 'sahil', 'sehir']) : 'koy';
     if (o.gunluk) { // herkese aynı gezegen, aynı diş, aynı yaprak
-      const r = RNG(hash(seed + ':ilk')); run.takim = r.pick(Object.keys(D.TAKIM)); run.maxHp = run.hp = 3 + (D.TAKIM[run.takim].can || 0); run.kan = run.bar = run.yenile = 0;
+      const r = RNG(hash(seed + ':ilk')); run.takim = r.pick(Object.keys(D.TAKIM)); run.maxHp = run.hp = 3 + (D.TAKIM[run.takim].can || 0); run.kan = run.bar = run.yenile = run.macun = run.bedava = 0;
       run.kart[r.pick(Object.keys(D.KART).filter(k => D.KART[k].n < 3 && k !== 'tansiyon'))] = 1;
       first = r.pick(['koy', 'sahil', 'sehir', 'safari', 'kutup', 'lunapark']);
     }
@@ -71,7 +70,7 @@
   function planet(sel, ders) {
     const run = M.run, boss = D.GEZEGEN[sel.key].boss;
     run.sec = sel; bot = null; picks = 1; rerolls = second = 0; ending = false; tutMoved = tutT = 0; seen = {};
-    S.d.yarim = ders ? null : { run: copy(run), sel, healCost }; S.write();
+    S.d.yarim = ders ? null : { run: copy(run), sel }; S.write();
     if (boss && run.hp < run.maxHp) run.hp++; // belanın kapısında bir can ikram
     toMenu('oyun'); perf.wait = 60;
     const w = world({ key: sel.key, ek: sel.ek, run, tut: ders, seed: hash(run.seed + ':' + run.gece + ':' + sel.key), kolay: boss ? Math.min(3, S.d.yenik[boss] || 0) : 0 }), B = w.boss;
@@ -98,7 +97,7 @@
   }
 
   // Gece sayısına göre önümüze çıkan güzergâhlar
-  const MIN = { koy: 1, bostan: 2, sahil: 2, sehir: 3, safari: 3, kutup: 3, klinik: 5, lunapark: 5 };
+  const MIN = { koy: 1, sahil: 2, sehir: 2, bostan: 3, safari: 3, kutup: 3, klinik: 5, lunapark: 5 };
   function routes(run) {
     const g = run.gece, r = RNG(hash(run.seed + ':yol:' + g)), last = run.sec && run.sec.key;
     if (g % 4 === 0) return [{ key: ['b_helsing', 'b_basdisci', 'b_peri'][(g / 4 - 1) % 3], ek: [] }];
@@ -117,6 +116,8 @@
     // ilk gecelerde gözle görülür bir diş kartı denk gelsin
     if (g <= 2 && !k && r() < 0.8) { const id = r.pick(['tel', 'sut', 'kopek']); if (!run.kart[id]) { out.push(id); pool.splice(pool.indexOf(id), 1); } }
     while (out.length < 3 && pool.length) { const id = r.weighted(pool.map(x => [x, weight(x)])); pool.splice(pool.indexOf(id), 1); out.push(id); }
+    // belanın ödülünde en az bir iyi yaprak olsun
+    if (good && out.length && !out.some(id => D.KART[id].n > 1)) { const best = pool.filter(id => D.KART[id].n > 1); if (best.length) out[0] = r.pick(best); }
     return out;
   }
 
@@ -126,8 +127,11 @@
     if (boss) { S.d.yenik[boss] = 0; if (run.hp < run.maxHp) run.hp++; }
     let faiz = 0; if (run.kart.tirnak) { faiz = Math.min(40 * run.kart.tirnak, Math.round(run.kan * 0.2 * run.kart.tirnak)); run.kan += faiz; }
     if (w.tut) S.d.ders = true;
-    mergeAlbum(); run.gece++; S.d.yarim = { run: copy(run), healCost, asama: 'kart' }; S.write();
-    const next = () => { M.state = 'kart'; showCards(faiz, !!boss); };
+    mergeAlbum(); run.gece++; run.yenile = run.bedava || 0;
+    // sonsuz gece: iki gecede bir can yeri eksilir, yoksa iyi oyuncu hiç bitiremez
+    const aged = run.gece > 13 && run.gece % 2 === 0 && run.maxHp > 1; if (aged) { run.maxHp--; run.hp = Math.min(run.hp, run.maxHp); }
+    S.d.yarim = { run: copy(run), asama: 'kart' }; S.write();
+    const next = () => { M.state = 'kart'; showCards(aged ? 'Yaş ilerliyor: 1 can yerin eksildi.' : run.gece === 13 ? 'Sonsuz gece: güneş hızlanır, dede yaşlanır.' : faiz ? 'Faiz işledi: +' + faiz + ' kan.' : '', !!boss); };
     if (run.gece === 13) win(next); else next();
   }
   function win(then) {
@@ -140,29 +144,29 @@
     U.show('bitti', true);
   }
 
-  function showCards(faiz, boss) {
-    const run = M.run, list = offers(run, rerolls + second), again = () => showCards(0, boss);
-    if (!list.length) { picks = 1; return showMap(); } // bütün yapraklar alınmış
-    const cost = 12 + rerolls * 10, free = run.yenile > 0, twoCost = 120 + run.gece * 15;
+  function showCards(note, boss) {
+    const run = M.run, list = offers(run, rerolls + second), empty = !list.length, again = () => showCards('', boss);
+    // fiyatlar kazançla birlikte büyür: her molada bir şeyden vazgeçmek gereksin
+    const g = run.gece, cost = 10 + g * 2 + rerolls * 10, free = run.yenile > 0, twoCost = 120 + g * 45, healCost = 60 + g * 20 + (run.sifa || 0) * 50;
     const have = 'Elinde ' + fmt(run.kan) + ' kan, ' + run.hp + '/' + run.maxHp + ' can var.';
     U.cards({
       run, list,
-      baslik: picks > 1 ? 'İki yaprak kopar' : boss ? 'Bela savuldu!' : 'Bir yaprak kopar',
-      alt: (boss ? 'Ödülün daha iyi yapraklar ve 1 can. ' : faiz ? 'Faiz işledi: +' + faiz + ' kan. ' : 'Ne yazıyorsa o olur. ') + have,
+      baslik: empty ? 'Takvimde yaprak kalmadı' : picks > 1 ? 'İki yaprak kopar' : boss ? 'Bela savuldu!' : 'Bir yaprak kopar',
+      alt: (note || (empty ? 'Hepsi sende.' : boss ? 'Ödülün daha iyi yapraklar ve 1 can.' : 'Ne yazıyorsa o olur.')) + '\n' + have,
       onPick: id => {
         run.kart[id] = (run.kart[id] || 0) + 1; if (id === 'tansiyon') { run.maxHp++; run.hp++; }
         if (--picks > 0) { second = 7; again(); } else showMap();
       },
       foot: [
-        { t: 'Yenile', b: free ? 'bedava' : cost + ' kan', off: !free && run.kan < cost, fn: () => { if (free) run.yenile--; else run.kan -= cost; rerolls++; A.sfx('kart'); again(); } },
-        { t: '1 can doldur', b: run.hp >= run.maxHp ? 'canın tam' : healCost + ' kan', off: run.kan < healCost || run.hp >= run.maxHp, fn: () => { run.kan -= healCost; run.hp++; healCost += 50; A.sfx('can'); again(); } },
-        picks < 2 && !run.cift ? { t: 'İki yaprak', b: twoCost + ' kan', off: run.kan < twoCost, fn: () => { run.kan -= twoCost; picks = 2; run.cift = 1; A.sfx('al'); again(); } } : null,
+        empty ? { t: 'Yola devam', b: 'hadi', fn: () => { picks = 1; showMap(); } } : { t: 'Yenile', b: free ? 'bedava' : cost + ' kan', off: !free && run.kan < cost, fn: () => { if (free) run.yenile--; else run.kan -= cost; rerolls++; A.sfx('kart'); again(); } },
+        { t: '1 can doldur', b: run.hp >= run.maxHp ? 'canın tam' : healCost + ' kan', off: run.kan < healCost || run.hp >= run.maxHp, fn: () => { run.kan -= healCost; run.hp++; run.sifa = (run.sifa || 0) + 1; A.sfx('can'); again(); } },
+        !empty && picks < 2 && !run.cift ? { t: 'İki yaprak', b: twoCost + ' kan', off: run.kan < twoCost, fn: () => { run.kan -= twoCost; picks = 2; run.cift = 1; A.sfx('al'); again(); } } : null,
       ].filter(Boolean),
     });
     U.show('kartlar', true);
   }
   function showMap() {
-    const run = M.run; run.cift = 0; M.state = 'harita'; S.d.yarim = { run: copy(run), healCost, asama: 'harita' }; S.write();
+    const run = M.run; run.cift = 0; M.state = 'harita'; S.d.yarim = { run: copy(run), asama: 'harita' }; S.write();
     const list = routes(run), only = list[0].key[1] === '_';
     A.prebake(only ? 'boss' : 'genc');
     U.map({
@@ -204,7 +208,7 @@
   function lesson(dt) {
     const w = M.w, t = w.tut, T = w.T; tutT += dt;
     const next = () => { t.step++; tutT = 0; seen = {}; A.sfx('sec'); };
-    if (T.st === 'ground' && T.gt > 0.7 && t.step > 1 && t.step < 8) { U.hint('Diş yere düştü. Sana geliyor, sen de ona yürü.'); return; }
+    if (T.st === 'ground' && T.gt > 0.7 && t.step > 1 && t.step < 8) { tutT -= dt; U.hint('Diş yere düştü. Sana geliyor, sen de ona yürü.'); return; }
     switch (t.step) {
       case 0: U.hint('Parmağını sağa sola sürükle, Drakula yürüsün.'); tutMoved += Math.abs(I.move) * dt; if (tutMoved > 0.55) next(); break;
       case 1: U.hint('Şimdi ekrana dokun, takma dişi fırlat.'); if (T.st === 'fly') next(); break;
@@ -336,9 +340,9 @@
   }
   function resume() {
     const y = S.d.yarim; if (!y) return startRun({});
-    M.run = copy(y.run); healCost = y.healCost || 80; picks = 1; rerolls = second = 0; if (!y.asama) return planet(y.sel);
+    M.run = copy(y.run); picks = 1; rerolls = second = 0; if (!y.asama) return planet(y.sel);
     toMenu(y.asama); U.setTeeth(M.run.takim); world({ key: (M.run.sec && M.run.sec.key) || 'koy', run: DD.Sim.newRun({}), seed: 5, sessiz: true }); V.title = false; A.music('harita');
-    if (y.asama === 'kart') showCards(0, false); else showMap();
+    if (y.asama === 'kart') showCards('', false); else showMap();
   }
 
   /* ---------- açılış ---------- */
@@ -349,7 +353,8 @@
       S.onRemote = d => { apply(); U.settings(d, apply); if (M.state === 'giris') { U.title(d); U.setTeeth(d.takim); } if (U.open === 'dolap') U.shelf(d, buy); };
       S.load();
       // yazı tipi gelmezse de oyun açılsın
-      if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['40px Afis', '20px Yazi'].map(f => document.fonts.load(f, 'AğŞ1').catch(() => {}))), wait(3500)]);
+      const faces = []; if (document.fonts && document.fonts.forEach) document.fonts.forEach(f => { faces.push(f.load().catch(() => {})); });
+      if (faces.length) await Promise.race([Promise.all(faces), wait(3500)]);
       U.progress(45); await wait(30);
       DD.Art.glyphs('$px Afis, serif', '$px Yazi, sans-serif');
       if (!V.init($('tuval'))) { U.fail('Bu tarayıcıda WebGL kapalı görünüyor. Oyun için Chrome ya da Safari\'nin güncel sürümünü dene.'); return; }

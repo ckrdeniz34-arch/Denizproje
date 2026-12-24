@@ -6,13 +6,14 @@
   const SCREENS = ['giris', 'kartlar', 'harita', 'bitti', 'durdu', 'dolap', 'ayar'];
   const KALP = '<svg viewBox="0 0 30 28"><path d="M15 26C-4 13 3 1 9.500 2.500 13 3.300 15 7 15 7s2-3.700 5.500-4.500C27 1 34 13 15 26z"/></svg>';
   // Arka arkaya dokunan parmak, yeni açılan ekranda yanlışlıkla bir şeye basmasın
-  let calm = 0; const quiet = () => { calm = performance.now() + 350; };
-  const tap = (e, fn) => e.addEventListener('click', ev => { if (performance.now() < calm) return; quiet(); DD.Audio.unlock(); fn(ev); });
+  // Durmadan dokunan parmak bekleme süresini uzatır, ama yeni ekrandan sonra en çok 2,5 saniye
+  let calm = 0, cap = 0;
+  const tap = (e, fn) => e.addEventListener('click', ev => { const now = performance.now(), t = Math.max(ev.timeStamp, now - 300); if (t < calm) { calm = Math.min(cap, t + 350); return; } calm = cap = now + 350; DD.Audio.unlock(); fn(ev); });
   const click = () => DD.Audio.sfx('dokun');
 
   const U = DD.UI = { open: null };
 
-  U.show = (id, dim) => { SCREENS.forEach(s => { $(s).hidden = s !== id; }); U.open = id || null; $('kararti').classList.toggle('acik', !!dim); $('hud').hidden = !!id && id !== 'durdu' || !U.inGame; if (id) { $(id).scrollTop = 0; quiet(); } };
+  U.show = (id, dim) => { if (id && id !== U.open) { calm = performance.now() + 350; cap = calm + 2150; } SCREENS.forEach(s => { $(s).hidden = s !== id; }); U.open = id || null; $('kararti').classList.toggle('acik', !!dim); $('hud').hidden = !!id && id !== 'durdu' || !U.inGame; if (id) $(id).scrollTop = 0; };
   U.inGame = false;
 
   /* ---------- göstergeler ---------- */
@@ -39,7 +40,7 @@
   U.meet = list => { const b = $('tanisma'), box = $('tanisIc'); if (!list) { b.hidden = true; return; } box.innerHTML = ''; list.forEach(id => { const d = el('div'), r = el('span'), y = el('span'); r.append(id === 'sarim_bitki' ? DD.Pic.part([['sarim_bitki', 0, 12, 0, 1]], 60, 60, 2.4) : DD.Pic.face(id, 60)); y.append(el('h3', '', D.TANIS_AD[id] || (id[1] === '_' ? D.BOSS[id.slice(2)] : D.AHALI[id]).ad), el('p', '', D.TANIS[id])); d.append(r, y); box.append(d); }); b.hidden = false; };
 
   /* ---------- giriş ---------- */
-  U.title = d => { const y = d.yarim && d.yarim.run.gece > 1 ? d.yarim.run : null; $('btnBasla').textContent = y ? y.gece + '. geceye dön' : 'Buyur, gel!'; $('btnYeni').hidden = !y; $('btnYeni').textContent = 'Yeni oyun'; const g = d.gunluk && d.gunluk.gun === DD.U.dayKey() ? d.gunluk.skor : 0; $('rekor').textContent = d.rekor.gece ? 'En iyi: ' + d.rekor.gece + '. gece, ' + fmt(d.rekor.skor) + ' kan' + (g ? '. Günün oyunu: ' + fmt(g) : '') : ''; const l = ['Davet etmezsen giremem.', 'Kapıda kaldım evladım.', 'Dişlerimi gördün mü?', 'Bir bardak kanın var mı?', 'Gece kısa, dizler tutmuyor.']; $('davet').textContent = d.toplam.oyun ? l[d.toplam.oyun % l.length] : l[0]; };
+  U.title = d => { const y = d.yarim && d.yarim.run.gece > 1 ? d.yarim.run : null; $('btnBasla').textContent = y ? y.gece + '. geceye dön' : 'Buyur, gel!'; $('btnYeni').hidden = !y; DD.View.pad = y ? 66 : 0; $('btnYeni').textContent = 'Yeni oyun'; const g = d.gunluk && d.gunluk.gun === DD.U.dayKey() ? d.gunluk.skor : 0; $('rekor').textContent = d.rekor.gece ? 'En iyi: ' + d.rekor.gece + '. gece, ' + fmt(d.rekor.skor) + ' kan' + (g ? '. Günün oyunu: ' + fmt(g) : '') : ''; const l = ['Davet etmezsen giremem.', 'Kapıda kaldım evladım.', 'Dişlerimi gördün mü?', 'Bir bardak kanın var mı?', 'Gece kısa, dizler tutmuyor.']; $('davet').textContent = d.toplam.oyun ? l[d.toplam.oyun % l.length] : l[0]; };
 
   /* ---------- takvim yaprakları ---------- */
   U.cards = (o) => { // {gece, list, run, onPick, foot:[{t,b,off,fn}], alt}

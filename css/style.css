@@ -26,6 +26,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 .ikili{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .kagit .ikili,.gazete+.ikili{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .gazete+.ikili{position:sticky;bottom:calc(-4px + var(--altb));z-index:2}
+.gazete+.ikili::before{content:"";position:absolute;inset:-34px -20px -60px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(52,34,92,0),rgba(52,34,92,.94) 44px)}
 .gazete+.ikili .buyuk{grid-column:1/-1}
 .gazete+.ikili .ikinci{font-size:17px;min-height:46px;padding:8px 10px 11px}
 
@@ -37,7 +38,7 @@ button:focus-visible{outline:3px solid var(--altin);outline-offset:3px}
 @keyframes belir{from{opacity:0}}
 .ekran header{text-align:center}
 .ekran header h2{font-size:clamp(31px,9.200vw,40px);text-shadow:0 3px 0 var(--ink)}
-.ekran header p{margin-top:6px;font-size:16px}
+.ekran header p{margin-top:6px;font-size:16px;white-space:pre-line}
 
 /* ---------- giriş ---------- */
 #giris{justify-content:space-between;align-items:center;pointer-events:none}

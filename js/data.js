@@ -90,12 +90,12 @@
      Haritada seçilir. agirlik: kim ne sıklıkta gelir. zorluk arttıkça tehdit payı büyür. */
   const GEZEGEN = {
     koy: { tema: 'koy', ad: 'Çıtırköy', not: 'Sakin. Horozu saymazsak.', dost: { koylu: 5, teyze: 3, genc: 1 }, tehdit: { horoz: 3, avci: 2 }, r: 128 },
-    bostan: { tema: 'bostan', ad: 'Sarımsaklı', not: 'Kokudan yanına yaklaşılmıyor.', dost: { koylu: 4, teyze: 3, hasta: 1 }, tehdit: { sarim: 5, avci: 1, horoz: 1 }, r: 130, odul: { kan: 1.3 } },
+    bostan: { tema: 'bostan', ad: 'Sarımsaklı', not: 'Kokudan yanına yaklaşılmıyor. Kan 1,3 kat.', dost: { koylu: 4, teyze: 3, hasta: 1 }, tehdit: { sarim: 5, avci: 1, horoz: 1 }, r: 130, odul: { kan: 1.3 } },
     sahil: { tema: 'sahil', ad: 'Yazlıklar', not: 'Gölge az, flaş çok.', dost: { turist: 6, genc: 2, teyze: 2 }, tehdit: { bekci: 2, avci: 2 }, r: 126, sun: 1.12 },
     sehir: { tema: 'sehir', ad: 'Üst Mahalle', not: 'Uzun binalar, uzun gölgeler. Ensesi kalınlar burada.', dost: { genc: 4, teyze: 2, koylu: 2, patron: 2 }, tehdit: { bekci: 4, avci: 2 }, r: 142 },
     safari: { tema: 'safari', ad: 'Zürafa Safarisi', not: 'Bu kadar boynu bir arada görmedin.', dost: { zurafa: 5, turist: 3, koylu: 1 }, tehdit: { avci: 4 }, r: 136 },
-    klinik: { tema: 'klinik', ad: 'Klinikler', not: 'Dişçiler takma dişine göz dikti.', dost: { hasta: 5, teyze: 2, genc: 1 }, tehdit: { disci: 5, bekci: 1 }, r: 128, odul: { kan: 1.25 } },
-    lunapark: { tema: 'lunapark', ad: 'Lunapark', not: 'Kalabalık. Dolmuş ha bire yolcu indiriyor.', dost: { genc: 4, turist: 3, koylu: 2, teyze: 2 }, tehdit: { horoz: 2, sarim: 2, bekci: 2 }, r: 134, dolmus: 1.7 },
+    klinik: { tema: 'klinik', ad: 'Klinikler', not: 'Dişçiler takma dişine göz dikti. Kan 1,25 kat.', dost: { hasta: 5, teyze: 2, genc: 1 }, tehdit: { disci: 5, bekci: 1 }, r: 128, odul: { kan: 1.25 } },
+    lunapark: { tema: 'lunapark', ad: 'Lunapark', not: 'Kalabalık. Sarımsakçısı da var, horozu da.', dost: { genc: 4, turist: 3, koylu: 2, teyze: 2 }, tehdit: { horoz: 2, sarim: 2, bekci: 2 }, r: 134, dolmus: 1.7 },
     kutup: { tema: 'kutup', ad: 'Kuzey Kutbu', not: 'Yerler buz, frene güvenme.', dost: { turist: 3, hasta: 3, koylu: 3 }, tehdit: { avci: 3, bekci: 2, horoz: 1 }, r: 124 },
     b_helsing: { tema: 'bostan', ad: 'Otlu Peynir Yaylası', not: 'Vanlı Helsing seni bekliyor.', dost: { koylu: 4, teyze: 2 }, tehdit: { horoz: 1 }, r: 134, boss: 'helsing' },
     b_basdisci: { tema: 'klinik', ad: 'Fakülte Hastanesi', not: 'Başdişçi matkabı ısıtıyor.', dost: { hasta: 4, genc: 2 }, tehdit: { disci: 1 }, r: 134, boss: 'basdisci' },
@@ -124,10 +124,10 @@
     yirmilik: { ad: 'Yirmilik Diş', not: 'Gezegeni kendi kendine turlar, önüne geleni ısırır.', en: 3, n: 2, tip: 'dis' },
     gecir: { ad: 'Diş Geçirmek', not: 'Boyunluk, sarımsak, kerpeten fark etmez: geçirir.', en: 1, n: 2, tip: 'dis' },
     tel: { ad: 'Diş Teli', not: 'Her 3 ısırığın birinde elektrik atlar, yandaki boynu da alır.', en: 3, n: 1, tip: 'dis' },
-    ip: { ad: 'Diş İpi', not: 'Dişi attığın yere ip gerilir, takılan kapaklanır.', en: 2, n: 1, tip: 'dis' },
-    gicirt: { ad: 'Diş Gıcırdatmak', not: 'Yere düşen diş boş durmaz, yakındakileri kendi ısırır.', en: 1, n: 1, tip: 'dis' },
-    gargara: { ad: 'Gargaraya Getirmek', not: 'Dişi yakalayınca püskürtürsün: yakındakiler sersemler.', en: 2, n: 1, tip: 'dis' },
-    kanal: { ad: 'Cana Can Katmak', not: 'Her 18 ısırıkta 1 can dolar.', en: 2, n: 2, tip: 'can' },
+    ip: { ad: 'Diş İpi', not: 'Dişi attığın yere ip gerilir. Koşan kapaklanır, gelen kazık takılır.', en: 2, n: 1, tip: 'dis' },
+    gicirt: { ad: 'Diş Gıcırdatmak', not: 'Yere düşen diş koşa koşa sana döner, yoluna çıkanı ısırır.', en: 1, n: 1, tip: 'dis' },
+    gargara: { ad: 'Gargaraya Getirmek', not: 'Dişi yakalayınca püskürtürsün: çevrendeki herkes sersemler.', en: 2, n: 1, tip: 'dis' },
+    kanal: { ad: 'Cana Can Katmak', not: 'Her 20 ısırıkta 1 can dolar, gecede en çok 2.', en: 1, n: 2, tip: 'can' },
     kaplama: { ad: 'Altın Kaplama', not: 'Kazandığın kan yüzde 35 artar.', en: 2, n: 1, tip: 'kan' },
     sik: { ad: 'Dişini Sıkmak', not: 'Öldürücü darbede 1 canla ayakta kalırsın. Her gezegende 1 kez.', en: 1, n: 3, tip: 'can' },
     tirnak: { ad: 'Dişinden Tırnağından Artırmak', not: 'Her gecenin sonunda kanına yüzde 20 faiz işler (en çok 40).', en: 2, n: 1, tip: 'kan' },
@@ -143,25 +143,25 @@
     tansiyon: { ad: 'Tansiyon Hapı', not: 'Fazladan 1 canın olur, dolu gelir.', en: 3, n: 2, tip: 'can' },
     terlik: { ad: 'Pabuç Bırakmamak', not: '5 saniyede bir terlik uçar, en yakın tehdidi sersemletir.', en: 2, n: 1, tip: 'can' },
     kanter: { ad: 'Kan Ter İçinde', not: 'Tek canın kaldıysa hızın ve kazandığın kan yüzde 50 artar.', en: 1, n: 1, tip: 'kan' },
-    balcik: { ad: 'Güneş Balçıkla Sıvanmaz', not: 'Sıvanmaz ama denersin: 20 saniyede bir güneş 5 saniye yerinde sayar.', en: 2, n: 2, tip: 'can' },
+    balcik: { ad: 'Güneş Balçıkla Sıvanmaz', not: 'Sıvanmaz ama denersin: 20 saniyede bir güneş 5 saniye kararır, yakmaz.', en: 2, n: 2, tip: 'can' },
     delikan: { ad: 'Kanı Kaynamak', not: 'Delikanlılık 3 saniye daha uzun sürer, barı da çabuk dolar.', en: 2, n: 2, tip: 'kan' },
   };
 
   /* ---------- takma diş takımları (kalıcı açılır) ---------- */
   const TAKIM = {
     dis: { ad: 'Emekli Protezi', not: 'Devletin verdiği standart takım. İş görür.', fiyat: 0 },
-    disc: { ad: 'Çelik Köprü', not: 'Boyunluğu tek geçişte kırar. Ağırdır, biraz yavaş uçar.', fiyat: 60, hiz: 0.9, zirhDel: true },
-    disy: { ad: 'Timsah', not: 'Koca ağız: uzaktan kapar, 5 boyunda doyar, kalın enseye 2 sayar.', fiyat: 120, menzil: 1.5, guc: 2, mide: 1 },
-    disa: { ad: '24 Ayar', not: 'Kan yüzde 60 fazla akar. Ama 1 can eksik başlarsın.', fiyat: 200, kan: 1.6, can: -1 },
+    disc: { ad: 'Çelik Köprü', not: 'Ağırdır, yavaş uçar ama vurması kolaydır. Boyunluğu da tek geçişte kırar.', fiyat: 60, hiz: 0.9, zirhDel: true, vole: 1.5 },
+    disy: { ad: 'Timsah', not: 'Koca ağız: uzaktan kapar, 5 boyunda doyar, kalın enseyi 2 sayar.', fiyat: 120, menzil: 1.5, guc: 2, mide: 1 },
+    disa: { ad: '24 Ayar', not: 'Kan 2 katından fazla akar. Ama 1 can eksik başlarsın.', fiyat: 200, kan: 2.2, can: -1 },
     dism: { ad: 'Hayalet Diş', not: 'Dişçi de peri de tutamaz. Hızlıdır, vole zamanı daha dar.', fiyat: 320, hiz: 1.14, hayalet: true, vole: 0.8 },
   };
 
   /* ---------- kalıcı geliştirmeler ---------- */
   const KALICI = {
     kalp: { ad: 'Emekli Sandığı', not: 'Oyuna 1 fazla canla başla.', en: 2, fiyat: [50, 140] },
-    kart: { ad: 'Fazladan Muayene', not: 'Her oyunda 1 kez yaprakları bedava yenile.', en: 2, fiyat: [40, 110] },
-    kan: { ad: 'Kan Grubu Kartı', not: 'Oyuna 30 kan fazlayla başla.', en: 3, fiyat: [30, 70, 130] },
-    bar: { ad: 'Kuvvet Macunu', not: 'Delikanlı barı yarı dolu başlar.', en: 1, fiyat: [90] },
+    kart: { ad: 'Fazladan Muayene', not: 'Her gece 1 kez yaprakları bedava yenile.', en: 2, fiyat: [40, 110] },
+    kan: { ad: 'Kan Grubu Kartı', not: 'Oyuna 60 kan fazlayla başla.', en: 3, fiyat: [30, 70, 130] },
+    bar: { ad: 'Kuvvet Macunu', not: 'Delikanlı barı yarı dolu başlar, gençlik 2 saniye uzun sürer.', en: 1, fiyat: [90] },
   };
 
   /* ---------- metinler ---------- */
@@ -200,8 +200,8 @@
   const TANIS = {
     horoz: 'Öterse güneş heyecanlanıp sana koşar. Ötmeden ısır.',
     avci: 'Attığı kazık gezegeni dolanır. Üstünden zıpla ya da bastonla geri çak.',
-    disci: 'Dişin önünden gelirse kerpetenle kapar. Arkasından gönder.',
-    sarim: 'Sarımsak kokusu dişi geri sektirir. İki voleyle kızdır, öyle gönder.',
+    disci: 'Önünden gelen dişi kapar, bakar, geri fırlatır. Sırtını döndüğü an gönder.',
+    sarim: 'Sarımsak kolyesi ilk dişi geri sektirir. Kolye kopunca bir daha gönder.',
     bekci: 'Feneri güneş gibi yakar. Işığının önünde durma.',
     turist: 'Fotoğraf çekerken önünde durma, flaşı yakar.',
     hasta: 'İlk ısırık boyunluğunu kırar, ikincisi boynunu bulur.',
@@ -250,6 +250,13 @@
     ['kazik', 1, 'Avcı Tahsin', 'Kendi kazığım bana döndü. İade etmek istiyorum.'],
   ];
 
+  // Oyun sonu: dede neden gitti
+  const SON = {
+    gunes: 'Başına güneş geçti. Güneş hâlâ el sallıyor.', fener: 'Bekçinin fenerine yakalandı. Kimliği de yoktu.', flas: 'Flaş patladı, dede karardı.',
+    ayna: 'Başdişçi aynayla güneşi yüzüne tuttu.', matkap: 'Kanal tedavisi yarıda kaldı.', kazik: 'Avcının kazığı yerini buldu.', sarimsak: 'Sarımsak çarptı. Tansiyona iyi gelir derlerdi.',
+    peynir: 'Otlu peynirin altında kaldı.', para: 'Para çarptı, hem de bozuk para.', peri: 'Peri hem dişi hem dedeyi götürdü.',
+  };
+
   // Oyun sonu manşetleri: ulaşılan geceye göre
   const MANSET = [
     [1, 'SON DAKİKA: Yaşlı adam dişini düşürdü'], [2, 'SON DAKİKA: Köyde dişli saldırı, dişin sahibi aranıyor'],
@@ -259,5 +266,5 @@
     [15, 'SON DAKİKA: Dişsiz Drakula milli takıma çağrıldı'],
   ];
 
-  DD.Data = { rgb, THEMES, YAPI, AHALI, TANIS, TANIS_AD, IPUCU, BOSS, GEZEGEN, SECILEBILIR, EK, KART, TAKIM, KALICI, SOZ, YORUM, MANSET };
+  DD.Data = { rgb, THEMES, YAPI, AHALI, TANIS, TANIS_AD, IPUCU, BOSS, GEZEGEN, SECILEBILIR, EK, KART, TAKIM, KALICI, SOZ, YORUM, SON, MANSET };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

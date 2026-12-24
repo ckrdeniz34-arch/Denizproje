@@ -51,9 +51,9 @@
   };
   function clonePal(p) { const r = {}; Object.keys(p).forEach(k => { r[k] = p[k].slice(); }); return r; }
   let intro = 0, outro = 0, coffinAnim = 0, sunDirNow = null, cyCur = 0, titleK = 0;
-  V.title = false;
+  V.title = false; V.pad = 0; // pad: girişte fazladan düğme varsa onun yeri
   // Giriş: logo üstte, düğmeler altta kalsın; gezegen araya sığsın
-  const titleTop = () => Math.min(W * 0.92, 400, H * 0.58) * 0.5 + Math.min(18, H * 0.015) + 14, titleBot = () => H - (H < 700 ? 262 : 292);
+  const titleTop = () => Math.min(W * 0.92, 400, H * 0.58) * 0.5 + Math.min(18, H * 0.015) + 14, titleBot = () => H - (H < 700 ? 262 : 292) - V.pad;
   const titleZoom = () => H > W ? clamp((titleBot() - titleTop()) / (2 * (radius() + 58) * S), 0.45, 1) : 0.9, titleCy = () => H > W ? titleTop() + (radius() + 58) * S * titleZoom() + 4 : H * 0.52;
   V.outro = v => { outro = v; };
   V.intro = v => { intro = v; };
@@ -106,11 +106,11 @@
         A.sfx('isir', { n: e.n, pan: pan(e.a) }); if (Math.random() < 0.75) A.sfx('ay', { hz: e.P.A.hz, pan: pan(e.a) }); bloodTo(e.a, e.h, e.son ? 7 : 5); ring(e.a, e.h, 3, 24, 0.22, COL.cream, 1); V.shake = Math.max(V.shake, 1.3 + Math.min(3, e.lv * 0.35)); sloshV += 26 * (Math.random() < 0.5 ? -1 : 1); beat = 1;
         if (e.n > 2) pop(String(e.n), e.a, e.h + 24, { s: 0.5 + Math.min(0.75, e.n * 0.03), c: e.n > 9 ? COL.sari : COL.cream, life: 0.6 }); break;
       }
-      case 'gitti': { const g = e.P, a = g.a; if (ghosts.length > 14) ghosts.shift(); const t = (g.a + rot), dir = e.dir || 1; ghosts.push({ P: g, x: X(a, g.h), y: Y(a, g.h), vx: Math.cos(t) * rnd(150, 210) - Math.sin(t) * dir * rnd(60, 160), vy: Math.sin(t) * rnd(150, 210) + Math.cos(t) * dir * rnd(60, 160), r: t + Math.PI / 2, t: 0, life: rnd(1.1, 1.5), spin: rnd(7, 13) * dir, wob: rnd(0, 9), how: e.how }); if (e.how === 'isirik') { A.sfx('pffrt', { pan: pan(a) }); if (Math.random() < 0.3) pop(rp(D.SOZ.isirik), a, 94, { s: 0.42, life: 0.9 }); } if (g.tip === 'horoz') burst(a, 20, 12, (x, y) => ({ n: 'damla', x, y, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(0.6, 1.1), s0: 0.9, s1: 0.4, vr: rnd(-6, 6), drag: 2, c: rp([COL.turuncu, COL.sari, COL.cream]) })); break; }
+      case 'gitti': { const g = e.P, a = g.a; if (ghosts.length > 14) ghosts.shift(); const t = (g.a + rot), dir = e.dir || 1; ghosts.push({ P: g, x: X(a, g.h), y: Y(a, g.h), vx: Math.cos(t) * rnd(150, 210) - Math.sin(t) * dir * rnd(60, 160), vy: Math.sin(t) * rnd(150, 210) + Math.cos(t) * dir * rnd(60, 160), r: t + Math.PI / 2, t: 0, life: rnd(1.1, 1.5), spin: rnd(7, 13) * dir, wob: rnd(0, 9), how: e.how }); if (e.how === 'isirik') { A.sfx('pffrt', { pan: pan(a) }); if (Math.random() < 0.3) pop(rp(D.SOZ.isirik), a, 58, { s: 0.42, life: 0.9 }); } if (g.tip === 'horoz') burst(a, 20, 12, (x, y) => ({ n: 'damla', x, y, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(0.6, 1.1), s0: 0.9, s1: 0.4, vr: rnd(-6, 6), drag: 2, c: rp([COL.turuncu, COL.sari, COL.cream]) })); break; }
       case 'doydu': A.sfx('doydu'); pop('DOYDU!', e.a, 74, { s: 0.55, c: COL.pembe, life: 1 }); break;
       case 'zirh': A.sfx('zirh', { pan: pan(e.P.a) }); stars(e.P.a, 30, 6, COL.cream); pop(e.P.B ? 'ÖNDEN GEÇMEZ!' : 'BOYUNLUK!', e.P.a, 60, { s: 0.5, c: COL.mavi }); break;
-      case 'koku': A.sfx('sarimsak', { pan: pan(e.P.a) }); pop('ÖNCE 2 VOLE!', e.P.a, 60, { s: 0.5, c: COL.koku }); burst(e.P.a, 28, 8, (x, y) => ({ n: 'puf', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), drag: 3, life: 0.6, s0: 0.5, s1: 1.1, c: fade(COL.koku, 0.8) })); break;
-      case 'kapti': A.sfx('cekic', { pan: pan(e.P.a) }); A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.disciKap), 1.8); pop('DİŞÇİYİ YAKALA!', p.a, 72, { s: 0.6, c: COL.turuncu, life: 1.4 }); break;
+      case 'koku': A.sfx('sarimsak', { pan: pan(e.P.a) }); pop('KOLYESİ KOPTU!', e.P.a, 60, { s: 0.5, c: COL.koku }); burst(e.P.a, 28, 8, (x, y) => ({ n: 'puf', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), drag: 3, life: 0.6, s0: 0.5, s1: 1.1, c: fade(COL.koku, 0.8) })); break;
+      case 'kapti': A.sfx('cekic', { pan: pan(e.P.a) }); A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.disciKap), 1.8); pop(e.P.B ? 'YANINA KOŞ, GERİ AL!' : 'DİŞİ KAPTI!', p.a, 72, { s: 0.6, c: COL.turuncu, life: 1.4 }); break;
       case 'atti': A.sfx('dus'); bubble(e.P, rp(D.SOZ.disciBirak), 1.6); break;
       case 'panik': say(e.P, 'korku', 0.2); break;
       case 'dissiz': A.sfx('olmaz'); bubble(e.P, rp(D.SOZ.dissiz), 1.5); break;
@@ -172,7 +172,7 @@
     if (V.onEvent) V.onEvent(e);
   };
   const SUN = { sun: true }, DEDE = { dede: true }, SESSIZ = { sfx() {}, loop() {} };
-  let zoomP = 0, chompT = 0, sunMood = 0, sq = 0, ashes = 0;
+  let sunGlow = 1, zoomP = 0, chompT = 0, sunMood = 0, sq = 0, ashes = 0;
   function dieFx() { ashes = 1; burst(V.w.p.a, 20, 34, (x, y, up) => ({ n: 'puf', x: x + rnd(-10, 10), y: y + rnd(-16, 16), vx: Math.cos(up) * rnd(10, 100) + rnd(-60, 60), vy: Math.sin(up) * rnd(10, 100) + rnd(-60, 60), drag: 2.4, life: rnd(0.6, 1.5), s0: rnd(0.3, 0.8), s1: 0.1, c: rp([COL.gri, COL.tas, COL.cream]) })); }
 
   /* ============ metin (atlas harfleri) ============ */
@@ -211,7 +211,7 @@
     if (A.boyun) { G.save(); G.tr(0.5, -23); G.spr(A.boyun); G.restore(); }
     G.save(); G.tr(0, -11); G.spr('g_' + id); G.restore();
     if (id === 'hasta' && q.zirh > 0) { G.save(); G.tr(0.5, -23.4); G.spr('boyun_ask'); G.restore(); }
-    if (id === 'sarim') { G.save(); G.tr(0.5, -22); G.spr('kolye'); G.restore(); }
+    if (id === 'sarim' && !q.kopuk) { G.save(); G.tr(0.5, -22); G.spr('kolye'); G.restore(); }
     // kafa
     G.save(); G.tr(0.5, -31 + breathe * 0.5); G.rot((pan0 ? Math.sin(time * 22) * 0.1 : Math.sin(time * 1.3 + (q.id || 0)) * 0.05) + (id === 'genc' && !pan0 ? 0.16 : 0) + (stun ? Math.sin(time * 7) * 0.16 : 0));
     G.spr('h_' + id); if (!G.outline) { if (stun) G.spr('yuz_sersem'); else if (pan0 || q.kork) G.spr('yuz_korku'); if (q.bit) G.spr('isirik'); }
@@ -446,8 +446,12 @@
       q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.vr * dt; if (q.al) q.r = Math.atan2(q.vy, q.vx) - Math.PI / 2; const s = lerp(q.s0, q.s1, k); G.at(q.n, q.x, q.y, q.r, s, s, k > 0.75 ? fade(q.c, ((q.c >>> 24) / 255) * (1 - k) * 4) : q.c, q.lit ? LIT : RAW);
     }
   }
+  const full = []; // bu karede yazı duran yerler: yeni yazı yerinde kalır, eskiler altına kayar
   function popups(dt) {
-    for (let i = pops.length - 1; i >= 0; i--) { const q = pops[i]; q.t += dt; const k = q.t / q.life; if (k >= 1) { pops.splice(i, 1); continue; } const sc = q.s * (k < 0.16 ? ease.outBack(k / 0.16) : k > 0.8 ? 1 - (k - 0.8) * 3 : 1); let x = X(q.a, q.h + q.vy * ease.outCubic(k) * 0.6), y = Y(q.a, q.h + q.vy * ease.outCubic(k) * 0.6); const w = textW(q.txt, 'g') * sc / 2 + 8, lim = W / 2 / S / zoom; x = clamp(x, -lim + w, lim - w); y = Math.max(y, -cyCur / S / zoom + 62); text(q.txt, x, y, q.r, sc, 'g', q.c, q.o); }
+    full.length = 0;
+    for (let i = pops.length - 1; i >= 0; i--) { const q = pops[i]; q.t += dt; const k = q.t / q.life; if (k >= 1) { pops.splice(i, 1); continue; } const sc = q.s * (k < 0.16 ? ease.outBack(k / 0.16) : k > 0.8 ? 1 - (k - 0.8) * 3 : 1); let x = X(q.a, q.h + q.vy * ease.outCubic(k) * 0.6), y = Y(q.a, q.h + q.vy * ease.outCubic(k) * 0.6); const w = textW(q.txt, 'g') * sc / 2 + 8, lim = W / 2 / S / zoom; x = clamp(x, -lim + w, lim - w); y = Math.max(y, -cyCur / S / zoom + 62);
+      const ww = textW(q.txt, 'g') * q.s / 2, hh = 12 * q.s; let yy = y; for (const r of full) if (Math.abs(x - r[0]) < ww + r[2] && Math.abs(yy - r[1]) < hh + r[3]) yy = r[1] + hh + r[3];
+      full.push([x, yy, ww, hh]); q.sl = q.sl === undefined ? yy - y : damp(q.sl, yy - y, 16, dt); text(q.txt, x, y + q.sl, q.r, sc, 'g', q.c, q.o); }
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i], q = b.P; b.t += dt; if (b.t > b.life || (q.dead && !q.B)) { bubbles.splice(i, 1); continue; } let x, y, tip = 1; const lim = W / 2 / S / zoom, w = textW(b.txt, 'y') * 0.62, hw = w / 2 + 7;
       if (q.sun) { x = SUN.x; y = SUN.y; const up = y > 0 ? -1 : 1; y += up * 62; tip = -up; } else { const a = q.dede ? V.w.p.a : q.a, h = q.dede ? V.w.p.h + 68 : (q.h || 0) + (q.tip === 'zurafa' ? 104 : q === V.w.bus ? 30 : q.B ? 100 : 70), al = a + rot; x = Math.cos(al) * (V.w.R + h); y = Math.sin(al) * (V.w.R + h); if (y > 60) y += 10; }
@@ -484,7 +488,7 @@
 
     titleK = damp(titleK, V.title ? 1 : 0, 4.5, dt); if (titleK > 0.001) zoom *= 1 - (1 - titleZoom()) * titleK; cyCur = lerp(baseCy, titleCy(), titleK);
     const k = S * zoom * dpr; scene.scale = k; scene.cx = (cx + ox) * dpr; scene.cy = (cyCur + oy) * dpr; scene.R = w.R; scene.pal = palNow; scene.rot = rot; scene.time = time; scene.core = core(w); scene.fill = fill * 0.94 + 0.02; scene.slosh = slosh; scene.beat = beat; scene.sunPos = sunPos; scene.ext = w.R + 9;
-    scene.suns.length = 0; for (const s of w.suns) scene.suns.push({ x: Math.cos(s.a + rot), y: Math.sin(s.a + rot), k: 1 });
+    sunGlow = damp(sunGlow, w.mud > 0 ? 0.1 : 1, 6, dt); scene.suns.length = 0; for (const s of w.suns) scene.suns.push({ x: Math.cos(s.a + rot), y: Math.sin(s.a + rot), k: sunGlow }); // yüzüne balçık yiyen güneş kararır
     scene.occ.length = 0; for (const o of w.occ) if (o.k) scene.occ.push(o);
     scene.cones.length = 0; for (const c of w.cones) { const al = c.a + rot, h = c.ayna ? 44 : 20, f = c.face, x = Math.cos(al) * (w.R + h) - Math.sin(al) * f * 14, y = Math.sin(al) * (w.R + h) + Math.cos(al) * f * 14, d = al + Math.PI / 2 * f + (c.ayna ? 0.34 : 0.2) * f; scene.cones.push({ x, y, dx: Math.cos(d), dy: Math.sin(d), cos: Math.cos(0.27), len: c.len * 1.15, k: c.k * 0.95 }); }
     R.begin(scene); G.reset();

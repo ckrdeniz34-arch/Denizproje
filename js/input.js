@@ -27,7 +27,7 @@
     const yuk = p.y < p.ly;
     if (yuk && (!p.yuk || e.timeStamp - p.lt > 200 || (!p.jumped && e.timeStamp - p.rt >= 260))) { p.ry = p.ly; p.rx = p.lx; p.rt = Math.max(p.lt, e.timeStamp - 34); p.jumped = false; }
     const rise = p.ry - p.y; p.yuk = yuk; p.ly = p.y; p.lx = p.x; p.lt = e.timeStamp;
-    if (yuk && !p.jumped && rise > 26 && e.timeStamp - p.rt < 260 && rise > Math.abs(p.x - p.rx) * 0.75) { p.jumped = true; I.jump = true; I.hold = true; p.hold = true; }
+    if (yuk && !p.jumped && rise > 26 && e.timeStamp - p.rt < 260 && rise > Math.abs(p.x - p.rx)) { p.jumped = true; I.jump = true; I.hold = true; p.hold = true; }
     if (p.role === 'vur') return;
     if (p !== mover && !mover && Math.abs(dx) > DEAD && Math.abs(dx) > Math.abs(dy) * 0.6) { mover = p; p.role = 'yuru'; }
     if (p === mover) { let d = p.x - p.x0; if (Math.abs(d) > TRAIL) { p.x0 = p.x - Math.sign(d) * TRAIL; d = Math.sign(d) * TRAIL; } const m = Math.abs(d) < DEAD * 0.6 ? 0 : clamp(Math.abs(d) / FULL, 0.35, 1) * Math.sign(d); I.move = m; I.stick = p; }

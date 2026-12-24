@@ -80,7 +80,7 @@
           if (y + it.h + 2 > sh) { ok = false; break; }
           it.x = x; it.y = y; x += it.w + 2; row = Math.max(row, it.h);
         }
-        if (ok) { aw = sw; ah = sh; return true; }
+        if (ok) { aw = sw; ah = Math.min(sh, y + row + 2); return true; } // altta boş kalan yer bellek yemesin
       }
       return false;
     };

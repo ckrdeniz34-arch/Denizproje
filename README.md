@@ -24,8 +24,8 @@ Klavyede: ok tuşları ya da A/D yürür, yukarı ok zıplar, boşluk fırlatır
 Birkaç ipucu:
 
 - Diş 4 boyun ısırınca doyar. Boşaltmak için yakala ya da vole vur. O yüzden hangi yöne attığın önemli.
-- Dişçi, önünden gelen dişi kerpetenle kapar. Dişi arkasından gönder.
-- Sarımsakçı soğuk dişi geri sektirir. İki voleyle kızdır, sonra gönder.
+- Dişçi, önünden gelen dişi kapar, bakar, takma olduğunu anlayınca geri fırlatır. Sırtını döndüğü an gönder.
+- Sarımsakçının kolyesi ilk dişi geri sektirir ama kopar. İkinci diş boynunu bulur.
 - Gündüz yanarsın ama binaların gölgesi seni korur.
 - Horoz ötmeden ısırırsan güneş heyecanlanmaz.
 - Avcının kazığı tam önüne gelince dokun: baston onu sahibine geri yollar.

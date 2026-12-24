@@ -24,14 +24,14 @@
       k, volInc: 1 + k('bile'), homing: k('kopek') > 0, pierce: k('gecir') > 0, armorBreak: k('gecir') > 0 || !!s.zirhDel, ghost: !!s.hayalet,
       speed: 1, tv: s.hiz || 1, reach: s.menzil || 1, power: s.guc || 1, win: s.vole || 1,
       kan: (s.kan || 1) * (1 + 0.35 * k('kaplama')), burn: Math.pow(0.55, k('krem')),
-      cap: 4 + 2 * k('doymaz') + (s.mide || 0), gauge: 1 + 0.3 * k('delikan'), young: K.young + 3 * k('delikan'), slow: k('soguk') ? (k('soguk') > 1 ? 0.45 : 0.62) : 1,
+      cap: 4 + 2 * k('doymaz') + (s.mide || 0), gauge: 1 + 0.3 * k('delikan'), young: K.young + 3 * k('delikan') + (run.macun ? 2 : 0), slow: k('soguk') ? (k('soguk') > 1 ? 0.45 : 0.62) : 1,
     };
   }
 
   function newRun(opt) {
     opt = opt || {};
     const kal = opt.kalici || {}, s = D.TAKIM[opt.takim] || D.TAKIM.dis, max = 3 + (kal.kalp || 0) + (s.can || 0);
-    return { hp: max, maxHp: max, kan: 30 * (kal.kan || 0), skor: 0, bar: kal.bar ? 0.5 : 0, kart: {}, takim: opt.takim || 'dis', gece: 1, seed: (opt.seed || 1) >>> 0, yenile: kal.kart || 0, gunluk: !!opt.gunluk, ist: { isirik: 0, seri: 0, vole: 0, tam: 0, kendi: 0, tur: {}, sure: 0, gezegen: 0, enCok: 0 } };
+    return { hp: max, maxHp: max, kan: 60 * (kal.kan || 0), macun: kal.bar ? 1 : 0, bedava: kal.kart || 0, skor: 0, bar: kal.bar ? 0.5 : 0, kart: {}, takim: opt.takim || 'dis', gece: 1, seed: (opt.seed || 1) >>> 0, yenile: kal.kart || 0, gunluk: !!opt.gunluk, ist: { isirik: 0, seri: 0, vole: 0, tam: 0, kendi: 0, tur: {}, sure: 0, gezegen: 0, enCok: 0 } };
   }
 
   /* o: {key, ek:[...], run, seed, tut, kolay}  kolay: aynı belaya üst üste yenilene sessiz torpil */
@@ -46,7 +46,7 @@
       T: { st: 'mouth', a: 0, h: 0, vh: 0, dir: 1, v: 0, lv: 0, trav: 0, ttc: 9, latch: 0, by: null, gt: 0, hits: new Map(), wander: 0, cd: 0, eat: 0, full: false, air: 0, guard: 0 },
       minis: [], moons: [], people: [], shots: [], clouds: [], ropes: [], cones: [], yapi: [], engel: [], occ: [], coins: [],
       bus: { a: rnd() * TAU, h: 86, dir: 1, v: 62, next: 1.2, cd: 0, shake: 0, drop: 0 }, fairy: null, boss: null, coffin: null,
-      quota: 0, bites: 0, pot: 0, mult: 1, chain: 0, kanK: 1, nid: 1, slip: 0, crow: 0, sutN: 0, kanalN: 0, shoeT: 5, mizah: 0,
+      quota: 0, bites: 0, pot: 0, mult: 1, chain: 0, kanK: 1, nid: 1, slip: 0, crow: 0, sutN: 0, kanalG: 0, shoeT: 5, mizah: 0,
       tut: o.tut ? { step: 0, wait: null, vole: 0 } : null, ice: !!tema.buz, cause: '',
     };
     const say = (e, a) => { const x = a || {}; x.e = e; ev.push(x); };
@@ -55,7 +55,8 @@
     if (G.odul && G.odul.kan) w.kanK *= G.odul.kan;
 
     /* --- güneş --- */
-    const revol = Math.max(24, 62 - n * 2.1);     // bir tam tur kaç saniye
+    // bir tam tur kaç saniye. Final bittikten sonra güneş her gece hızlanır, daha çok yakar, gençleşmek de zorlaşır
+    const son = Math.max(0, n - 12), revol = Math.max(6, (62 - Math.min(n, 12) * 2.1) * Math.pow(0.94, son)); m.burn *= 1 + 0.04 * son; m.gauge /= 1 + 0.06 * son;
     let sunMul = G.sun || 1; eks.forEach(e => { if (e.sun) sunMul *= e.sun; });
     w.sunDir = rnd.sign(); w.sunW = TAU / revol * sunMul; w.sunV = w.sunDir * w.sunW; w.sunSee = 0; w.mud = 0; w.mudT = 6;
     const cift = eks.find(e => e.cift); if (cift) w.suns.push({ a: w.suns[0].a, off: cift.cift });
@@ -71,10 +72,10 @@
 
     /* --- hedef ve kalabalık --- */
     const boss = G.boss;
-    w.quota = boss ? 0 : Math.round(o.tut ? 6 : 13 + Math.min(n, 16) * 2.3);
+    w.quota = boss ? 0 : Math.round(o.tut ? 6 : 23 + Math.min(n, 16) * 3);
     let popMul = G.dolmus || 1; eks.forEach(e => { if (e.dolmus) popMul *= e.dolmus; });
     w.pop = o.tut ? 5 : Math.min(13, Math.round((boss ? 4 : 6 + n * 0.45) * (popMul > 1 ? 1.25 : 1)));
-    w.threatMax = o.tut ? 0 : boss ? 1 : Math.min(7, 1 + Math.floor(n * 0.5));
+    w.threatMax = o.tut ? 0 : boss ? 1 : Math.min(10, 1 + Math.floor(n * 0.5));
     w.threatP = o.tut ? 0 : Math.min(0.6, 0.12 + n * 0.045);
     w.spawnT = Math.max(0.6, (1.7 - n * 0.055) / popMul);
 
@@ -100,7 +101,7 @@
 
     if (boss) {
       const B = D.BOSS[boss]; run.bar = Math.max(run.bar, 0.5); // belaya yarı dolu barla girilir
-      const hp = Math.max(4, B.hp + Math.floor(Math.max(0, n - 12) / 4) * 3 - (o.kolay || 0));
+      const hp = Math.max(4, B.hp + Math.min(9, Math.floor(son / 4) * 3) - (o.kolay || 0));
       w.boss = { tip: boss, B, a: wrap(w.p.a + Math.PI), h: boss === 'peri' ? 74 : 0, v: 0, vh: 0, face: 1, hp, max: hp, st: 'giris', t: 1.6, inv: 1.6, cd: 0, shots: 0, dir: 1, ph: 0, hurt: 0, cone: null, hold: 0, stun: 0 };
     }
 
@@ -127,23 +128,23 @@
     w.nightMid = () => wrap(w.sunA + Math.PI);
 
     /* ============ puan ============ */
-    function reward(kan, x) {
+    function reward(kan, x, k) {
       const rage = w.p.rage > 0 ? 2 : 1, low = m.k('kanter') && run.hp === 1 ? 1.5 : 1, last = w.phase === 'tabut' ? 2 : 1;
-      w.pot += kan * w.mult * rage * low * last; w.chain++; w.bites++; run.ist.isirik++;
+      w.pot += kan * w.mult * rage * low * last; w.chain++; w.bites += k || 1; run.ist.isirik += k || 1;
       if (w.chain > run.ist.seri) run.ist.seri = w.chain;
       if (w.p.young <= 0) { const b = run.bar; run.bar = Math.min(1, run.bar + K.gauge * m.gauge * (1 + 0.05 * (w.mult - 1))); if (b < 1 && run.bar >= 1) say('barDolu'); }
-      if (m.k('kanal')) { run.kanalN = (run.kanalN || 0) + 1; if (run.kanalN >= 18 / m.k('kanal')) { run.kanalN = 0; heal(1); } }
+      if (m.k('kanal') && w.kanalG < 2 && run.hp < run.maxHp) { run.kanalN = (run.kanalN || 0) + (k || 1); if (run.kanalN >= 20) { run.kanalN = 0; w.kanalG++; heal(1); } }
       if (m.k('sut') && ++w.sutN >= 3) { w.sutN = 0; for (let i = 0; i < m.k('sut'); i++) mini(x.a, x.h || MOUTH, rnd.sign(), 2.6); }
       if (!w.boss && w.phase === 'oyun' && w.bites >= w.quota && !(w.tut && w.tut.step < 8)) callCoffin();
     }
     function bank(q) {
-      if (w.pot > 0) { const g = Math.max(1, Math.round(w.pot * m.kan * w.kanK)); run.kan += g; run.skor += g; if (g > run.ist.enCok) run.ist.enCok = g; say('banka', { g, n: w.chain, mult: w.mult, q }); if (m.k('gargara') && w.chain) splash(46 + 26 * m.k('gargara')); }
+      if (w.pot > 0) { const g = Math.max(1, Math.round(w.pot * m.kan * w.kanK)); run.kan += g; run.skor += g; if (g > run.ist.enCok) run.ist.enCok = g; say('banka', { g, n: w.chain, mult: w.mult, q }); if (m.k('gargara') && w.chain) splash(90 + 60 * m.k('gargara')); }
       w.pot = 0; w.mult = 1; w.chain = 0; w.T.lv = 0;
     }
     function heal(k) { if (run.hp < run.maxHp) { run.hp = Math.min(run.maxHp, run.hp + k); say('can', { k }); } }
     function splash(r) {
       say('gargara', { a: w.p.a, r });
-      for (const P of w.people) if (Math.abs(angDiff(w.p.a, P.a)) * w.R < r && P.st !== 'fall') { P.stun = Math.max(P.stun, 1.7); cancel(P); }
+      for (const P of w.people) if (Math.abs(angDiff(w.p.a, P.a)) * w.R < r && P.st !== 'fall') { P.stun = Math.max(P.stun, 2.4); cancel(P); }
       w.shots = w.shots.filter(s => Math.abs(angDiff(w.p.a, s.a)) * w.R > r);
     }
 
@@ -172,18 +173,19 @@
     // Bir boynu ısır. src: 'dis' | 'mini' | 'ay' | 'genc' | 'agiz' | 'tel' | 'yer'
     function bite(P, T, src) {
       const lv = src === 'dis' ? T.lv : src === 'genc' ? 9 : 0, front = T && T.dir && T.dir !== P.face, big = src === 'genc';
-      if (P.tip === 'disci' && src === 'dis' && front && P.stun <= 0 && P.st !== 'fall' && lv < 4 && !m.ghost && !m.pierce && P.hold <= 0) {
-        w.T.st = 'held'; w.T.by = P; P.hold = 3.8; P.panic = 0; cancel(P); w.T.hits.clear(); say('kapti', { P }); bank(); return 'kapti';
+      if (P.tip === 'disci' && src === 'dis' && front && P.stun <= 0 && P.st !== 'fall' && lv < 4 && !m.ghost && !m.pierce && P.hold <= 0 && !P.bikti) {
+        w.T.st = 'held'; w.T.by = P; P.hold = 1.9; P.panic = 0; cancel(P); w.T.hits.clear(); say('kapti', { P }); bank(); return 'kapti';
       }
       if (P.zirh > 0 && !(m.armorBreak || lv >= 3 || big)) { P.zirh = 0; P.stun = 0.5; say('zirh', { P }); if (T) T.latch = 0.05; return 'zirh'; }
-      if (P.A.kokulu && !(m.pierce || lv >= 2 || big) && src !== 'ay') {
-        say('koku', { P }); if (src === 'dis') { T.dir = -T.dir; T.trav = Math.max(T.trav, K.armed + 0.01); w.mult = Math.max(1, w.mult - 1); T.lv = Math.max(0, T.lv - 1); T.hits.set(P.id, w.t); }
+      // sarımsak kolyesi ilk dişi geri sektirir ve kopar; ikinci diş boynu bulur
+      if (P.A.kokulu && !P.kopuk && !(m.pierce || lv >= 2 || big) && src !== 'ay') {
+        P.kopuk = true; say('koku', { P }); if (src === 'dis') { T.dir = -T.dir; T.trav = Math.max(T.trav, K.armed + 0.01); w.mult = Math.max(1, w.mult - 1); T.hits.set(P.id, w.t); }
         P.stun = 0.4; return 'koku';
       }
       if (P.tip === 'horoz' && P.tel > 0) { say('sus', { P }); w.pot += 5 * w.mult; }
-      P.zirh = 0; P.hp -= P.A.hp > 1 ? m.power + (big ? 1 : 0) : 1;
+      const kac = P.A.hp > 1 ? Math.min(P.hp, m.power + (big ? 1 : 0)) : 1; P.zirh = 0; P.hp -= kac;
       const x = { a: P.a, h: P.h + (P.tip === 'zurafa' && T ? clamp(T.h || MOUTH, 24, 80) : MOUTH), P, src, son: P.hp <= 0, lv };
-      say('isir', x); x.n = w.chain; x.mult = w.mult; reward(P.A.kan, x); x.n = w.chain;
+      say('isir', x); x.n = w.chain; x.mult = w.mult; reward(P.A.kan * kac, x, kac); x.n = w.chain;
       if (T && src === 'dis') { T.latch = P.hp > 0 ? 0.07 : 0.03; if (++T.eat >= m.cap && !T.full) { T.full = true; say('doydu', { a: P.a }); } }
       if (m.k('boza')) for (const Q of w.people) if (Q !== P && !Q.dead && Math.abs(angDiff(P.a, Q.a)) * w.R < 48) { Q.froze = 1.5; cancel(Q); }
       if (P.hp <= 0) {
@@ -200,7 +202,7 @@
     const toothV = lv => K.v0 * m.tv * Math.min(K.vMax, 1 + K.vStep * lv) * (w.p.rage > 0 ? 1.35 : 1);
     function launch(q) {
       const T = w.T, p = w.p; T.st = 'fly'; T.a = p.a; T.h = p.h + MOUTH; T.dir = p.face; T.trav = 0; T.ttc = 9; T.latch = 0; T.hits.clear(); T.v = toothV(T.lv); T.gt = 0; T.eat = 0; T.full = false; T.air = 0;
-      if (m.k('ip')) { w.ropes.push({ a: p.a, t: 7, n: m.k('ip') * 2 }); if (w.ropes.length > 2 + m.k('ip')) w.ropes.shift(); }
+      if (m.k('ip')) { w.ropes.push({ a: p.a, t: 10, n: m.k('ip') * 2 }); if (w.ropes.length > 2 + m.k('ip')) w.ropes.shift(); }
       if (q !== undefined && q > 0) { T.lv++; w.mult = Math.min(K.multMax, w.mult + m.volInc); T.v = toothV(T.lv); run.ist.vole++; if (q === 2) run.ist.tam++; }
     }
     function volley(q) {
@@ -242,11 +244,11 @@
         if (T.h < 2) {
           let tv = T.wander, best = null; T.cd -= dt;
           if (m.k('gicirt')) {
-            let bd = 150; for (const P of w.people) if (!P.dead && P.st !== 'fall') { const d = Math.abs(angDiff(T.a, P.a)) * w.R; if (d < bd) { bd = d; best = P; } }
-            if (best) { tv = 84 * sign(angDiff(T.a, best.a)); if (bd < 13 && T.cd <= 0) { T.cd = 0.55; T.vh = 150; bite(best, { dir: sign(tv), lv: 2, h: MOUTH }, 'yer'); } }
+            let bd = 60; for (const P of w.people) if (!P.dead && P.st !== 'fall') { const d = Math.abs(angDiff(T.a, P.a)) * w.R; if (d < bd) { bd = d; best = P; } }
+            tv = 130 * (sign(angDiff(T.a, best ? best.a : p.a)) || 1); if (best) { if (bd < 13 && T.cd <= 0) { T.cd = 0.55; T.vh = 150; bite(best, { dir: sign(tv), lv: 2, h: MOUTH }, 'yer'); } }
           }
           // sahipsiz kalan diş zıplaya zıplaya sahibine döner
-          if (!best) { if (T.gt > 1.1) { tv = 80 * sign(angDiff(T.a, p.a)); if (T.cd <= 0) { T.cd = 0.3; T.vh = 82; } } else if (T.cd <= 0) { T.cd = rnd.range(0.3, 0.6); tv = rnd.range(-30, 30); T.vh = rnd.range(40, 85); } }
+          if (!m.k('gicirt')) { if (T.gt > 1.1) { tv = 80 * sign(angDiff(T.a, p.a)); if (T.cd <= 0) { T.cd = 0.3; T.vh = 82; } } else if (T.cd <= 0) { T.cd = rnd.range(0.3, 0.6); tv = rnd.range(-30, 30); T.vh = rnd.range(40, 85); } }
           T.wander = tv;
           T.a = wrap(T.a + tv / w.R * dt);
         } else T.a = wrap(T.a + T.wander / w.R * dt);
@@ -255,7 +257,7 @@
       }
       // uçuyor
       let v = T.v; if (T.latch > 0) { T.latch -= dt; v *= 0.12; }
-      const W = v / (w.R + T.h), da = T.dir * W * dt, gap0 = ((p.a - T.a) * T.dir % TAU + TAU) % TAU;
+      const dir0 = T.dir, W = v / (w.R + T.h), da = T.dir * W * dt, gap0 = ((p.a - T.a) * T.dir % TAU + TAU) % TAU;
       T.a = wrap(T.a + da); T.trav += Math.abs(da);
       let aim = MOUTH;
       if (m.homing) { let bd = 1.1; for (const P of w.people) { if (P.dead || P.st === 'gone') continue; const d = ((P.a - T.a) * T.dir % TAU + TAU) % TAU; if (d < bd) { bd = d; aim = P.h + (P.tip === 'zurafa' ? 60 : MOUTH); } } if (w.boss && w.boss.tip === 'peri') { const d = ((w.boss.a - T.a) * T.dir % TAU + TAU) % TAU; if (d < bd) { bd = d; aim = w.boss.h + 12; } } if (gap0 < 0.8) aim = p.h + MOUTH; T.h += clamp(aim - T.h, -120 * dt, 120 * dt); }
@@ -264,9 +266,9 @@
       const B = w.bus; if (B.cd <= 0 && Math.abs(angDiff(T.a, B.a)) * (w.R + B.h) < 27 && Math.abs(T.h - B.h) < 20) { B.cd = 9; B.shake = 1; B.drop = 4; B.next = 0.05; w.pot += 8 * w.mult; w.stop = 0.05; say('dolmus', { a: B.a, h: B.h }); }
       // patrona (boss) isabet
       if (w.boss) hitBoss(T);
-      if (T.st !== 'fly') return;
-      if (!T.full) sweep(T, 'dis', 11.5 * m.reach); else for (const P of w.people) if (P.tip === 'disci' && !P.dead && P.stun <= 0 && P.st !== 'fall' && T.dir !== P.face && P.hold <= 0 && T.lv < 4 && !m.ghost && !m.pierce && Math.abs(angDiff(T.a, P.a)) * w.R < 11 && T.h < P.h + 46) { bite(P, T, 'dis'); break; }
-      if (T.st !== 'fly') return;
+      if (T.st !== 'fly' || T.dir !== dir0) return; // sekti: dönüş hesabı bir sonraki adımda
+      if (!T.full) sweep(T, 'dis', 11.5 * m.reach); else for (const P of w.people) if (P.tip === 'disci' && !P.dead && P.stun <= 0 && P.st !== 'fall' && T.dir !== P.face && P.hold <= 0 && !P.bikti && T.lv < 4 && !m.ghost && !m.pierce && Math.abs(angDiff(T.a, P.a)) * w.R < 11 && T.h < P.h + 46) { bite(P, T, 'dis'); break; }
+      if (T.st !== 'fly' || T.dir !== dir0) return;
       // sahibine dönüş
       const gap = ((p.a - T.a) * T.dir % TAU + TAU) % TAU, close = T.v / (w.R + T.h) - T.dir * p.v / w.R; // tam hızla hesapla
       T.ttc = T.trav > K.armed && close > 0.15 ? gap / close + Math.max(0, T.latch) : 9;
@@ -334,7 +336,7 @@
         p.h += p.vh * dt; if (p.h <= 0) { p.h = 0; p.ground = true; say('kon', { v: -p.vh }); p.vh = 0; }
       }
       // güneş ve projektör
-      p.lit = litAt(p.a, p.h + 12); let coneHit = false, ayna = false;
+      p.lit = w.mud <= 0 && litAt(p.a, p.h + 12); let coneHit = false, ayna = false;
       for (const c of w.cones) { const d = angDiff(c.a, p.a) * w.R * c.face; if (d > 4 && d < c.len && p.h < 34 + d * 0.12 && c.k > 0.5) { coneHit = true; ayna = !!c.ayna; } }
       if (p.young > 0) p.burn = 0;
       else if ((p.lit || coneHit) && w.phase !== 'bitti' && !(w.tut && w.tut.step < 9)) { p.burn += dt * K.burn * m.burn * (coneHit && !p.lit ? 1.35 : 1); if (p.burn >= 1) { p.burn = 0.38; hurt(p.lit ? 'gunes' : ayna ? 'ayna' : 'fener'); } } else p.burn = Math.max(0, p.burn - dt * K.cool);
@@ -372,9 +374,9 @@
         if (P.stun > 0) continue;
         let tv = 0; P.t -= dt;
         if (P.halay !== undefined && w.halay) { P.face = w.halay.dir; P.panic = 0; P.v += clamp(24 * P.face - P.v, -300 * dt, 300 * dt); P.a = wrap(P.a + P.v / w.R * dt); continue; }
-        if (P.hold > 0) { // çalınan dişle kaçış
+        if (P.hold > 0) { // kaptığı dişi inceleyerek kaçar, takma olduğunu anlayınca sahibine geri fırlatır
           P.hold -= dt; P.face = -sign(dp) || 1; tv = 66 * P.face;
-          if (P.hold <= 0 && T.by === P) { T.st = 'ground'; T.by = null; T.gt = 0; T.vh = 150; T.wander = -P.face * 50; say('atti', { P }); P.stun = 0.6; P.bikti = true; }
+          if (P.hold <= 0 && T.by === P) { T.st = 'fly'; T.by = null; T.a = P.a; T.h = MOUTH; T.dir = sign(dp) || 1; T.trav = K.armed + 0.01; T.ttc = 9; T.lv = 4; T.v = toothV(0); T.latch = 0; T.air = 0; T.hits.clear(); T.eat = m.cap; T.full = true; say('atti', { P }); P.stun = 0.6; P.bikti = true; }
         } else if (P.panic > 0) { P.panic -= dt; P.face = -sign(dp) || 1; tv = (A.v * 2 + 26) * P.face; }
         else if (P.tel > 0) { // hazırlık (telegraf) süresi
           P.tel -= dt; tv = 0;
@@ -395,7 +397,7 @@
       for (let i = w.people.length - 1; i >= 0; i--) if (w.people[i].dead) w.people.splice(i, 1);
     }
     function think(P, dt, dp, ad, lit) {
-      const T = w.T; P.act -= dt; const hard = Math.min(1, n / 12);
+      const T = w.T; P.act -= dt; const hard = Math.min(1.5, n / 12);
       if (w.phase === 'bitti' || w.phase === 'oldu') return;
       switch (P.tip) {
         case 'avci': if (P.act <= 0 && ad < w.R * 2.3) { P.tel = 0.95 - 0.2 * hard; P.act = rnd.range(3.6, 5) - 1.1 * hard; P.face = sign(dp) || 1; say('nisan', { P }); } break;
@@ -405,8 +407,9 @@
         case 'horoz': if (P.act <= 0) { P.tel = 0.95; P.act = rnd.range(5.5, 8) - 1.6 * hard; say('horozHazir', { P }); } break;
         case 'bekci': { const on = !lit; P.lamp = clamp((P.lamp || 0) + (on ? dt * 3 : -dt * 4), 0, 1); if (ad < 130 && P.act <= 0) { P.face = sign(dp) || 1; P.go = true; P.t = 1.6; P.act = rnd.range(2.2, 3.6); } if (P.lamp > 0.05) w.cones.push({ a: P.a, face: P.face, len: 84, k: P.lamp, P }); break; }
         case 'disci': // dişin geldiği yöne döner; yerdeki dişe koşar
-          if (T.st === 'fly' && P.act <= 0) { const want = -T.dir; if (P.face !== want) { P.face = want; say('disciDondu', { P }); } P.act = 0.75 - 0.25 * hard; P.go = false; P.t = 0.8; }
-          else if (T.st === 'ground' && T.gt > 0.9 && T.guard <= 0 && !P.bikti && !m.ghost) { const d = angDiff(P.a, T.a) * w.R; P.face = sign(d); P.go = true; P.t = 0.3; P.v += P.face * 160 * dt; if (Math.abs(d) < 12 && T.h < 20) { T.st = 'held'; T.by = P; P.hold = 3.8; say('kapti', { P }); } }
+          // sırtı dönükken fark etmesi biraz sürer: o arada gelen diş ensesini bulur
+          if (T.st === 'fly' && !P.bikti) { if (P.face === T.dir) { P.don = (P.don || 0) + dt; if (P.don > 0.7 - 0.25 * hard) { P.don = 0; P.face = -T.dir; say('disciDondu', { P }); } } else P.don = 0; P.go = false; P.t = 0.3; }
+          else if (T.st === 'ground' && T.gt > 0.9 && T.guard <= 0 && !P.bikti && !m.ghost) { const d = angDiff(P.a, T.a) * w.R; P.face = sign(d); P.go = true; P.t = 0.3; P.v += P.face * 160 * dt; if (Math.abs(d) < 12 && T.h < 20) { T.st = 'held'; T.by = P; P.hold = 1.9; say('kapti', { P }); } }
           break;
       }
     }
@@ -426,6 +429,8 @@
         const da = s.dir * s.v / (w.R + s.h) * dt; s.a = wrap(s.a + da); s.trav += Math.abs(da);
         if (s.grav) { s.vh -= s.grav * dt; s.h += s.vh * dt; if (s.h <= 3) { s.dead = true; if (s.tip === 'sarimsak') { w.clouds.push({ a: s.a, t: 3.2 }); say('patladi', { a: s.a }); } else if (s.bounce > 0) { s.dead = false; s.bounce--; s.h = 3; s.vh = Math.abs(s.vh) * 0.4; } else if (s.roll) { s.dead = false; s.grav = 0; s.vh = 0; s.h = 7; } } }
         if (s.trav > s.life) { s.dead = true; if (s.tip === 'kazik') say('saplandi', { a: s.a }); }
+        if (s.dead) continue;
+        if (!s.own && s.h < 42) for (const r of w.ropes) if (r.n > 0 && Math.abs(angDiff(s.a, r.a)) * w.R < 8) { r.n--; s.dead = true; say('kirdi', { a: s.a, h: s.h }); break; }
         if (s.dead) continue;
         // bekçinin, avcının kendi malı döner dolaşır
         if (s.own || s.trav > 4.4) for (const P of w.people) {
@@ -458,7 +463,7 @@
       const B = w.bus; B.a = wrap(B.a + B.dir * B.v / (w.R + B.h) * dt); if (B.cd > 0) B.cd -= dt; if (B.shake > 0) B.shake = Math.max(0, B.shake - dt); B.next -= dt;
       if (B.next <= 0 && w.phase !== 'bitti' && w.phase !== 'oldu') {
         const cap = w.pop + (B.drop > 0 ? 4 : 0);
-        if (w.people.length < cap) { const P = person(o.tut ? 'koylu' : pickType(), B.a, B.h - 16); P.vh = 24; say('indir', { P, a: B.a }); B.next = B.drop > 0 ? 0.13 : w.spawnT * rnd.range(0.75, 1.3); if (B.drop > 0) B.drop--; } else { B.next = 0.3; B.drop = 0; }
+        if (w.people.length < cap) { const P = person(o.tut ? 'koylu' : pickType(), B.a, B.h - 16); P.vh = 24; say('indir', { P, a: B.a }); B.next = B.drop > 0 ? 0.13 : !o.tut && !w.boss && w.phase === 'oyun' && w.people.length < Math.min(w.pop, 6 + (n >> 2)) ? 0.5 : w.spawnT * rnd.range(0.75, 1.3); if (B.drop > 0) B.drop--; } else { B.next = 0.3; B.drop = 0; }
       }
     }
 
@@ -504,17 +509,17 @@
       const dp = angDiff(B.a, p.a) * w.R, ad = Math.abs(dp), hard = 1 - B.hp / B.max; B.cone = null;
       if (B.st === 'oldu') { if (B.t <= 0) { w.boss = null; callCoffin(); } return; }
       if (B.st === 'giris') { if (B.t <= 0) { B.st = 'yuru'; B.t = 1.4; } return; }
-      if (p.young > 0 && ad < 26 && p.h < B.h + 60 && p.h + 40 > B.h && B.inv <= 0) bossHurt(1, p.face);
+      if (p.young > 0 && ad < 26 && p.h < B.h + 60 && p.h + 40 > B.h && B.inv <= 0) { bossHurt(1, p.face); B.inv = 1.1; } // delikanlı tek başına bitirmesin, dişe de iş kalsın
       if (B.stun > 0) { B.stun -= dt; B.v = 0; return; }
       const mv = v => { B.a = wrap(B.a + v / w.R * dt); B.v = v; };
       if (w.phase === 'oldu') return;
       if (B.tip === 'helsing') {
         B.face = sign(dp) || 1;
-        if (B.st === 'yuru') { mv(ad > 60 ? 30 * B.face : 0); if (B.t <= 0) { const r = rnd(); B.st = r < 0.4 ? 'iki' : r < 0.72 ? 'seri' : 'peynir'; B.t = 1 - 0.25 * hard; B.shots = B.st === 'seri' ? 2 + Math.round(hard) : 1; say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'helsing' }); } }
+        if (B.st === 'yuru') { mv(ad > 60 ? 30 * B.face : 0); if (B.t <= 0) { const r = rnd(); B.st = r < 0.4 ? 'iki' : r < 0.72 ? 'seri' : 'peynir'; B.t = 1.15 - 0.3 * hard; B.shots = B.st === 'seri' ? 2 + Math.round(hard) : 1; say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'helsing' }); } }
         else if (B.t <= 0) {
           const v = 188 + 44 * hard;
           if (B.st === 'iki') { shot('kazik', B.a + 0.12, 15, 1, v, {}); shot('kazik', B.a - 0.12, 15, -1, v, {}); } else if (B.st === 'peynir') shot('peynir', B.a + B.face * 0.14, 11, B.face, 128 + 40 * hard, { r: 13, life: TAU * 0.98 }); else shot('kazik', B.a + B.face * 0.12, 15, B.face, v, {});
-          say('yay', { P: B }); if (--B.shots > 0) B.t = 0.9 - 0.08 * hard; else { B.st = 'yuru'; B.t = 2.4 - hard; }
+          say('yay', { P: B }); if (--B.shots > 0) B.t = 0.9 - 0.08 * hard; else { B.st = 'yuru'; B.t = 3.2 - 1.2 * hard; }
         }
       } else if (B.tip === 'basdisci') {
         if (B.st === 'yuru') { B.face = w.T.st === 'fly' ? -w.T.dir : sign(dp) || 1; mv(ad > 50 ? 26 * sign(dp) : 0); if (B.t <= 0) { const r = rnd(); B.st = r < 0.55 ? 'gaz' : 'aynaHazir'; B.t = B.st === 'gaz' ? 0.95 - 0.25 * hard : 0.6; B.dir = sign(dp) || 1; B.face = B.dir; say('bossHazir', { tip: B.st, a: B.a }); if (rnd() < 0.5) say('laf', { P: B, k: 'basdisci' }); } }

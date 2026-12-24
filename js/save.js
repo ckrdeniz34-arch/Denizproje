@@ -21,7 +21,9 @@
     if (typeof d.takim === 'string' && f.takimlar[d.takim] && DD.Data.TAKIM[d.takim]) f.takim = d.takim;
     ['genc', 'doydu'].forEach(k => { if (d[k]) f[k] = 1; });
     const y = d.yarim, D = DD.Data, sel = y => y.asama === 'kart' || y.asama === 'harita' || (isObj(y.sel) && !!D.GEZEGEN[y.sel.key]);
-    if (isObj(y) && isObj(y.run) && isObj(y.run.kart) && isObj(y.run.ist) && num(y.run.gece, 0) >= 1 && num(y.run.hp, 0) >= 1 && D.TAKIM[y.run.takim] && Object.keys(y.run.kart).every(k => D.KART[k]) && sel(y)) f.yarim = y;
+    if (isObj(y) && isObj(y.run) && isObj(y.run.kart) && isObj(y.run.ist) && num(y.run.gece, 0) >= 1 && num(y.run.hp, 0) >= 1 && D.TAKIM[y.run.takim] && num(y.run.kan, -1) >= 0 && num(y.run.maxHp, 0) >= 1 && sel(y)) {
+      Object.keys(y.run.kart).forEach(k => { if (!D.KART[k]) delete y.run.kart[k]; }); if (!isObj(y.run.sec) || !D.GEZEGEN[y.run.sec.key]) y.run.sec = null; if (!isObj(y.run.ist.tur)) y.run.ist.tur = {}; f.yarim = y;
+    }
     return f;
   }
   // Yeni olan (seq'i büyük) para, takım ve ayarlarda söz sahibi; kazanımlar ikisinden de alınır
