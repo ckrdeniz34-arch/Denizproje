@@ -11,12 +11,13 @@ window.hazir = (async () => {
   }
   if (D.yerler) { for (const y of D.yerler) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/45-yer-${y}.js`; s.onload = ok; s.onerror = () => no(new Error('yok: ' + s.src)); document.body.appendChild(s); }); await V.yerlestir(); }
   const boy = () => { C.boyut(innerWidth, innerHeight, D.oran || Math.min(devicePixelRatio, 1.8), 0); G.yerlesim(innerWidth, innerHeight); }; addEventListener('resize', boy); boy(); G.kur(document.getElementById('kat')); G.acik = true;
-  O.kur(D.taraf || 1); O.koy(...(D.yer || [-60, 150, Math.PI])); KD.Kam.sifirla(D.yaw || 0); O.acikGuc = D.guc === undefined ? 2 : D.guc; O.ozel = D.ozel || 0; Object.assign(KD.YOL, D.yol || {});
+  KD.Savas.kur(); O.kur(D.taraf || 1); O.koy(...(D.yer || [-60, 150, Math.PI])); KD.Kam.sifirla(D.yaw || 0); O.acikGuc = D.guc === undefined ? 2 : D.guc; O.ozel = D.ozel || 0; Object.assign(KD.YOL, D.yol || {});
   for (const b of D.birim || []) B.dogur(b[0], b[1], b[2], Object.assign({ yon: Math.atan2(O.x - b[1], O.z - b[2]) }, b[3]));
-  const LG = window.OLAY = []; for (const e of ['vurus', 'olum', 'sersem', 'hasarAldi', 'tamZamani', 'bitiris', 'guc', 'ulti', 'kalkan', 'kalkanKir', 'dustu', 'kalkti', 'beyaz', 'savur']) KD.on(e, d => { if (LG.length < 4000) LG.push([G.zaman().toFixed(2), e, d && (d.ad || d.id || (d.b && d.b.t ? d.b.t.id : '') || ''), d && d.hasar ? Math.round(d.hasar) : '', d && d.oldu ? 'OLDU' : ''].join(' ')); });
+  if (D.savas) { KD.Savas.yeniOyun(O.taraf); for (const id of D.benim || []) KD.Bolge.id[id].sahip = O.taraf; KD.Bolge.boya(); KD.Savas.uygula(); KD.Savas.acik = true; KD.Savas.ilkKisa = !!D.ilkKisa; if (D.guc !== undefined) O.acikGuc = D.guc; }
+  const LG = window.OLAY = []; for (const e of ['vurus', 'olum', 'sersem', 'hasarAldi', 'tamZamani', 'bitiris', 'guc', 'ulti', 'kalkan', 'kalkanKir', 'dustu', 'kalkti', 'beyaz', 'savur', 'bolgeyeGir', 'nobetDustu', 'muhurKirildi', 'tasBasla', 'dalga', 'komutanGeldi', 'uyandirHazir', 'uyandir', 'bolgeAlindi', 'bolgeDustu', 'akin', 'seviye', 'kartlar', 'kartSecildi', 'yoldasGeldi']) KD.on(e, d => { if (LG.length < 4000) LG.push([G.zaman().toFixed(2), e, d && (d.ad || d.id || (d.b && d.b.t ? d.b.t.id : '') || ''), d && d.hasar ? Math.round(d.hasar) : '', d && d.oldu ? 'OLDU' : ''].join(' ')); });
   const KP = { suzul: 'suzul', yarasa: 'yarasa' };
   A.sistemler.push({
-    adim: (dt, w) => { O.adim(dt); DV.adim(dt, w); B.adim(w); },
+    adim: (dt, w) => { O.adim(dt); DV.adim(dt, w); B.adim(w); KD.Bolge.guncelle(dt); KD.Savas.adim(dt, w); },
     ciz: (a, dt) => {
       O.ciz(a, dt); B.ciz(a, dt); KD.Isik.guncelle(O.cx, O.cy, O.cz, dt); const dv = DV.yakin < 14 && O.durum !== 'suzul' && O.durum !== 'yarasa'; KD.Kam.kip_(KP[O.durum] || (O.dort && O.hiz > 6 ? 'dortnal' : dv ? 'dovus' : O.depar ? 'kosu' : 'kesif'), dv ? 0.6 : 0.45); C.gMerkez = { x: O.cx, y: O.cy + 1, z: O.cz };
       KD.Kam.guncelle(dt, { x: O.cx, y: O.cy, z: O.cz, hiz: O.hiz, yonK: O.hiz > 0.5 && !dv ? O.cyon : null, havada: !O.yerde, donus: O.dort ? 60 : O.depar ? 55 : O.durum === 'yarasa' ? 75 : 45 }, dv && DV.hedef ? { x: DV.hedef.x, z: DV.hedef.z } : null);
@@ -35,7 +36,18 @@ window.hazir = (async () => {
       if (izle && i % (izle * 60) === 0) L.push(`t${(i / 60).toFixed(0)} ${O.durum} can ${O.can.toFixed(0)}/${O.canM} ozel ${O.ozel.toFixed(0)} dusman ${canli()} yakin ${DV.yakin.toFixed(1)}`);
       if (!canli()) { L.push(`BITTI ${(i / 60).toFixed(1)} sn can ${O.can.toFixed(0)} dusme ${DV.dusSay || 0} tam ${DV.tamSay || 0} bitiris ${DV.bitSay || 0}`); break; }
     } A.ciz(1, 1 / 60); return L; };
-  window.oynat = (l, izle) => {
+  // savaş botu: bölgeyi alana kadar nöbetlere koşar, dövüşür, taşa dokunur
+  const savasBot = (id, sn, izle, usta) => {
+    const S = KD.Savas, b = KD.Bolge.id[id], L = [], yuru = (x, z) => { const a = Math.atan2(x - O.x, z - O.z), y = KD.Kam.yaw; G.x = Math.cos(y) * Math.sin(a) - Math.sin(y) * Math.cos(a); G.y = -Math.sin(y) * Math.sin(a) - Math.cos(y) * Math.cos(a); G.buyuk = 1; G.itme = 56; }; let son = '';
+    if (Math.hypot(O.x - b.tx, O.z - b.tz) > 120) { const a = Math.atan2(-b.tx, -b.tz); O.koy(b.tx + Math.sin(a) * 90, b.tz + Math.cos(a) * 90, a + Math.PI); }
+    let kacacak = null, kac = 0; for (let i = 0; i < sn * 60; i++) {
+      let t = null; for (const s of DV.isaretler) if (s.kahraman && s.kalan < 0.16 && s.kalan > 0.02 && DV.icinde(s, O.x, O.z, 0.4)) t = s; if (t && t.b !== kacacak) { kacacak = t.b; if (Math.random() < usta) kac = 4; } if (!t) kacacak = null; bas('kac', kac > 0); kac--;
+      const sv = b.sv, h = DV.hedefSec(26, true); G.x = G.y = G.buyuk = G.itme = 0; let sal = false; if (h && (h.uyanik || DV.yakin < 20) && Math.hypot(h.x - O.x, h.z - O.z) < 26) { const d = Math.hypot(h.x - O.x, h.z - O.z); if (d > 3) yuru(h.x, h.z); sal = d < 6 && i % 60 < 60 * (0.55 + 0.45 * usta); } else if (sv && sv.asama === 1) { for (let k = 0; k < 3; k++) if (sv.nobet[k] !== 2) { yuru(b.yer.nobet[k][0], b.yer.nobet[k][1]); break; } } else { const d = Math.hypot(b.tx - O.x, b.tz - O.z); if (d > 2.6) yuru(b.tx, b.tz); if (DV.dokunHazir) sal = true; }
+      bas('saldir', sal); if (O.acikGuc) { bas('guc1', DV.yakin < 7 && i % 90 < 4); bas('guc2', DV.yakin < 7 && i % 130 < 4); } bas('ulti', DV.yakin < 9 && i % 50 < 4); adim(); if (S.secim && i % 30 === 0) S.secim.sec(0);
+      const a = sv ? `${sv.asama}:${sv.nobet.join('')}:${sv.dalga}:${Math.round(sv.dolum * 100)}` : '-'; if (a !== son || (izle && i % (izle * 60) === 0)) { son = a; L.push(`t${(i / 60).toFixed(0)} [${a}] ${O.durum} can ${O.can.toFixed(0)}/${O.canM} ozel ${O.ozel.toFixed(0)} dusman ${canli()} yoldas ${B.liste.filter(b => b.yoldas && !b.olu).length} (${O.x.toFixed(0)},${O.z.toFixed(0)}) dus ${DV.dusSay || 0} tam ${DV.tamSay || 0} bit ${DV.bitSay || 0}`); }
+      if (b.sahip === O.taraf && i > 60 && !KD.Bolge.dalga) { L.push(`ALINDI ${(i / 60).toFixed(0)} sn, seviye ${S.seviye} tp ${S.tp.toFixed(0)} s ${S.sayi()}`); break; } }
+    A.ciz(1, 1 / 60); return L; };
+  window.oynat = (l, izle) => { if (l.savas) return savasBot(l.savas, l.sn || 240, l.izle, l.usta === undefined ? 0.6 : l.usta);
     if (l.bot) return bot(l.bot, l.izle, l.usta); const L = [];
     for (const [n, g] of l) { G.x = g.x || 0; G.y = g.y || 0; G.buyuk = Math.hypot(G.x, G.y); G.itme = G.buyuk * 56; for (const a in G.tus) bas(a, !!g[a]); for (let i = 0; i < n; i++) { adim(); if (izle && i % izle === 0) L.push([O.durum, O.x.toFixed(1), O.y.toFixed(1), O.z.toFixed(1), O.hiz.toFixed(1)].join(' ')); } }
     A.ciz(1, 1 / 60); return L; };
