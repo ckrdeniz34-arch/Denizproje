@@ -1,0 +1,42 @@
+/* Geliştirme sayfası: seçeneklerle sahne kurar, elle ya da botla oynatır. window.DENE seçenekleri, window.oynat(liste) adımları işler. */
+window.hazir = (async () => {
+  const D = window.DENE || {}, C = KD.C, A = KD.Ana, O = KD.O, DV = KD.Dovus, B = KD.B, G = KD.Girdi, V = KD.Varlik;
+  if (!C.kur(document.getElementById('c'))) return 'webgl2 yok';
+  C.golgeKur(1024); KD.Kal.kur(); C.dGolgeKur(2048, 80); await V.dunya(); await V.klipler();
+  for (const b of KD.Bolge.liste) b.sahip = D.sahip === undefined ? 2 : D.sahip; KD.Bolge.boya(); KD.Gok.gece(D.gece === undefined ? 0 : D.gece);
+  for (const k of D.kar || []) await V.karakter(k);
+  for (const y of D.yapi || []) {
+    await V.yapi(y.ad, y.o || { adet: 200 }); for (const k of y.koy || []) V.koy(y.ad, ...k);
+    if (y.sac) { const r = KD.M.RNG(y.sac[4] || 1); for (let i = 0; i < y.sac[0]; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * y.sac[3]; V.koy(y.ad, y.sac[1] + Math.cos(a) * d, y.sac[2] + Math.sin(a) * d, r() * 6.28, 0.8 + r() * 0.5, 0.85 + r() * 0.3, -0.1); } }
+  }
+  const boy = () => { C.boyut(innerWidth, innerHeight, D.oran || Math.min(devicePixelRatio, 1.8), 0); G.yerlesim(innerWidth, innerHeight); }; addEventListener('resize', boy); boy(); G.kur(document.getElementById('kat')); G.acik = true;
+  O.kur(D.taraf || 1); O.koy(...(D.yer || [-60, 150, Math.PI])); KD.Kam.sifirla(D.yaw || 0); O.acikGuc = D.guc === undefined ? 2 : D.guc; O.ozel = D.ozel || 0; Object.assign(KD.YOL, D.yol || {});
+  for (const b of D.birim || []) B.dogur(b[0], b[1], b[2], Object.assign({ yon: Math.atan2(O.x - b[1], O.z - b[2]) }, b[3]));
+  const LG = window.OLAY = []; for (const e of ['vurus', 'olum', 'sersem', 'hasarAldi', 'tamZamani', 'bitiris', 'guc', 'ulti', 'kalkan', 'kalkanKir', 'dustu', 'kalkti', 'beyaz', 'savur']) KD.on(e, d => { if (LG.length < 4000) LG.push([G.zaman().toFixed(2), e, d && (d.ad || d.id || (d.b && d.b.t ? d.b.t.id : '') || ''), d && d.hasar ? Math.round(d.hasar) : '', d && d.oldu ? 'OLDU' : ''].join(' ')); });
+  const KP = { suzul: 'suzul', yarasa: 'yarasa' };
+  A.sistemler.push({
+    adim: (dt, w) => { O.adim(dt); DV.adim(dt, w); B.adim(w); },
+    ciz: (a, dt) => {
+      O.ciz(a, dt); B.ciz(a, dt); const dv = DV.yakin < 14 && O.durum !== 'suzul' && O.durum !== 'yarasa'; KD.Kam.kip_(KP[O.durum] || (O.dort && O.hiz > 6 ? 'dortnal' : dv ? 'dovus' : O.depar ? 'kosu' : 'kesif'), dv ? 0.6 : 0.45); C.gMerkez = { x: O.cx, y: O.cy + 1, z: O.cz };
+      KD.Kam.guncelle(dt, { x: O.cx, y: O.cy, z: O.cz, hiz: O.hiz, yonK: O.hiz > 0.5 && !dv ? O.cyon : null, havada: !O.yerde, donus: O.dort ? 60 : O.depar ? 55 : O.durum === 'yarasa' ? 75 : 45 }, dv && DV.hedef ? { x: DV.hedef.x, z: DV.hedef.z } : null);
+    } });
+  const bas = (a, v) => { const b = G.tus[a]; if (v && !b.basili) { b.basili = true; b.bas = G.zaman(); b.sure = 0; } else if (!v && b.basili) { b.basili = false; b.birak = G.zaman(); } };
+  const adim = () => { A.adim(1 / 60); for (const s of A.sistemler) if (s.ciz) s.ciz(1, 1 / 60); };
+  const canli = () => B.liste.filter(b => !b.olu && b.taraf !== O.taraf).length;
+  // bot: yaklaşır, basılı tutar, beyazda kaçar (usta: kaçma payı 0..1)
+  const bot = (sn, izle, usta) => {
+    const L = []; let kacacak = null, kac = 0;
+    for (let i = 0; i < sn * 60; i++) {
+      let t = null; for (const s of DV.isaretler) if (s.kahraman && s.kalan < 0.16 && s.kalan > 0.02 && DV.icinde(s, O.x, O.z, 0.4)) t = s;
+      if (t && t.b !== kacacak) { kacacak = t.b; if (Math.random() < (usta === undefined ? 1 : usta)) kac = 4; } if (!t) kacacak = null; bas('kac', kac > 0); kac--;
+      const h = DV.hedefSec(30, true); if (h && DV.yakin > 3) { const a = Math.atan2(h.x - O.x, h.z - O.z), y = KD.Kam.yaw; G.x = Math.cos(y) * Math.sin(a) - Math.sin(y) * Math.cos(a); G.y = -Math.sin(y) * Math.sin(a) - Math.cos(y) * Math.cos(a); G.buyuk = 1; G.itme = 40; } else G.x = G.y = G.buyuk = 0;
+      bas('saldir', DV.yakin < 6); if (D.gucsuz !== 1) { bas('guc1', DV.yakin < 7 && i % 40 < 4); bas('guc2', DV.yakin < 7 && i % 60 < 4); bas('ulti', i % 50 < 4); } adim();
+      if (izle && i % (izle * 60) === 0) L.push(`t${(i / 60).toFixed(0)} ${O.durum} can ${O.can.toFixed(0)}/${O.canM} ozel ${O.ozel.toFixed(0)} dusman ${canli()} yakin ${DV.yakin.toFixed(1)}`);
+      if (!canli()) { L.push(`BITTI ${(i / 60).toFixed(1)} sn can ${O.can.toFixed(0)} dusme ${DV.dusSay || 0} tam ${DV.tamSay || 0} bitiris ${DV.bitSay || 0}`); break; }
+    } A.ciz(1, 1 / 60); return L; };
+  window.oynat = (l, izle) => {
+    if (l.bot) return bot(l.bot, l.izle, l.usta); const L = [];
+    for (const [n, g] of l) { G.x = g.x || 0; G.y = g.y || 0; G.buyuk = Math.hypot(G.x, G.y); G.itme = G.buyuk * 56; for (const a in G.tus) bas(a, !!g[a]); for (let i = 0; i < n; i++) { adim(); if (izle && i % izle === 0) L.push([O.durum, O.x.toFixed(1), O.y.toFixed(1), O.z.toFixed(1), O.hiz.toFixed(1)].join(' ')); } }
+    A.ciz(1, 1 / 60); return L; };
+  if (!D.elle) A.basla(); return 'tamam';
+})();
