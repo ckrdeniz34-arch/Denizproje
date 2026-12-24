@@ -104,6 +104,42 @@ def insan(m, ek=()):
     for n, p, c, j, w in INSAN: s.ekle(n, p, g(r[j][0]), c)
     s.yonlendir({'head': g(r['head'][1]) - g(r['head'][0]), 'fing2_l': g(r['finger3-3.L'][1]) - g(r['finger3-2.L'][0]), 'fing2_r': g(r['finger3-3.R'][1]) - g(r['finger3-2.R'][0]), 'thumb_l': g(r['finger1-3.L'][1]) - g(r['finger1-1.L'][0]), 'thumb_r': g(r['finger1-3.R'][1]) - g(r['finger1-1.R'][0]), 'ball_l': g(r['toe3-3.L'][1]) - g(r['toe3-1.L'][0]), 'ball_r': g(r['toe3-3.R'][1]) - g(r['toe3-1.R'][0])}); return s
 
+def oranla(m, boy=None, kal=None, kay=None, kafa=1.0):
+    """MH gövdesinin oranlarını değiştir (yerinde): boy {kemik: uzunluk çarpanı}, kal {kemik: kalınlık çarpanı}, kay {eklem: glTF metre kayma, altındakiler de kayar}, kafa: baş büyüklüğü.
+    Kemik adı '_l/_r' olmadan yazılırsa iki yana da uygulanır. Eklem küpleri ve yardımcı ağlar da birlikte gider, sonra insan(m) çağrılır."""
+    from scipy.spatial import cKDTree
+    boy, kal, kay = boy or {}, kal or {}, kay or {}; r = m.rig(); par = {x[0]: x[1] for x in INSAN}; J0 = {x[0]: g(r[x[3]][0]) for x in INSAN}; f = lambda d, n: d.get(n, d.get(n[:-2], 1.0) if n[-2:] in ('_l', '_r') else 1.0)
+    kid = {'pelvis': 'spine_01', 'spine_01': 'spine_02', 'spine_02': 'spine_03', 'spine_03': 'neck', 'neck': 'head'}
+    for a in 'lr': kid.update({f'{x}_{a}': f'{y}_{a}' for x, y in (('clavicle', 'upperarm'), ('upperarm', 'lowerarm'), ('lowerarm', 'hand'), ('hand', 'fing1'), ('fing1', 'fing2'), ('thigh', 'calf'), ('calf', 'foot'), ('foot', 'ball'))})
+    def off(n):
+        if n in kay: return np.array(kay[n], float)
+        if n[:-2] in kay and n[-2:] in ('_l', '_r'): return np.array(kay[n[:-2]], float) * ([1, 1, 1] if n.endswith('_l') else [-1, 1, 1])
+        return np.zeros(3)
+    J1 = {}
+    for n, p, *_ in INSAN:
+        if p is None: J1[n] = J0[n].copy(); continue
+        d = J0[n] - J0[p]
+        if p == 'pelvis' and n.startswith('thigh'): d = d * [f(kal, 'pelvis'), 1, 1]
+        elif p == 'spine_03' and n.startswith('clavicle'): d = d * [f(kal, 'spine_03'), f(boy, 'spine_03'), 1]
+        elif kid.get(p) == n: d = d * f(boy, p)
+        elif p in ('hand_l', 'hand_r'): d = d * f(kal, p)
+        J1[n] = J1[p] + d + off(n)
+    A = np.zeros((len(m.v), len(INSAN))); W = m.weights(); ad = {x[0]: i for i, x in enumerate(INSAN)}; kul = set()
+    for n, p, c, j, ws in INSAN:
+        for w in ws or []:
+            kul.add(w)
+            for v, x in W.get(w, []): A[v, ad[n]] += x
+    for w, l in W.items():
+        if w not in kul:
+            for v, x in l: A[v, ad['head']] += x
+    V0 = m.v * .1; t = A.sum(1); var = t > 1e-6; _, i = cKDTree(V0[var]).query(V0[~var]); A[~var] = A[var][i]; A /= A.sum(1, keepdims=True); V1 = np.zeros_like(V0)
+    for n, i in ad.items():
+        c = kid.get(n); th = f(kal, n)
+        if n in ('head', 'jaw'): X = J1['head'] + (V0 - J0['head']) * kafa
+        elif c is None: X = J1[n] + (V0 - J0[n]) * th
+        else: a0, a1 = J0[c] - J0[n], J1[c] - J1[n]; L0 = np.linalg.norm(a0); u = a0 / L0; R = qmat(qfromto(a0, a1)); d = V0 - J0[n]; al = d @ u; pr = d - al[:, None] * u; X = J1[n] + ((al * np.linalg.norm(a1) / L0)[:, None] * u + pr * th) @ R.T
+        V1 += A[:, i:i + 1] * X
+    m.v = V1 * 10; return m
 DORT = ['hips', 'spine_1', 'spine_2', 'spine_3', 'spine_4', 'spine_5', 'head', 'mouth', 'ear_1_l', 'ear_1_r'] + [f'{a}_{b}_{s}' for s in 'lr' for a, bs in (('front_leg', ('shoulder', 'upper', 'lower', 'ankle', 'foot')), ('back_leg', ('upper', 'lower', 'ankle', 'foot', 'toe'))) for b in bs] + ['tail_1', 'tail_2', 'tail_3', 'tail_4']
 def dortayak(olcek=1.0, degis=None):
     """dört ayaklı kurt iskeleti: tilki hareketleriyle (anim_fox) birebir. degis: {ad: glTF konumu} ile eklem kaydır (oran değiştirmek için)"""

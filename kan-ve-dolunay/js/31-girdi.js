@@ -1,0 +1,42 @@
+/* Girdi: sol başparmak yüzen çubuk, sağ başparmak düğmeler ve bakış. Bütün dokunuşlar tek katmandan geçer, düğmeleri kendimiz buluruz.
+   Klavye ve fare de çalışır (bilgisayarda denemek için). */
+(function (KD) {
+  'use strict';
+  const G = KD.Girdi = { x: 0, y: 0, buyuk: 0, itme: 0, bakX: 0, bakY: 0, solak: false, bakHiz: 1, acik: false, kilit: false, cubuk: null, dokunuldu: 0 }, M = KD.M;
+  // sağdan, alttan uzaklık (px) ve çap: dikey, yatay
+  const YER = { saldir: [70, 86, 84, 96, 80, 80], kac: [150, 58, 60, 178, 50, 58], zipla: [60, 178, 66, 66, 166, 62], guc1: [146, 136, 54, 178, 126, 54], guc2: [126, 206, 54, 146, 198, 54], ulti: [54, 262, 62, 66, 246, 60], duraklat: [32, -32, 44, 32, -32, 44] };
+  G.tus = {}; for (const a in YER) G.tus[a] = { ad: a, cx: 0, cy: 0, r: 30, acik: a !== 'guc1' && a !== 'guc2' && a !== 'ulti', basili: false, bas: -9, birak: -9, sure: 0, acilma: 0 };
+  let t = 0; G.zaman = () => t; const par = new Map();
+  G.yerlesim = (W, H) => {
+    G.W = W; G.H = H; const dik = H > W, u = G.u = dik ? M.clamp(Math.min(W / 390, H / 640), 0.86, 1.15) : M.clamp(H / 330, 0.8, 1.1); G.dik = dik;
+    for (const a in YER) { const y = YER[a], o = dik ? 0 : 3, b = G.tus[a]; b.cx = W - y[o] * u; b.cy = y[o + 1] > 0 ? H - y[o + 1] * u : -y[o + 1] * u; b.r = y[o + 2] / 2 * u; if (G.solak && a !== 'duraklat') b.cx = W - b.cx; }
+    G.durak = dik ? { x: 104 * u, y: H - 128 * u } : { x: 118 * u, y: H - 104 * u }; if (G.solak) G.durak.x = W - G.durak.x; KD.yay('yerlesim', G);
+  };
+  const cubukta = (x, y) => { const W = G.W, H = G.H, a = G.solak ? W - x : x; return G.dik ? a > 24 && a < W * 0.48 && y > H * 0.44 && y < H - 24 : a > 24 && a < W * 0.42 && y > H * 0.30 && y < H - 24; };
+  const bul = (x, y) => { let e = null, m = 1e9; for (const a in G.tus) { const b = G.tus[a]; if (!b.acik) continue; const d = Math.hypot(x - b.cx, y - b.cy); if (d < b.r + 8 && d < m) { m = d; e = b; } } return e; };
+  const bas = b => { if (t - b.acilma < 0.25 && b.ad === 'ulti') return; b.basili = true; b.bas = t; b.sure = 0; }, birak = b => { if (b.basili) { b.basili = false; b.birak = t; } };
+  G.ac = (ad, ac) => { const b = G.tus[ad]; if (b.acik !== ac) { b.acik = ac; b.acilma = t; if (!ac) b.basili = false; KD.yay('tusAcildi', b); } };
+  const bak = (dx, dy, dt) => { const hz = Math.hypot(dx, dy) / Math.max(dt, 0.004), k = (hz > 900 ? 1.5 : 1) * G.bakHiz * Math.PI / 180; G.bakX += dx * (G.dik ? 0.42 : 0.30) * k; G.bakY += dy * (G.dik ? 0.26 : 0.22) * k; };
+  const cubukHes = p => { // taban parmağı 56 px'ten geriden izler
+    const c = G.cubuk; let dx = p.x - c.ox, dy = p.y - c.oy, d = Math.hypot(dx, dy); if (d > 56) { const k = (d - 56) / d; c.ox += dx * k; c.oy += dy * k; c.bx += dx * k; c.by += dy * k; dx = p.x - c.ox; dy = p.y - c.oy; d = 56; }
+    c.kx = dx; c.ky = dy; G.itme = d; const m = d < 8 ? 0 : d < 30 ? 0.12 + (d - 8) / 22 * 0.33 : 0.62 + Math.min(1, (d - 30) / 18) * 0.38; G.buyuk = m; G.x = d > 0 ? dx / d * m : 0; G.y = d > 0 ? -dy / d * m : 0; };
+  G.birakHepsi = () => { par.clear(); G.x = G.y = G.buyuk = G.itme = 0; G.cubuk = null; for (const a in G.tus) birak(G.tus[a]); KD.yay('cubuk', null); };
+  G.kur = el => {
+    const yer = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    el.addEventListener('pointerdown', e => {
+      if (!G.acik) return; const [x, y] = yer(e); if (e.pointerType === 'touch' && (Math.max(e.width || 0, e.height || 0) > 80)) return; try { el.setPointerCapture(e.pointerId); } catch (_) { } const p = { x, y, x0: x, y0: y, t0: t, son: performance.now(), rol: 'bak', b: null, kaydi: false }; const b = bul(x, y);
+      if (b) { p.rol = 'tus'; p.b = b; if (b.ad === 'duraklat') p.rol = 'durak'; else bas(b); } else if (x < 24 || x > G.W - 24 || y > G.H - 20) return; else if (!G.cubuk && cubukta(x, y)) { p.rol = 'cubuk'; const bx = G.solak ? Math.min(x, G.W - 80) : Math.max(80, x), by = Math.min(G.H - 80, y); G.cubuk = { ox: x, oy: y, bx, by, kx: 0, ky: 0 }; G.kilit = false; KD.yay('cubuk', G.cubuk); }
+      else if (t - G.dokunuldu < 0.3) KD.yay('ciftDokun', { x, y }); if (p.rol === 'bak') G.dokunuldu = t; par.set(e.pointerId, p); G.parmak = Math.max(G.parmak || 0, par.size); }, { passive: true });
+    el.addEventListener('pointermove', e => { const p = par.get(e.pointerId); if (!p) return; const [x, y] = yer(e), n = performance.now(), dt = (n - p.son) / 1000, dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; p.son = n; if (p.rol === 'cubuk') cubukHes(p); else if (p.rol !== 'durak') { if (!p.kaydi && Math.hypot(x - p.x0, y - p.y0) > (p.rol === 'tus' ? 14 : 3)) { p.kaydi = true; p.b && (p.b.kaydi = true); } if (p.kaydi) { bak(dx, dy, dt); G.sonBak = t; } } }, { passive: true });
+    const son = e => { const p = par.get(e.pointerId); if (!p) return; par.delete(e.pointerId); if (p.rol === 'cubuk') { if (G.kilitAdayi) { G.kilit = true; } else G.kilit = false; G.cubuk = null; G.x = G.y = G.buyuk = G.itme = 0; KD.yay('cubuk', null); } else if (p.rol === 'tus') { birak(p.b); setTimeout(() => { p.b.kaydi = false; }, 0); } else if (p.rol === 'durak') { if (Math.hypot(p.x - p.x0, p.y - p.y0) < 10) KD.yay('duraklat'); } else if (!p.kaydi && t - p.t0 < 0.25) KD.yay('dokun', { x: p.x, y: p.y }); };
+    el.addEventListener('pointerup', son); el.addEventListener('pointercancel', son); el.addEventListener('lostpointercapture', son);
+    for (const a of ['touchstart', 'touchmove']) el.addEventListener(a, e => { if (G.acik && e.cancelable) e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
+    const TK = { KeyJ: 'saldir', KeyK: 'kac', Space: 'zipla', KeyU: 'guc1', KeyI: 'guc2', KeyO: 'ulti' }, bz = {}; const yon = () => { const x = (bz.KeyD ? 1 : 0) - (bz.KeyA ? 1 : 0), y = (bz.KeyW ? 1 : 0) - (bz.KeyS ? 1 : 0), l = Math.hypot(x, y) || 1, m = x || y ? (bz.ShiftLeft ? 0.4 : 1) : 0; G.x = x / l * m; G.y = y / l * m; G.buyuk = m; G.itme = m * 56; };
+    window.addEventListener('keydown', e => { if (!G.acik || e.repeat) return; if (e.code === 'Escape') KD.yay('duraklat'); const a = TK[e.code]; if (a) { if (G.tus[a].acik) bas(G.tus[a]); e.preventDefault(); } else { bz[e.code] = 1; yon(); } });
+    window.addEventListener('keyup', e => { const a = TK[e.code]; if (a) birak(G.tus[a]); else { bz[e.code] = 0; if (G.acik) yon(); } }); window.addEventListener('blur', () => { for (const k in bz) bz[k] = 0; G.birakHepsi(); });
+  };
+  G.adim = dt => { t += dt; for (const a in G.tus) { const b = G.tus[a]; if (b.basili) b.sure += dt; } };
+  // tamponlu basış: son 220 ms içinde basıldıysa bir kez doğru döner
+  G.bastiMi = (ad, tampon) => { const b = G.tus[ad]; if (b.acik && t - b.bas < (tampon || 0.22)) { b.bas = -9; return true; } return false; };
+  G.bakma = o => { o[0] = G.bakX; o[1] = G.bakY; G.bakX = G.bakY = 0; return o; };
+})(window.KD);

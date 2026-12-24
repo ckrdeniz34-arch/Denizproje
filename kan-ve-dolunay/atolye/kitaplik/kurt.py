@@ -8,9 +8,12 @@ from pisir import uygula_mod, yaz_ag
 from mathutils import Vector, noise
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 class Kurtadam:
-    def __init__(s, boy=1.88, kas=1.0, kilo=.55, omuz=1.0, kol=1.0, ayak=1.55, el=1.0, ek=()):
-        m = s.m = MH().macro(muscle=kas, weight=kilo, height=.7, ideal=.6)
+    def __init__(s, boy=1.88, kas=1.0, kilo=.55, omuz=1.0, kol=1.0, ayak=1.55, el=1.0, ek=(), boylar=None, kallar=None, kay=None, height=.7, ideal=.6):
+        """boylar/kallar/kay: rig.oranla çarpanları (GORSEL.md 2.1 tablosu). boy: baş dahil dik boy (m)"""
+        m = s.m = MH().macro(muscle=kas, weight=kilo, height=height, ideal=ideal)
         for n, w in [('torso/torso-vshape-incr', .9 * omuz), ('torso/torso-muscle-dorsi-incr', omuz), ('torso/torso-muscle-pectoral-incr', .6), ('armslegs/#-upperarm-muscle-incr', .8 * kol), ('armslegs/#-upperarm-shoulder-muscle-incr', omuz), ('armslegs/#-lowerarm-muscle-incr', kol), ('armslegs/#-lowerarm-fat-incr', .4 * kol), ('armslegs/#-hand-scale-incr', el), ('armslegs/#-hand-fingers-length-incr', .8 * el), ('armslegs/#-upperleg-muscle-incr', .7), *ek]: m.target(n, w)
+        m.ground()
+        if boylar or kallar or kay: rig.oranla(m, boylar, kallar, kay)
         m.ground(); V = m.verts(); m.v *= boy / V[m.part('body')[0]][:, 2].max(); m.ground(); r = m.rig(); W = m.weights()
         # ayak tarağını uzat: bilekten parmak köküne kadar esner, parmaklar kayar (x yan, y yukarı, z öne; dm)
         for S in 'LR':

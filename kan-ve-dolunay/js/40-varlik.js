@@ -1,0 +1,16 @@
+/* Varlıklar: araziyi, dokuları, karakterleri ve yapıları yükleyip motora tanıtır. Geliştirirken tek tek dosyalardan, yayında paketlerden (KD.PAKET) okur. */
+(function (KD) {
+  'use strict';
+  const T = THREE, Y = KD.Y, V = KD.Varlik = { kar: {}, yap: {} }, R = 'veri/';
+  const px = async u => { const i = await Y.resim(u), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data; c.width = 1; return d; };
+  const dizi = (d, n, k) => { const t = new T.DataArrayTexture(new Uint8Array(d.buffer), n, n, k); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; return t; };
+  V.dunya = async () => {
+    const D = KD.C, U = KD.U, [H, a1, a2, zr, zy, zn, sb, dl, yr, yn, yp] = await Promise.all([Y.ikili(R + 'yuk.bin'), Y.resim(R + 'arazi1.png'), Y.resim(R + 'arazi2.png'), px(R + 'zemin_renk.png'), px(R + 'zemin_yuk.png'), px(R + 'zemin_normal.png'), Y.ikili(R + 'su.bin'), Y.resim(R + 'dalga.png'), px(R + 'yapi_renk.png'), px(R + 'yapi_normal.png'), Y.resim(R + 'yaprak.png')]);
+    for (let i = 0; i < zr.length; i += 4) zr[i + 3] = zy[i]; U.uArazi.value = D.doku(a1); U.uArazi2.value = D.doku(a2); KD.Bolge.kur(); KD.Gok.kur(); KD.Arazi.kur(new Float32Array(H), dizi(zr, 512, 6), dizi(zn, 512, 6)); KD.Su.kur(new Float32Array(sb), 256, D.doku(dl, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping })); KD.Ot.kur(); KD.Yapi.kur(dizi(yr, 512, 16), dizi(yn, 512, 16), D.doku(yp, { anisotropy: 2 })); };
+  V.klipler = async () => { KD.Klip = {}; for (const a of ['insan', 'kurtadam', 'kurt']) { const [j, b] = await Promise.all([Y.json(`${R}k_${a}.json`), Y.ikili(`${R}k_${a}.bin`)]); KD.Klip[a] = new KD.Har.Klipler(j, b); } };
+  // tür: { ad, dosya, klip, adet, kenar }
+  V.karakter = async o => { const f = o.dosya || o.ad, [j, b, r, n, e] = await Promise.all([Y.json(`${R}${f}.json`), Y.ikili(`${R}${f}.bin`), Y.resim(`${R}${f}_renk.png`), Y.resim(`${R}${f}_normal.png`), Y.resim(`${R}${f}_ek.png`)]), d = KD.C.doku; return V.kar[o.ad] = KD.Kal.tur(o.ad, j, b, { renk: d(r), normal: d(n), ek: d(e) }, KD.Klip[o.klip], { adet: o.adet || 24, kenar: o.kenar }); };
+  V.yapi = async (ad, o) => { const [j, b] = await Promise.all([Y.json(`${R}${ad}.json`), Y.ikili(`${R}${ad}.bin`)]); const m = KD.Yapi.model(ad, j, b, o); m.carp = j.carp || (j.ek && j.ek.carp) || []; return V.yap[ad] = m; };
+  // yapıyı koy ve çarpışma şekillerini ekle
+  V.koy = (ad, x, z, yon, olcek, ton, dy) => { const y = KD.Arazi.y(x, z) + (dy || 0), o = KD.Yapi.koy(ad, x, y, z, yon || 0, olcek || 1, ton || 1), m = V.yap[ad]; if (m.carp.length) o.carp = KD.Carp.model(m.carp, x, y, z, yon || 0, olcek || 1); return o; };
+})(window.KD);
