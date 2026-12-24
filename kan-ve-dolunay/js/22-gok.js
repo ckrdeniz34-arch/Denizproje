@@ -19,7 +19,7 @@
     const m = KD.C.malzeme('in vec3 position; uniform mat4 projectionMatrix, viewMatrix; out vec3 vD; void main(){ vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1., 1.); vD = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, 1., 1.); }', `
 in vec3 vD; uniform vec3 uAyR, uAyH; uniform float uTutul;
 float fb(vec2 p){ return gur(p) * .5 + gur(p * 2.1 + 7.) * .27 + gur(p * 4.3 + 3.) * .15 + gur(p * 8.7) * .08; }
-void main(){ vec3 d = normalize(vD); float kan = kanPay(); vec3 c = gokRenk(d, kan), uf = mix(uUfuk[0], uUfuk[1], kan), or_ = mix(uOrta[0], uOrta[1], kan);
+void main(){ vec3 d = normalize(vD); float kan = kanPay(); vec3 c = gokRenk(d, kan) * (1. - .62 * uTutul), uf = mix(uUfuk[0], uUfuk[1], kan), or_ = mix(uOrta[0], uOrta[1], kan);
   float md = dot(d, uAyDisk); vec3 ay = uAyrim.y > .5 ? mix(vec3(.70, .80, .95), vec3(.60, .022, .032), kan) : uAyR, hale = uAyrim.y > .5 ? mix(vec3(.75, .95, 1.15), vec3(1.05, .16, .10), kan) : uAyH; float mp = max(md, 0.);
   c += hale * (pow(mp, 50.) * .10 + pow(mp, 300.) * .16);
   // yıldızlar
