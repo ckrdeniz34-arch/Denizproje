@@ -1,0 +1,5 @@
+import sys, time, math; sys.path.insert(0, 'bl_lib'); T0 = time.time(); import sahne, bpy, numpy as np, giysi as g, kurt, rig
+sahne.temiz(); T = dict(ayaz=dict(kas=1, kilo=.5, boylar=dict(clavicle=1.35, upperarm=1.15, lowerarm=1.22, hand=1.2, thigh=.95, calf=.90), kallar=dict(spine_03=1.38, spine_02=1.18, spine_01=1.06, pelvis=1.05, clavicle=1.3, upperarm=1.48, lowerarm=1.58, hand=1.30, neck=1.9, thigh=1.36, calf=1.2, foot=1.2, ball=1.2), kay=dict(neck=(0, -.05, .09), head=(0, -.03, .06))))
+gri = g.mal('gri', '#5b6680', '#3c465c', .7, kabart=.001, olcek=12, kabart_olcek=90, kirli=.7)
+k = kurt.Kurtadam(boy=1.88, omuz=.6, kol=.5, el=.6, **T['ayaz']); go = k.govde_ag(); H = k.kafa(1.22, ofs=(0, -.02, .0)); [g.boya(o, gri) for o in (go, H['kafatasi'], H['cene'], H['burun'], H['dis'], *H['kulak'], *H['goz'])]
+sahne.goster('k2.png', center=(0, 0, .98), size=2.35, views=(0, 45, 90, 180), res=(460, 640), samples=6); print({n: k.J[n].round(2).tolist() for n in ('neck', 'head', 'upperarm_l', 'hand_l', 'calf_l')}, round(time.time() - T0, 1))

@@ -7,9 +7,9 @@
     const A = {};
     // modeldeki nokta (glTF uzayı) -> dünya
     A.dunya = (o, p) => [o.x + (p[0] * o.c + p[2] * o.s) * o.k, o.y + p[1] * o.k, o.z + (p[2] * o.c - p[0] * o.s) * o.k];
-    // Pişmiş kehribar: ocak, pencere ve kandillerin duvara vuran ışığı köşelere işlidir (aK.w = 0) ve toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6); pencere camı da koyu kehribar olur.
+    // Pişmiş kehribar: ocak, pencere ve kandillerin duvara vuran ışığı köşelere işlidir (aK.w = 0) ve toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6). Pencere camını motor kendisi kehribar yakar.
     // Motorun gölgelendiricisine iki küçük ek; aranan satırlar değişmişse hiçbir şey yapılmaz (o zaman duvar lekeleri sahibin renginde yanar)
-    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material, v = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'), f = t.fragmentShader.replace(/(vec3 lam = [^;]*;)/, '$1 if (fract(vK) > .1) lam = vec3(1.6, .90, .40); else if (abs(vK - 9.) < .1) lam = vec3(1.5, .42, .30);'); if (v !== t.vertexShader && f !== t.fragmentShader) { t.vertexShader = v; t.fragmentShader = f; } } } };
+    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material, v = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'), f = t.fragmentShader.replace(/(vec3 lam = [^;]*;)/, '$1 if (fract(vK) > .1) lam = vec3(1.6, .90, .40);'); if (v !== t.vertexShader && f !== t.fragmentShader) { t.vertexShader = v; t.fragmentShader = f; } } } };
     // modelin içindeki fenerler (ek.isik) sahibin renginde yanar
     A.fenerler = (o, m, ek) => { for (const p of m.ek.isik || []) { const w = A.dunya(o, p); KD.Isiklar.push(Object.assign({ x: w[0], y: w[1], z: w[2], r: 9, alev: 0 }, ek)); } };
     // sokak lambası: kolu (hx, hz) noktasına uzanır
@@ -40,7 +40,7 @@ void main(){ vec4 c = texture(t, vUv); vec2 p = (vUv - .5) * ${KD.DUNYA.boy.toFi
   KD.Yer.push({ ad: 'kervansaray', modeller: [['kervansaray', { adet: 1, lod: 45, uzak: 700 }], ['kervan_kapi', { adet: 1, lod: 40, uzak: 140 }], ['kemer_isik', { adet: 4, uzak: 200, golge: false }], ['vagon', { adet: 4, lod: 30, uzak: 170 }]].concat(YA.ESYA),
     koy() {
       const V = KD.Varlik, yer = KD.Bolge.id.kervansaray.yer = KD.Bolge.id.kervansaray.yer || {}; YA.sicak(['kervansaray']);
-      YA.zemin([['k', 0, 330, -10, 29.4, 23.4], ['k', 3, 330, -10, 29.4, 23.4], ['d', 1, 330, -10, 15.5, 18], ['d', 2, 346, 6, 7.5, 11.5], ['s', 0, 303, -10, 286, -10, 3.4], ['s', 0, 286, -10, 262, -14, 3], ['s', 0, 352, 6, 369, 21, 2.6], ['s', 0, 332.7, -34, 332.7, -44, 1.9], ['s', 0, 327.3, 14, 327.3, 24, 1.9], ['d', 0, 290, -10, 4, 7], ['d', 0, 264, -14, 3.6, 6.5]]);
+      YA.zemin([['k', 0, 330, -10, 29.4, 23.4], ['k', 3, 330, -10, 29.4, 23.4], ['d', 1, 330, -10, 15.5, 18], ['d', 2, 346, 6, 7.5, 11.5], ['s', 0, 303, -10, 290, -10.4, 3.4], ['s', 0, 290, -10.4, 279, -14, 3.2], ['s', 0, 279, -14, 258, -14, 3], ['s', 0, 352, 6, 369, 21, 2.6], ['s', 0, 332.7, -34, 332.7, -44, 1.9], ['s', 0, 327.3, 14, 327.3, 24, 1.9], ['d', 0, 290, -10, 4, 7], ['d', 0, 264, -14, 3.6, 6.5]]);
       const h = V.koy('kervansaray', S[0], S[1], 0, 1, 1, 0.05), ek = V.yap.kervansaray.ek; for (const p of ek.isik) { const w = YA.dunya(h, p); KD.Isiklar.push({ x: w[0], y: w[1], z: w[2], r: 9 + (p[3] > 1 ? 3 : 0), alev: 0, renk: 'amber', g: p[3] * 0.7 }); }
       const a = YA.dunya(h, ek.ates); KD.Isiklar.push({ x: a[0], y: a[1], z: a[2], r: 11, alev: 1, g: 1.2 });
       for (const v of [[307.4, 4.4, 0.75], [288.5, 6.5, 2.2], [269.5, -23, -0.4], [311.2, -23.6, 2.75]]) V.koy('vagon', v[0], v[1], v[2], 1, 1, 0);

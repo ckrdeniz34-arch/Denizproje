@@ -1,0 +1,5 @@
+// node kuzey/sor.cjs yerler '<js gövdesi, return ...>'  : yerleşimi yükler, sayfada kodu çalıştırır
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => { const [, , y, js] = process.argv, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 200, height: 300 } }); p.on('pageerror', e => console.log('HATA', (e.stack || e.message).slice(0, 700))); p.on('console', m => { if (m.type() === 'error') console.log(m.text().slice(0, 400)); });
+  await p.addInitScript(o => { window.DENE = o; }, { yer: [0, -361, 0], kar: [{ ad: 'zifir', klip: 'insan', adet: 2 }], sahip: 1, yerler: y.split(','), elle: 1, oran: 1 }); await p.goto('http://127.0.0.1:8123/kan-ve-dolunay/oyna.html'); const r = await p.evaluate(() => window.hazir); if (r !== 'tamam') console.log(r);
+  const kod = fs.existsSync(js) ? fs.readFileSync(js, 'utf8') : js; console.log(JSON.stringify(await p.evaluate(k => new Function(k)(), kod), null, 0).replace(/\],\[/g, '],\n[').slice(0, 9000)); await b.close(); })();

@@ -1,0 +1,5 @@
+# orman.rgb -> orman.png: yaprak rengini boşluğa taşır (küçülünce koyu kenar olmasın), önizleme
+import numpy as np, sys; from PIL import Image; from scipy.ndimage import gaussian_filter
+f = sys.argv[1] if len(sys.argv) > 1 else 'om_out/orman'; B = 1024; a = np.fromfile(f + '.rgb', 'u1').reshape(B, B, 3).astype(float) / 255; m, g, w = a[..., 0], a[..., 1], a[..., 2]; k = (g > .4).astype(float); c = m * k; ww = k.copy(); o = m.copy()
+for sg in (1, 2.5, 7, 20): bl = gaussian_filter(c, sg); wl = gaussian_filter(ww, sg); y = (ww < .5) & (wl > .015); o[y] = bl[y] / wl[y]; c = np.where(y, o, c); ww = np.where(y, 1, ww)
+o[ww < .5] = .4; Image.fromarray((np.stack([o, g, w], -1) * 255 + .5).astype('u1')).save(f + '.png'); bg = np.array([.45, .66, .75]); q = np.where((w > .3)[..., None], np.array([.16, .13, .12]) * (.4 + 1.6 * np.clip(w - .5, 0, 1)[..., None] * 2), bg); q2 = np.where((g > .42)[..., None], np.array([.05, .17, .17]) * (1 - o[..., None]) + np.array([.45, .78, .70]) * o[..., None], q); Image.fromarray((np.concatenate([q2, q], 1) * 255).clip(0, 255).astype('u1')).save(f + '_on.png'); import os; print(os.path.getsize(f + '.png') // 1024, 'KB')
