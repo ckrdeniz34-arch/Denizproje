@@ -57,7 +57,7 @@ void main(){ onu(`, FSK = FS.replace('void main(){', ONU + '1.);'), FSB = FS.rep
   S.guncelle = kam => { P[0] = kam.position.x; P[1] = kam.position.y; P[2] = kam.position.z; P[3] = S.lodK || 1; duzlem(KD.Arazi.kirp);
     for (let i = 0; i < S.liste.length; i++) { const m = S.liste[i], A = m.lod; for (let a = 0; a < A.length; a++) for (let b = 0; b < A[a].length; b++) A[a][b].n = 0; sec(m); for (let a = 0; a < A.length; a++) for (let b = 0; b < A[a].length; b++) bas(A[a][b]); } };
   // bütün yerler kurulup kendi yamalarını yaptıktan sonra (sıcak pencere, dönen kanat, seyrelen dal) gölgelendiricisi aynı olan modeller tek malzemeyi paylaşır: çizim başına kırk ayarın yeniden gönderilmesi biter, geniş açıda artan çizim sayısı işlemciye yük olmaz
-  S.birlestir = () => { const M = new Map(); for (const m of S.liste) for (const L of m.lod) for (const q of L) { const t = q.me.material, k = t.vertexShader + t.fragmentShader; if (q.me.renderOrder !== 15) continue; if (M.has(k)) q.me.material = M.get(k); else M.set(k, t); } return M.size; };
+  S.birlestir = () => { const M = new Map(); for (const m of S.liste) for (const L of m.lod) for (const q of L) { const t = q.me.material, k = t.side + t.vertexShader + t.fragmentShader; /* iki yüzü çizilen başak, tek yüzlülerle birleşmesin */ if (q.me.renderOrder !== 15) continue; if (M.has(k)) q.me.material = M.get(k); else M.set(k, t); } return M.size; };
   KD.on('kalan', k => { if (k === 1) Promise.resolve().then(S.birlestir); });
   // dünya gölge haritası için: merkeze yakın kopyalar
   S.golgeListe = (x, z, R, mk, yu, orta, yari) => { // yalnız bu şeride düşenler

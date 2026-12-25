@@ -26,6 +26,9 @@ vec3 otRenk(vec2 p, vec4 b){ return mix(kar3(uOtA, b), kar3(uOtB, b), smoothstep
 float gur(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 `;
   KD.GL.isik = `
+// ufukta kat kat dağ: uzaktaki açık, yakındaki koyu. Kuzeyde açı eksi pi'den artı pi'ye atlar, iki yaka orada birbirine karışır; arazinin bittiği yer de bu renge döner
+float dagBoy(float an, float fj){ return gur(vec2(an * (3.4 + fj * 1.3) + fj * 9., 1.)) * .7 + abs(gur(vec2(an * (9. + 4. * fj), fj + 4.)) - .5) * .7 + gur(vec2(an * 30., fj)) * .08; }
+vec3 ufukDag(vec3 c, vec3 d, float k, inout float parla){ if (d.y > .16) return c; vec3 uf = mix(uUfuk[0], uUfuk[1], k), or_ = mix(uOrta[0], uOrta[1], k); float an = atan(d.x, d.z), y = smoothstep(2.4, 3.14159, abs(an)) * .5; for (int j = 0; j < 3; j++) { float fj = float(j), b = dagBoy(an, fj); if (y > 0.) b = mix(b, dagBoy(an - sign(an) * 6.28318, fj), y); float hh = .052 - .020 * fj + (.060 - .010 * fj) * b, e = smoothstep(hh + .0025, hh - .0025, d.y); c = mix(c, mix(uf, or_, .22 + .24 * fj) * (.98 - .10 * fj), e); parla *= 1. - e; } return c; }
 uniform sampler2DShadow uGolge, uDGolge; uniform mat4 uGolgeM, uDGolgeM; uniform vec4 uIsikP[4]; uniform vec3 uIsikR[4], uDolgu;
 out vec4 cikti;
 struct Yuzey { vec3 renk; vec3 n; float puruz; float metal; float ao; float golge; vec3 isima; };
