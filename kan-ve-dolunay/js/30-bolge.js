@@ -27,9 +27,12 @@
   B.dalgaSoluk = true; B.al = (b, sahip, hemen) => { if (B.dalga) { B.dalga = null; B.boya(); } const eski = b.sahip; b.sahip = sahip; if (sahip === 1) KD.U.uDalgaR.value.set(.52, .05, .07); else KD.U.uDalgaR.value.set(.13, .48, .52); if (hemen) { B.boya(); return; } B.dalga = { b, eski, yeni: sahip, x: b.tx === undefined ? b.x : b.tx, z: b.tz === undefined ? b.z : b.tz, t: 0, r: 0 }; };
   B.guncelle = dt => {
     const d = B.dalga; if (!d) return; d.t += dt; d.r = d.t < 3.16 ? d.t * 38 : 120 + (d.t - 3.16) * 95; const en = 15, son = d.r > 420, bi = d.b.i;
-    for (let j = 0; j < N; j++) { const z = (j + 0.5) * H - D.yari - d.z; for (let i = 0; i < N; i++) { const q = j * N + i, q3 = q * 3; if (I[q3] !== bi && I[q3 + 1] !== bi && I[q3 + 2] !== bi) continue; const x = (i + 0.5) * H - D.yari - d.x, m = Math.sqrt(x * x + z * z), g = son ? 1 : KD.M.clamp((d.r - m) / en, 0, 1); let v = 0, k = 0, p = 0;
+    // bölgenin hücreleri taşa uzaklığına göre 8 metrelik kuşaklarda durur: her karede yalnız dalganın üstünden geçtiği kuşaklar yazılır, film boyunca bütün harita taranmaz
+    if (!d.K) { d.K = []; d.rz = 0; for (let q = 0; q < N * N; q++) { if (I[q * 3] !== bi && I[q * 3 + 1] !== bi && I[q * 3 + 2] !== bi) continue; const x = (q % N + 0.5) * H - D.yari - d.x, z = ((q / N | 0) + 0.5) * H - D.yari - d.z, n = Math.sqrt(x * x + z * z) >> 3; (d.K[n] || (d.K[n] = [])).push(q); } }
+    const n1 = son ? d.K.length - 1 : Math.min(d.K.length - 1, d.r + 8 >> 3); let n = Math.max(0, d.rz - 20 >> 3); d.rz = d.r;
+    for (; n <= n1; n++) for (let t = 0, L = d.K[n] || []; t < L.length; t++) { const q = L[t], q3 = q * 3, x = (q % N + 0.5) * H - D.yari - d.x, z = ((q / N | 0) + 0.5) * H - D.yari - d.z, m = Math.sqrt(x * x + z * z), g = son ? 1 : KD.M.clamp((d.r - m) / en, 0, 1); let v = 0, k = 0, p = 0;
         for (let e = 0; e < 3; e++) { const c = I[q3 + e], w = W[q3 + e]; if (c === bi) { p = w; if (d.yeni === 1) v += w * g; else if (d.yeni === 2) k += w * g; if (d.eski === 1) v += w * (1 - g); else if (d.eski === 2) k += w * (1 - g); } else { const o = B.liste[c].sahip; if (o === 1) v += w; else if (o === 2) k += w; } }
-        A[q * 4] = v * 255; A[q * 4 + 1] = k * 255; const c = 1 - Math.abs(d.r - 6 - m) / 13; A[q * 4 + 2] = son || c <= 0 ? 0 : c * p * 255; } }
+        A[q * 4] = v * 255; A[q * 4 + 1] = k * 255; const c = 1 - Math.abs(d.r - 6 - m) / 13; A[q * 4 + 2] = son || c <= 0 ? 0 : c * p * 255; }
     B.doku.needsUpdate = true; if (son) { B.dalga = null; KD.yay('dalgaBitti', d.b); }
   };
 })(window.KD);

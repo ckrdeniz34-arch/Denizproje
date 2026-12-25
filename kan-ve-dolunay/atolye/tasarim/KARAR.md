@@ -282,7 +282,7 @@ Altı inceleme ve dört ikinci göz botlarla ve gerçek dokunuşla ölçtü. Yuk
 - **Uyum (z)** 0,80 ile 1,80 arasında: canı hiç %75'in altına inmeyene +0,14, %50'nin altına inmeyene +0,08, her düşüşte -0,12.
 - Lider vuruşları yüzde olarak kalır, z'nin 1,4 üstü onları büyütmez.
 - **Öğretici ilk bölge kapalı başlar**, ilk dövüş dersi bitince ya da tek düşman kalınca açılır. KAÇ dersi öğrenilene kadar üç kez denenir.
-- İlk üç bölgede sıra 4.7'deki gibidir; sonra en yakın komşu önerilir. Yön oku düşman yakında yokken her uzaklıkta görünür, bölge savaşında önce en yakın nöbeti gösterir.
+- İlk üç bölgede sıra 4.7'deki gibidir; sonra en yakın komşu önerilir. Yön oku düşman yakında yokken her uzaklıkta görünür, bölge savaşında önce en yakın nöbeti, dalga sürerken geride kalan düşmanı gösterir.
 - Bölge 150 metreden uzaklaşınca 3 saniyede bırakılır, düşen nöbetler `hatirlaSn` boyunca unutulmaz.
 - Kuşatma adım adım kaydedilir, yürüyüp gidilince bırakılır, dönünce kaldığı adımdan sürer. İkinci düello altıncı taştan sonradır.
 - Tutulma ayın ortasından büyür, hilal hiç çizilmez.
@@ -300,3 +300,4 @@ Oyuncu denedi ve oyunun yan oynanması gerektiğini söyledi. Ana ekran artık y
 - **Yatay düğmeler** (sağdan, alttan, çap; u ile çarpılır): SALDIR 96/80/80, KAÇ 178/50/58, ZIPLA 66/166/62, güç 1 180/124/54, güç 2 152/190/54, büyük güç 97/232/60, Duraklat köşeden 34/34/44. Köşeye uzaklıkları 24-48 mm, en dar aralık 13 px. 360 px'lik ekranda bile büyük güç üst sıraya değmez.
 - **Başlık yatayda:** kale ile ulu ağaç iki kenarı çerçeveler, logo ikisinin arasında, ay üstünde açıkta. Seçilen kahraman ayın altına, ortaya gelir; adı ve düğmesi kendi yanındadır. Kayıtlı oyunun ekranı ikiye ayrılır: solda logo ve düğmeler, sağda kahraman ile ay.
 - **Dokuz taş yatayda:** solda taşlar, sağda seçilen yerin sayfası ve *Yolu göster* düğmesi.
+- **Dövüş okunur kalır:** mercekle kahramanın arasına giren gövdenin yalnız kahramanı örten yeri seyrelir, kenar çizgisi kalır (`js/28-kalabalik.js`; dövüş çekimlerinde kimin görüneceğini `K.odak` söyler). Vurmak üzere olan resmin dışında ya da bir düğmenin altındaysa kahramanın yanında ona bakan küçük ok belirir. Liderin evre değişimi 1,9 saniyelik kendi çekimidir; lider zaten vurulamaz, bu sürede kahraman da vurulamaz.

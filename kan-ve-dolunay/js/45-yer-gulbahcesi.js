@@ -4,7 +4,7 @@
   const TAS = [-250, -260], NOBET = [[-236, -214], [-296, -272], [-206, -284]], DOGUS = [[-243, -291], [-222, -244], [-275, -268]];
   // yürüyüş yolları: her nöbet ve doğuş noktasından taşa düz çizgi; üstüne hiçbir şey konmaz. d(x, z): en yakın yola uzaklık
   const yolUz = (x, z) => { let m = 1e9; for (const [a, b] of NOBET.concat(DOGUS)) { const dx = TAS[0] - a, dz = TAS[1] - b, t = KD.M.clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, Math.hypot(x - a - dx * t, z - b - dz * t)); } return m; };
-  KD.Yer.push({ ad: 'gulbahcesi', modeller: [['saray', { adet: 1, uzak: 480, lod: 60 }], ['gul_meydan', { adet: 1, uzak: 260, lod: 45, golge: false }], ['gul_kemeri', { adet: 7, uzak: 200, lod: 24 }], ['gul_vazosu', { adet: 10, uzak: 150, lod: 22 }], ['cit', { adet: 60, uzak: 230, lod: 38 }], ['gul_cali', { adet: 170, uzak: 110, lod: 20 }]],
+  KD.Yer.push({ ad: 'gulbahcesi', modeller: [['saray', { adet: 1, uzak: 480, lod: 60 }], ['gul_meydan', { adet: 1, uzak: 260, lod: 45, golge: false }], ['gul_kemeri', { adet: 7, uzak: 200, lod: 24 }], ['gul_vazosu', { adet: 12, uzak: 150, lod: 22 }], ['cit', { adet: 60, uzak: 230, lod: 38 }], ['gul_cali', { adet: 170, uzak: 110, lod: 20 }]],
     koy() {
       const V = KD.Varlik, r = KD.M.RNG(303), L = (x, y, z, R, o) => KD.Isiklar.push(Object.assign({ x, y: KD.Arazi.y(x, z) + y, z, r: R || 9, alev: 1 }, o));
       for (const q of V.yap.cit.carp) q.ince = 1; V.koy('saray', -265, -306, 0.3165); V.koy('gul_meydan', TAS[0], TAS[1], 0.3201);

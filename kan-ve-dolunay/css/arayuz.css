@@ -145,7 +145,7 @@ html,body{margin:0;padding:0;position:fixed;inset:0;overflow:hidden;overscroll-b
 .stn{display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .3s cubic-bezier(.2,.9,.3,1)}
 .stn>*{display:none}.stn>.var{display:block}
 /* yan ekranda film sürerken konuşma altyazı gibi altta durur (yukarıda ayı ve yüzleri örterdi), büyük çubuk ile şerit saklanır, ad kartı ayın altına iner */
-.eyan .ay.sahne .stn{transform:none!important}.eyan .ay.sahne .szk{position:absolute;left:0;top:calc(var(--vh)*95 - 138px)}.eyan .ay.sahne .bb,.eyan .ay.sahne .srt{opacity:0!important}.eyan .ay.sahne .adk{top:calc(var(--vh)*36)!important}
+.eyan .ay.sahne .stn{transform:none!important}.eyan .ay.sahne:not(.faz) .szk{position:absolute;left:0;top:calc(var(--vh)*95 - 138px)}.eyan .ay.sahne .bb,.eyan .ay.sahne .srt{opacity:0!important}.eyan .ay.sahne .adk{top:calc(var(--vh)*36)!important}
 .bb{text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .4s cubic-bezier(.2,.9,.3,1)}.bb.var{opacity:1;transform:none}.bb u{display:none}.bb.evreli u{display:block}
 .bb .ad{font-size:22px;line-height:24px;margin-bottom:3px;white-space:nowrap}
 .bb .c1{position:relative;height:9px;background:rgba(9,10,22,.74);overflow:hidden;box-shadow:0 0 0 1px rgba(243,236,221,.32),0 1px 8px rgba(6,6,14,.7);transform:skewX(-22deg);border-radius:1.5px}
@@ -194,6 +194,7 @@ html,body{margin:0;padding:0;position:fixed;inset:0;overflow:hidden;overscroll-b
 .knr.tum{background:radial-gradient(ellipse 74% 66% at 50% 50%,transparent 58%,rgba(var(--dg),.44) 100%)}
 .knr.yan2{left:50%;top:50%;right:auto;bottom:auto;width:0;height:0}.knr.yan2 i{position:absolute;left:-200px;top:-200px;width:400px;height:400px;background:radial-gradient(closest-side,rgba(var(--dg),.88),rgba(var(--dg),.36) 44%,rgba(var(--dg),0))}
 .dv{--dg:255,42,70}.dk{--dg:120,232,255}
+.dsr{opacity:0;transition:opacity .12s;width:0;height:0;will-change:transform,opacity;color:#FFC94A}.dsr.var{opacity:1}.dsr.mor{color:#CF9BFF}.dsr.beyaz{color:#fff}.dsr svg{position:absolute;left:-17px;top:-17px;width:34px;height:34px}.ay .dsr path{fill:currentColor;stroke:rgba(9,10,22,.85);stroke-width:1.6;paint-order:stroke}
 .yok2{opacity:0;transition:opacity .25s;width:0;height:0;will-change:transform,opacity}.yok2.var{opacity:1}
 .yok2 .ok2{position:absolute;left:-17px;top:-17px;width:34px;height:34px;color:var(--r2);filter:drop-shadow(0 0 3px rgba(6,6,14,.9))}.yok2 .ok2 path{stroke:rgba(9,10,22,.8);stroke-width:1.2;fill:currentColor}
 .yok2 .vz{position:absolute;left:0;top:0}.yok2.var .vz{animation:suzme 1.4s ease-in-out infinite}

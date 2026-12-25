@@ -34,8 +34,8 @@ Depo kökünde `python3 -m http.server 8123` açıkken, `kan-ve-dolunay/` içind
 | Komut | Ne yapar |
 |---|---|
 | `node atolye/kampanya.cjs index.html 1 2700 0.6 600` | Botla baştan sona vampir seferi, 600 saniyede bir sayfayı yenileyip kaydı sınar (2: kurt adam) |
-| `node atolye/iki_kayit.cjs index.html cikti` | Başlıktan dokunarak taraf değiştirir, iki kaydın da kaldığını sınar |
-| `node atolye/kayit_birim.js` | Kayıt birleştirme mantığının birim denemesi |
+| `node atolye/iki_kayit.cjs index.html cikti` | Başlıktan dokunarak taraf değiştirir, iki kaydın da kaldığını sınar; sonra her filmi yarıda keser (dokunma, yön, gizleme, yeniden açma, başlığa dönme), "hepsi tamam" ile biter. Sona `kesinti` eklenirse yalnız filmler |
+| `node atolye/kayit_birim.js` | Kayıt birleştirme mantığının birim denemesi; geç, bozuk ya da hiç gelmeyen hesap, kapalı bellek |
 | `node atolye/yan.cjs index.html 1 393 745` | Ekranı dikeyde kilitli telefonda gerçek dokunuş: çubuk, bakış, düğmeler, iki parmak, yön değiştirme; sayfa yavaş açılırken, dönerken, bir an gizlenirken her durumda düzen; tam ekran kilidi, saklanan yön |
 | `node atolye/ekran.cjs index.html cikti kilit 1` | Bir telefonda bütün ekranların görüntüsü (`kilit`, `kkilit`, `pkilit`: yan oynanan telefon; `ip15`: dik) |
 | `node atolye/foto.cjs index.html cikti.png 1 maden '["taskopru"]' 6,5,9` | Bir bölgeden oyun içi kareler |
