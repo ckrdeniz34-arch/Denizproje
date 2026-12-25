@@ -1,10 +1,14 @@
-/* Bütün gölgelendiricilerin ortak dili (GLSL ES 3.00). KK.GL.bas: iki aşamada da; KK.GL.isik: yalnız parça aşamasında (ışık, gölge, sis).
+/* Bütün gölgelendiricilerin ortak dili (GLSL ES 3.00).
+   KK.GL.bas    iki aşamada da: kamera, zaman, arazi bilgisi, gürültü
+   KK.GL.isik   yalnız parça aşamasında: ışık, gölge, sis (C.malzeme kendisi ekler; isik: false ise eklenmez)
+   KK.GL.derin  yalnız 'hacim' sahnesinde: sahnenin derinliği. fs'nin başına ekle: float sahneUzak(vec2 px) metre; float yumusak(float kalin) 0-1
+   KK.GL.hizV / KK.GL.hizF  'hiz' sahnesi: gövdenin ekrandaki hızı. En kolayı KK.C.hizMalzeme({ vs, u, tanim, ayar }), bkz. 10-cizer.js
    Kural: renkler doğrusal ışıktır, ekrana çevirme en sonda (ton eğrisi) yapılır. Uzunluklar metre. Tek satırlık kodda // yorum yazma. */
 (function (KK) {
   'use strict';
   const GL = KK.GL = {};
   GL.bas = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform mat4 uGP, uGPd, uGPe, uG; uniform vec3 uGoz; uniform vec4 uZaman, uRuzgar, uHarita; uniform sampler2D uArz;
+uniform mat4 uGP, uGPd, uGPe, uG; uniform vec3 uGoz; uniform vec4 uZaman, uRuzgar, uHarita, uEkran; uniform sampler2D uArz;
 #define PI 3.14159265359
 #define TAU 6.28318530718
 float doy(float x){ return clamp(x, 0., 1.); }
@@ -15,18 +19,41 @@ float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 3
 vec2 hash22(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float gurultu(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
 vec3 sekizAc(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-n.z, 0.); n.x += n.x >= 0. ? -t : t; n.y += n.y >= 0. ? -t : t; return normalize(n); }
+/* uEkran: x y çizilen hedefin boyu (piksel), z bir metre uzaktaki pikselin boyu (metre), w doku netliği payı (mip kaydırması) */
+float pikselBoy(vec3 P){ return distance(P, uGoz) * uEkran.z; }
+/* ip, direk, mızrak gibi ince şeyler bir pikselden ince olunca kesik kesik görünür: yarıçapı en az .6 piksel yap (x), kalanını saydamlığa ya da renge pay olarak geçir (y, 0-1) */
+vec2 inceYap(float r, vec3 P){ float p = pikselBoy(P) * .6; return vec2(max(r, p), min(1., r / p)); }
 `;
-  GL.isik = `uniform vec3 uGunYon, uGunRenk, uSH[9]; uniform sampler2D uYansK, uYanik; uniform sampler2DShadow uG0, uG1; uniform mat4 uG0M, uG1M; uniform vec4 uGolge, uSis, uSis2, uAtes[4]; uniform vec3 uAtesR[4]; uniform vec4 uSimsek;
+  // Havanın ortak hesabı: dünya malzemeleri (sis) ile huzme ve birleştirme geçişleri aynı sayıyı bulsun diye tek yerde
+  GL.hava = `uniform vec3 uGunYon, uGunRenk; uniform sampler2D uYansK; uniform vec4 uSis, uSis2;
+/* göğün bulanık küresi: lod 0 net .. 6 tam mat */
+vec3 gokKure(vec3 d, float lod){ return textureLod(uYansK, vec2(atan(d.x, -d.z) / TAU + .5, asin(clamp(d.y, -1., 1.)) / PI + .5), lod).rgb; }
+/* göz ile d yönünde L metre arasındaki havanın kalınlığı (optik derinlik) */
+float sisKalin(vec3 d, float L){ float h0 = clamp((uGoz.y - uSis.z) * uSis.y, -3., 30.), dh = d.y * L * uSis.y; return min(uSis.x * L * exp(-h0) * (abs(dh) > .001 ? (1. - exp(-dh)) / dh : 1. - dh * .5), uSis.w); }
+#define SIS_RENK vec3(.82, 1., 1.22)
+/* havanın d yönünden gözümüze saçtığı güneş ışığı (sis tam kalınken) */
+vec3 gunesSac(vec3 d){ float mu = dot(d, uGunYon), g = uSis2.y; return uGunRenk * ((1. - g * g) / (12.566 * pow(max(1. + g * g - 2. * g * mu, 1e-3), 1.5)) * uSis2.x); }
+vec3 sisRenk(vec3 d){ return gokKure(normalize(vec3(d.x, max(d.y, 0.) * .6 + .045, d.z)), 3.2) * uSis2.z; }
+`;
+  GL.isik = GL.hava + `uniform vec3 uSH[9]; uniform sampler2D uYanik; uniform sampler2DShadow uG0, uG1; uniform mat4 uG0M, uG1M; uniform vec4 uGolge, uGolgeA, uGolgeB, uAtes[4]; uniform vec3 uAtesR[4]; uniform vec4 uSimsek;
 out vec4 oRenk;
 /* gök ışığı (yüzeye düşen toplam / pi) */
 vec3 ortam(vec3 n){ return max(uSH[0] + uSH[1] * n.y + uSH[2] * n.z + uSH[3] * n.x + uSH[4] * (n.x * n.y) + uSH[5] * (n.y * n.z) + uSH[6] * (3. * n.z * n.z - 1.) + uSH[7] * (n.x * n.z) + uSH[8] * (n.x * n.x - n.y * n.y), 0.); }
-/* göğün bulanık küresi: lod 0 net .. 6 tam mat */
-vec3 gokKure(vec3 d, float lod){ return textureLod(uYansK, vec2(atan(d.x, -d.z) / TAU + .5, asin(clamp(d.y, -1., 1.)) / PI + .5), lod).rgb; }
 vec3 yansi(vec3 r, float puruz){ return gokKure(r, puruz * 6.); }
+/* piksel gürültüsü 0-1: her karede başka (zamansal yumuşatma açıkken), kapalıyken sabit */
+float pikselGur(){ return fract(52.9829189 * fract(dot(gl_FragCoord.xy + uGolgeA.w * mod(uZaman.z, 64.) * 5.588238, vec2(.06711056, .00583715)))); }
 /* güneş görünürlüğü: dağların gölgesi x yapıların uzak gölgesi x ejderhanın yakın gölgesi */
 float araziGolge(vec3 P){ vec4 a = arz(P.xz); return smoothstep(-a.w, a.w, P.y - a.y); }
-float g1(sampler2DShadow t, mat4 m, vec3 P, float kenar){ vec4 q = m * vec4(P, 1.); vec3 c = q.xyz; if (any(lessThan(c, vec3(0.))) || any(greaterThan(c, vec3(1.)))) return 1.; float k = texture(t, c); vec2 e = smoothstep(vec2(.5), vec2(.44), abs(c.xy - .5)); return mix(1., k, e.x * e.y); }
-float gunes(vec3 P, vec3 N){ float s = araziGolge(P); if (s < .004) return 0.; vec3 Q = P + N * uGolge.z; if (uGolge.x > .5) s *= g1(uG0, uG0M, Q, 0.); if (uGolge.y > .5) s *= g1(uG1, uG1M, P + N * uGolge.w, 0.); return s; }
+/* yakın gölge haritası: kutunun dışı aydınlık; kutunun altında kalan yerler (uzak plan ötesi) de doğru gölge alır */
+float golgeYakin(vec3 P){ vec3 c = (uG0M * vec4(P, 1.)).xyz; vec2 e = smoothstep(vec2(.5), vec2(.45), abs(c.xy - .5)); float k = e.x * e.y; if (k <= 0. || c.z < 0.) return 1.; c.z = min(c.z, 1.) - uGolgeA.y * .03; if (uGolge.x < 1.5) return mix(1., texture(uG0, c), k);
+  float a = pikselGur() * TAU, r = uGolgeB.z; vec2 d = vec2(cos(a), sin(a)) * r, f = vec2(-d.y, d.x); return mix(1., .25 * (texture(uG0, vec3(c.xy + d * .35, c.z)) + texture(uG0, vec3(c.xy - d * .61, c.z)) + texture(uG0, vec3(c.xy + f * .79, c.z)) + texture(uG0, vec3(c.xy - f * .94, c.z))), k); }
+/* uzak gölge haritası. Gölgeyi atan şey uzaktaysa kenarı genişler (güneş bir nokta değildir): iki geniş yoklama 45 metreden uzakta engel görürse örnekler açılır */
+float golgeUzak(vec3 P){ vec3 c = (uG1M * vec4(P, 1.)).xyz; vec2 e = smoothstep(vec2(.5), vec2(.45), abs(c.xy - .5)); float k = e.x * e.y; if (k <= 0. || c.z < 0.) return 1.; c.z = min(c.z, 1.) - uGolgeA.z * .12; if (uGolge.y < 1.5) return mix(1., texture(uG1, c), k);
+  float a = pikselGur() * TAU; vec2 d = vec2(cos(a), sin(a)), f = vec2(-d.y, d.x), m = uGolgeB.xy; float w = texture(uG1, vec3(c.xy + d * m * uGolgeB.w, c.z - 45. * uGolgeA.z)) + texture(uG1, vec3(c.xy - d * m * uGolgeB.w, c.z - 45. * uGolgeA.z)); float r = w < 1.99 ? uGolgeB.w : .45; m *= r;
+  return mix(1., .25 * (texture(uG1, vec3(c.xy + d * m * .35, c.z)) + texture(uG1, vec3(c.xy - d * m * .61, c.z)) + texture(uG1, vec3(c.xy + f * m * .79, c.z)) + texture(uG1, vec3(c.xy - f * m * .94, c.z))), k); }
+float gunes(vec3 P, vec3 N){ float s = araziGolge(P); if (s < .004) return 0.; float nl = dot(N, uGunYon); vec3 n = nl < 0. ? -N : N; float k = .35 + .65 * sqrt(max(1. - nl * nl, 0.)); if (uGolge.y > .5) s *= golgeUzak(P + n * uGolge.w * k); if (s < .004) return 0.; if (uGolge.x > .5) s *= golgeYakin(P + n * uGolge.z * k); return s; }
+/* duman, toz, köpük için ucuzu: her haritadan bir okuma, yüzey yönü yok */
+float gunesHava(vec3 P){ float s = araziGolge(P); if (uGolge.y > .5) { vec3 c = (uG1M * vec4(P, 1.)).xyz; if (all(lessThan(abs(c.xy - .5), vec2(.49))) && c.z > 0.) s *= texture(uG1, vec3(c.xy, min(c.z, 1.) - uGolgeA.z * .5)); } return s; }
 struct Yuzey { vec3 P, N, V, renk; float puruz, metal, ao, gecir; vec3 gecRenk; };
 Yuzey yuzey(vec3 P, vec3 N, vec3 renk, float puruz){ Yuzey y; y.P = P; y.N = N; y.V = normalize(uGoz - P); y.renk = renk; y.puruz = puruz; y.metal = 0.; y.ao = 1.; y.gecir = 0.; y.gecRenk = renk; return y; }
 vec3 fresnel(vec3 f0, float c){ float k = 1. - c; float k2 = k * k; return f0 + (1. - f0) * (k2 * k2 * k); }
@@ -43,8 +70,22 @@ vec3 isikla(Yuzey y, float g){
   if (uSimsek.w > 0.) c += dr * uSimsek.rgb * uSimsek.w * max(dot(y.N, normalize(vec3(.3, 1., .2))) * .6 + .4, 0.) * y.ao;
   return c; }
 /* hava: uzaklaştıkça renkler ufkun rengine karışır; güneşe doğru parlar. Her dünya malzemesi son satırda bunu çağırır */
-vec3 sis(vec3 c, vec3 P){ vec3 d = P - uGoz; float L = max(length(d), .01); d /= L; float h0 = clamp((uGoz.y - uSis.z) * uSis.y, -3., 30.), dh = d.y * L * uSis.y, k = uSis.x * L * exp(-h0) * (abs(dh) > .001 ? (1. - exp(-dh)) / dh : 1. - dh * .5); k = min(k, uSis.w);
-  vec3 T = exp(-k * vec3(.82, 1., 1.22)), f = gokKure(normalize(vec3(d.x, max(d.y, 0.) * .6 + .045, d.z)), 3.2) * uSis2.z; float mu = dot(d, uGunYon), g = uSis2.y, m = (1. - g * g) / (12.566 * pow(max(1. + g * g - 2. * g * mu, 1e-3), 1.5)); f += uGunRenk * m * uSis2.x; return c * T + f * (1. - T); }
+vec3 sis(vec3 c, vec3 P){ vec3 d = P - uGoz; float L = max(length(d), .01); d /= L; vec3 T = exp(-sisKalin(d, L) * SIS_RENK); return c * T + (sisRenk(d) + gunesSac(d)) * (1. - T); }
+/* son satır. Saydamlık kanalı 1'dir; 1'in üstü 'bu piksele geçmiş karelerden güvenme' demektir: kıvılcım, ok, su pırıltısı gibi hızlı ve küçük şeyler cikT(c, 1.) kullanır (toplamalı karışımda alfaya 1 yazmak da aynı işi görür) */
 vec4 cik(vec3 c){ return vec4(min(max(c, 0.), vec3(64.)), 1.); }
+vec4 cikT(vec3 c, float tepki){ return vec4(min(max(c, 0.), vec3(64.)), 1. + tepki); }
+`;
+  GL.derin = `uniform sampler2D uDerin; uniform vec4 uDerinA;
+/* bu pikselin arkasındaki katı yüzeyin uzaklığı (kameranın bakış ekseninde, metre). px: gl_FragCoord.xy */
+float sahneUzak(vec2 px){ return uDerinA.z / (uDerinA.w - texelFetch(uDerin, ivec2(px * uDerinA.xy), 0).r); }
+/* çizilen kartın kendi uzaklığı ile yüzey arasındaki pay: katı şeylere değdiği yerde keskin çizgi olmasın. kalin: metre */
+float yumusak(float kalin){ return clamp((sahneUzak(gl_FragCoord.xy) - 1. / gl_FragCoord.w) / kalin, 0., 1.); }
+`;
+  GL.hizV = `out highp vec4 vHzS, vHzE;
+/* P: köşenin şimdiki dünya yeri, E: geçen karedeki yeri. gl_Position'ı da yazar */
+void hizYaz(vec3 P, vec3 E){ vHzS = uGPd * vec4(P, 1.); vHzE = uGPe * vec4(E, 1.); gl_Position = uGP * vec4(P, 1.); }
+`;
+  GL.hizF = `in highp vec4 vHzS, vHzE; out highp vec4 oHiz;
+vec4 hizCik(){ return vec4((vHzS.xy / vHzS.w - vHzE.xy / vHzE.w) * .5, vHzS.w, 1.); }
 `;
 })(window.KK);

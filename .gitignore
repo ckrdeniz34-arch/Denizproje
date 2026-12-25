@@ -1,3 +1,5 @@
 node_modules/
 *.log
 .DS_Store
+kizil-kanat/yayin/
+__pycache__/

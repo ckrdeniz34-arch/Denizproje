@@ -1,0 +1,18 @@
+// Uçuşun sayıları: dönüş yarıçapı, düzelme süresi, hızlanma, fren, dalış, sıyırma, takla. node atolye/ucus/olc.cjs
+const Y = require('./yukle.cjs')({ dunya: true }), { KK, adim } = Y, D = Math.PI / 180, f1 = x => (+x).toFixed(1), f2 = x => (+x).toFixed(2);
+Y.hazir.then(() => {
+  const O = KK.Oyuncu, U = KK.Ucus, b = KK.Girdi.bot, sifir = o => { for (const k in b) delete b[k]; Object.assign(b, o || {}); };
+  // boş gökte denensin
+  KK.Arazi.yuk = () => -200; KK.Arazi.isin = () => -1; KK.Arazi.carp = () => false; KK.Yapi.isin = () => null; KK.Yapi.carp = () => false;
+  const don = (ad, o, hiz) => { U.koy(0, 400, 0, 0, hiz); sifir(o); const b0 = Object.assign({}, o); sifir(Object.assign({}, b0, { x: 0 })); adim(120); sifir(b0); let t63 = 0, t10 = 0, y63 = 0, om = 0, ya = 0; const L = []; adim(300, i => { L.push([O.donus, O.yatis]); }); om = L[299][0]; ya = L[299][1]; t10 = L.findIndex(a => a[0] > om * .1) / 60; t63 = L.findIndex(a => a[0] > om * .63) / 60; y63 = L.findIndex(a => a[1] > ya * .63) / 60; const V = O.hiz; let r = V / om; sifir(Object.assign({}, b0, { x: 0 })); const y0 = O.yon; let td = 0; const M = []; adim(120, i => { M.push(O.donus); }); td = M.findIndex(a => a < om * .1) / 60; console.log(ad.padEnd(16), 'hız', f1(V), 'dönüş', f2(om), 'rad/sn  yarıçap', f1(r), 'm  yatış', f1(ya / D), '°  ilk karşılık(%10)', f2(t10), ' %63', f2(t63), ' yatış %63', f2(y63), ' bırakınca durma', f2(td), ' artan açı', f1((O.yon - y0) / D)); };
+  don('seyir tam', { x: 1 }, 26); don('seyir yarım', { x: .5 }, 26); don('hızlı tam', { x: 1, hiz: 1 }, 52); don('asılı tam', { x: 1, fren: 1 }, 2);
+  // yunus
+  for (const [ad, y] of [['yukarı', 1], ['aşağı', -1]]) { U.koy(0, 500, 0, 0, 26); sifir({ y }); const L = []; adim(90, () => { L.push(O.yunus); }); const m = L[89], t = L.findIndex(a => Math.abs(a) > Math.abs(m) * .63) / 60; const h1 = O.hiz; sifir({}); const K = []; adim(90, () => { K.push(O.yunus); }); console.log('yunus', ad, f1(m / D), '°  %63', f2(t), ' hız', f1(h1), '  bırakınca 0.5 sn', f1(K[29] / D), ' 1 sn', f1(K[59] / D)); }
+  // hızlanma, bırakma, fren
+  U.koy(0, 400, 0, 0, 26); sifir({ hiz: 1 }); let L = []; adim(150, () => { L.push(O.hiz); }); console.log('HIZ: 0.5 sn', f1(L[29]), ' 1.2 sn', f1(L[71]), ' 2.5 sn', f1(L[149])); sifir({}); L = []; adim(180, () => { L.push(O.hiz); }); console.log('bırakınca: 1 sn', f1(L[59]), ' 2.5 sn', f1(L[149]), ' 3 sn', f1(L[179])); sifir({ fren: 1 }); L = []; adim(150, () => { L.push(O.hiz); }); console.log('DUR: 0.6 sn', f1(L[35]), ' 1.2 sn', f1(L[71]), ' 2 sn', f1(L[119]), ' v', f1(O.v.length())); sifir({ fren: 1, y: 1 }); adim(60); console.log('asılı yukarı', f1(O.v.y)); sifir({}); L = []; adim(180, () => { L.push(O.hiz); }); console.log('kalkış: 1 sn', f1(L[59]), ' 2 sn', f1(L[119]));
+  // dalış
+  U.koy(0, 640, 0, 0, 26); sifir({ y: -1 }); L = []; adim(300, () => { L.push([O.hiz, O.p.y]); }); console.log('dalış: 1 sn', L[59].map(f1), ' 2', L[119].map(f1), ' 3', L[179].map(f1), ' 4', L[239].map(f1), ' 5', L[299].map(f1)); sifir({}); L = []; adim(180, () => { L.push(O.hiz); }); console.log('dalıştan çıkış hızı: 1 sn', f1(L[59]), ' 2.5 sn', f1(L[149]));
+  U.koy(0, 640, 0, 0, 52); sifir({ y: -1, hiz: 1 }); L = []; adim(180, () => { L.push([O.hiz, O.p.y]); }); console.log('hızlı dalış: 1 sn', L[59].map(f1), ' 2', L[119].map(f1), ' 3', L[179].map(f1));
+  // takla
+  U.koy(0, 400, 0, 0, 26); sifir({ x: 1 }); b.takla = true; b.x = .5; const x0 = O.p.x; let en = 0; L = []; adim(60, () => { b.x = 0; L.push([O.p.x, O.v.x]); en = Math.max(en, Math.abs(O.v.x)); }); console.log('takla yolu', f1(L[33][0]), 'm (0.55 sn)', f1(L[59][0]), ' en büyük yan hız', f1(en), ' dolum', f2(O.taklaDolum));
+});
