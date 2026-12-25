@@ -1,0 +1,2 @@
+/* TASLAK - Ses. KK.Ses.ac() (dokunuş içinde); .yukle([adlar]); .cal(ad, {x,y,z, guc, perde, gecikme}); id=.dongu(ad,{...}); .donguAyar(id,{guc,perde,x,y,z}); .donguSil(id, sure); .sessiz(bool) */
+(function (KK) { 'use strict'; const S = KK.Ses = {}; for (const a of ['ac', 'cal', 'donguAyar', 'donguSil', 'sessiz', 'adim']) S[a] = () => { }; S.dongu = () => -1; S.yukle = async () => { }; })(window.KK);

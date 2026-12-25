@@ -1,0 +1,2 @@
+/* TASLAK - Yapılar ve yıkılma. await KK.Yapi.yukle([türler]); id = KK.Yapi.koy(tur,x,y,z,yon,{can,grup}); .temizle(); .isin(ox,oy,oz,dx,dy,dz,uzak) -> {uz,id,x,y,z}|null; .carp(p,r,out); .hasar(id,miktar,x,y,z,dx,dy,dz,tur); .durum(id) -> {can,azami,yikik,yanma,ust:[x,y,z],r,h,tur,grup}; olay 'yikildi' {id,tur,x,y,z,grup} */
+(function (KK) { 'use strict'; const Y = KK.Yapi = {}; Y.yukle = async () => { }; Y.koy = () => -1; Y.temizle = () => { }; Y.isin = () => null; Y.carp = () => false; Y.hasar = () => { }; Y.durum = () => null; Y.guncelle = () => { }; })(window.KK);

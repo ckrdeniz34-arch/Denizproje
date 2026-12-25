@@ -1,0 +1,5 @@
+/* Kızıl Kanat: sahne ve arayüz */
+html, body { margin: 0; height: 100%; background: #120a08; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#sahne { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; }
+#c { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#kat, #arayuz { position: absolute; inset: 0; pointer-events: none; }

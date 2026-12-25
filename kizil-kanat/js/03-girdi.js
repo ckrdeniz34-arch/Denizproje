@@ -1,0 +1,2 @@
+/* TASLAK - Girdi (dokunma, klavye). KK.Girdi: { x, y (sol çubuk -1..1, y yukarı +), alev, hiz, fren (basılı mı), vur(ad) -> bu adımda yeni basıldı mı: 'top','kukre','pence','takla' , bakX, bakY } */
+(function (KK) { 'use strict'; const G = KK.Girdi = { x: 0, y: 0, alev: false, hiz: false, fren: false, _y: {} }; G.vur = a => { const v = G._y[a]; G._y[a] = false; return !!v; }; G.bas = a => { G._y[a] = true; }; G.adim = () => { }; G.sifirla = () => { G.x = G.y = 0; G.alev = G.hiz = G.fren = false; G._y = {}; }; })(window.KK);

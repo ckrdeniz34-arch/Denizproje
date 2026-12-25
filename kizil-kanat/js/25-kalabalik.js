@@ -1,0 +1,2 @@
+/* TASLAK - Kalabalık (askerler, hayvanlar): iskeletli, örneklenmiş küçük gövdeler. await KK.Kal.yukle([türler]); id = KK.Kal.koy(tur, x, y, z, yon); KK.Kal.ayar(id, {x,y,z,yon, klip, hiz, yanik}); .klip(id, 'dur'|'kos'|'nisan'|'at'|'kork'|'yan'|'ol'|'ucus', baslangic); .durum(id); .sil(id); .temizle(); .guncelle(kam) */
+(function (KK) { 'use strict'; KK.Kal = { async yukle() { }, koy() { return -1; }, ayar() { }, klip() { }, durum() { return null; }, sil() { }, temizle() { }, guncelle() { } }; })(window.KK);

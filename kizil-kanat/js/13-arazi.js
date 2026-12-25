@@ -1,0 +1,2 @@
+/* TASLAK - Arazi. await KK.Arazi.yukle(ad); KK.Arazi.birak(); .yari; .yuk(x,z); .normal(x,z,out[3]); .isin(ox,oy,oz,dx,dy,dz,uzak) -> uzaklık ya da -1; .golgeli(x,y,z) 0-1 güneş; .carp(p{x,y,z}, r, out{x,y,z}) kayalarla çarpışma itişi */
+(function (KK) { 'use strict'; const A = KK.Arazi = { yari: 2048, ad: null }; A.yuk = () => -5; A.normal = (x, z, o) => { o[0] = 0; o[1] = 1; o[2] = 0; return o; }; A.isin = () => -1; A.golgeli = () => 1; A.carp = () => false; A.yukle = async ad => { A.ad = ad; }; A.birak = () => { }; A.guncelle = () => { }; })(window.KK);
