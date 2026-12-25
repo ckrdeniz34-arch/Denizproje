@@ -67,17 +67,17 @@ def acik(H, d, yon=16, uzak=900.):
     return O
 
 @nb.njit(cache=True)
-def akis(H):
-    """D8 su toplama alanı (hücre sayısı); H çukursuz olmasa da işe yarar"""
-    n, m = H.shape; A = np.ones(n * m, np.float32); s = np.argsort(-H.ravel()); f = H.ravel()
+def akis(H, us=1.6):
+    """su toplama alanı (hücre sayısı), çok yönlü akış: su alçak komşulara eğimin 'us' kuvvetiyle paylaşılır (tek yönlü akışın cetvel çizgileri olmaz)"""
+    n, m = H.shape; A = np.ones(n * m, np.float32); s = np.argsort(-H.ravel()); f = H.ravel(); w = np.empty(8); g = np.empty(8, np.int64)
     for q in s:
-        i = q // m; j = q % m; b = 0.; h = -1
+        i = q // m; j = q % m; k = 0; top = 0.
         for a in range(-1, 2):
             for c in range(-1, 2):
                 if (a or c) and 0 <= i + a < n and 0 <= j + c < m:
-                    k = (i + a) * m + j + c; e = (f[q] - f[k]) / math.sqrt(a * a + c * c)
-                    if e > b: b = e; h = k
-        if h >= 0: A[h] += A[q]
+                    r = (i + a) * m + j + c; e = f[q] - f[r]
+                    if e > 0: e = (e / math.sqrt(a * a + c * c)) ** us; w[k] = e; g[k] = r; top += e; k += 1
+        for a in range(k): A[g[a]] += A[q] * w[a] / top
     return A.reshape(n, m)
 
 def tepe_golge(H, d, az=315, alt=40):

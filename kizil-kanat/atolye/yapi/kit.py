@@ -17,7 +17,7 @@ def dik(o=(0, 0, 0), f=0.): return cerceve(o, -a3(math.cos(f), 0, math.sin(f)), 
 def git(F, x, y, z=0): return (F[0] + F[1] @ a3(x, y, z), F[1])
 def don(F, eksen, aci):  # çerçeveyi kendi ekseni (0 sağ, 1 yukarı, 2 dışarı) çevresinde döndür
     c, s = math.cos(aci), math.sin(aci); R = np.eye(3); i, j = [(1, 2), (2, 0), (0, 1)][eksen]; R[i, i] = c; R[i, j] = -s; R[j, i] = s; R[j, j] = c; return (F[0], F[1] @ R)
-def mal(kat, uo=0., vo=0., us=1., dik=False, serit=None, renk=1., ton=0.): return dict(kat=kat, uo=uo, vo=vo, us=us, dik=dik, serit=serit, renk=renk, ton=ton)
+def mal(kat, uo=0., vo=0., us=1., dik=False, serit=None, renk=1., ton=0., yan=None): return dict(kat=kat, uo=uo, vo=vo, us=us, dik=dik, serit=serit, renk=renk, ton=ton + (yan * 1000 if yan is not None else 0))  # yan (yanıcılık 0-255) ton'un içinde taşınır
 def M(m): return m if isinstance(m, dict) else mal(m)
 def aralik_cikar(a, b, L):  # [a,b] - L aralıkları
     o = [(a, b)]
@@ -29,12 +29,8 @@ def aralik_cikar(a, b, L):  # [a,b] - L aralıkları
             if d < y - 1e-6: n.append((d, y))
         o = n
     return o
-def satir(h, adim, kritik=(), y0=0.):  # y0..h arası satırlar; kritik kotlar satır sınırı olur
-    if adim is None or adim > 90: V = {y0, h}
-    else: V = {y0 + i * adim for i in range(int(math.ceil((h - y0) / adim - 1e-6)))} | {h}
-    for k in kritik:
-        if y0 + .05 < k < h - .05: V = {v for v in V if abs(v - k) > adim * .34 or v in (y0, h)} | {k} if adim and adim <= 90 else V | {k}
-    V = sorted(V); return np.array([v for i, v in enumerate(V) if i == 0 or v - V[i - 1] > 1e-4])
+def satir(h, adim, kritik=(), y0=0.):  # y0..h arası satırlar; kritik kotlar satır sınırı olur, onlara çok yakın düşen ara satırlar silinir
+    V = [y0, h] if adim is None or adim > 90 else [y0 + i * adim for i in range(int(math.ceil((h - y0) / adim - 1e-6)))] + [h]; K = sorted({round(float(k), 4) for k in kritik if y0 + .05 < k < h - .05}); K = [k for i, k in enumerate(K) if i == 0 or k - K[i - 1] > .02]; pay = min((adim or 9.) * .34, 1.6) if adim and adim <= 90 else 0.; V = [v for v in V if v in (y0, h) or all(abs(v - k) > pay for k in K)] + K; V = sorted(V); return np.array([v for i, v in enumerate(V) if i == 0 or v - V[i - 1] > 1e-3])
 class Yol:
     """yatay kesit: köşeler (x, z) dışarıdan bakınca soldan sağa (kuzey yukarıda haritada saat yönünün tersi). pah: köşe kırma (m)"""
     def __init__(y, p, kapali=True, pah=0., ekle=None):
@@ -212,6 +208,7 @@ class Yapi:
     def _bagli(s, c, w, a):  # kopuk artıkları komşu parçaya ver
         from scipy.spatial import cKDTree
         import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
+        if len(c) < 3: return a
         t = cKDTree(c); dd, _ = t.query(c, k=min(5, len(c))); R = float(np.median(dd[:, -1])) * 1.35 + .05; pr = t.query_pairs(R, output_type='ndarray')
         if len(pr) == 0: return a
         for _ in range(3):
@@ -225,9 +222,13 @@ class Yapi:
         return a
     # ---------------------------------------------------------------- yüzleri çıkar
     def bitir(s):
-        s.birim = []; s.F = []; [s._bloklar(k) for k in s.kab]; nb_ = len(s.birim); s.P = s._parcala(); C = np.array([b['c'] for b in s.birim]) if nb_ else np.zeros((0, 3)); s.kp = []
-        for k in s.kat:  # katılar en yakın bloğun parçasına katılır; kendi kümesi varsa onunkine
+        s.birim = []; s.F = []; [s._bloklar(k) for k in s.kab]; kk = {k.kume for k in s.kab}; kb_ = {}
+        for i, k in enumerate(s.kat):  # kabuğu olmayan kümede her katı bir birimdir
+            if s.d == 0 and k['kume'] not in kk and k['bag'] is None: kb_[i] = s._birim(k['c'], k['m'], k['kume'], k['grup'], None); s.birim[-1]['kati'] = True
+        nb_ = len(s.birim); s.P = s._parcala(); C = np.array([b['c'] for b in s.birim]) if nb_ else np.zeros((0, 3)); s.kp = []
+        for i, k in enumerate(s.kat):  # katılar en yakın bloğun parçasına katılır; kendi kümesi varsa onunkine
             if s.d: p = 0
+            elif i in kb_: p = int(s.P[kb_[i]])
             elif k['bag'] is not None:
                 if k['bag'] not in s.pno: s.pno[k['bag']] = len(s.pno); s.pk.append(k['bag'])
                 p = s.pno[k['bag']]
@@ -340,32 +341,62 @@ class Isin:  # embree
         s.sc = rtcs.EmbreeScene(); s.m = TriangleMesh(s.sc, np.ascontiguousarray(T.astype('f4')))
     def uz(s, o, d, m=1e4): return s.sc.run(np.ascontiguousarray(o.astype('f4')), np.ascontiguousarray(d.astype('f4')), dists=np.full(len(o), m, 'f4'), query='DISTANCE')
 def kure(n): i = np.arange(n) + .5; y = 1 - 2 * i / n; f = np.pi * (1 + 5 ** .5) * i; r = np.sqrt(1 - y * y); return np.stack([np.cos(f) * r, y, np.sin(f) * r], 1)
-def aciklik(isin, P, N, R=9., ornek=112):
+def aciklik(isin, P, N, R=9., ornek=112, ofs=.035):
     """köşe başına göğe ve çevreye açıklık 0-1 (engelsiz duvar = 1)"""
     D = kure(ornek); o = np.empty(len(P)); B = 4000
     for s0 in range(0, len(P), B):
-        p, n = P[s0:s0 + B], N[s0:s0 + B]; c = n @ D.T; m = c > .06; i, j = np.nonzero(m); d = D[j]; u = isin.uz(p[i] + n[i] * .035, d); w = c[i, j]; bos = np.where(d[:, 1] > -.05, 1., .5); yer = p[i, 1] + u * d[:, 1] < -.2; k = np.clip(u / R, 0, 1); k = k * k * (3 - 2 * k); v = np.where(yer, bos, .10 + (bos - .10) * k); o[s0:s0 + B] = np.bincount(i, w * v, len(p)) / np.maximum(np.bincount(i, w * bos, len(p)), 1e-6)
+        p, n = P[s0:s0 + B], N[s0:s0 + B]; c = n @ D.T; m = c > .06; i, j = np.nonzero(m); d = D[j]; u = isin.uz(p[i] + n[i] * ofs, d); w = c[i, j]; bos = np.where(d[:, 1] > -.05, 1., .5); yer = p[i, 1] + u * d[:, 1] < -.2; k = np.clip(u / R, 0, 1); k = k * k * (3 - 2 * k); v = np.where(yer, bos, .10 + (bos - .10) * k); o[s0:s0 + B] = np.bincount(i, w * v, len(p)) / np.maximum(np.bincount(i, w * bos, len(p)), 1e-6)
     return np.clip(o, 0, 1)
 def sekiz(N): N = N / np.abs(N).sum(1, keepdims=True); x, y, z = N.T; a = np.where(z < 0, (1 - abs(y)) * np.where(x >= 0, 1, -1), x); b = np.where(z < 0, (1 - abs(x)) * np.where(y >= 0, 1, -1), y); return np.stack([a, b], 1)  # GLSL sekizAc'ın tersi
-def orgu(F, isin, yan=None):
+def orgu(F, isin, yan=None, kay=0.):
     """görünen yüzler -> kaynaklı köşe dizileri; sıra: ayrıntı, ana"""
-    P, N, U, K = _dizi(F); E = np.array([np.broadcast_to(np.asarray(f[6], float), 4) for f in F]); m = K[:, 5] < 2; P, N, U, K, E = P[m], N[m], U[m], K[m], E[m]; sira = np.argsort(K[:, 5], kind='stable'); P, N, U, K, E = P[sira], N[sira], U[sira], K[sira], E[sira]; n = len(P); U = U - np.floor(U.min(1, keepdims=True) + 1e-6); assert abs(U).max() < 7.99, ('uv taşması', abs(U).max())
-    q = np.round(P * 256).astype(np.int64); assert abs(q).max() < 32700, 'model çok büyük'; on = np.round(sekiz(N.reshape(-1, 3)) * 127).astype(np.int64).reshape(n, 4, 2); uv = np.round(U * 4096).astype(np.int64); kat = K[:, 0].astype(int); renk = np.clip(np.round(K[:, 1] * 127 / 6) * 6, 0, 255); ton = np.clip(np.round(127 + K[:, 2] * 127), 0, 255); e = np.clip(np.round(E * 255), 0, 255); w = K[:, 6] + 256 * K[:, 4]; yk = np.array([(yan or YANICI)[KAT[k]] for k in kat]); tek = np.stack([w, renk, kat, w * 0, ton, yk], 1)[:, None].repeat(4, 1); tek[:, :, 3] = e; H = np.concatenate([q, on, uv, tek], 2).reshape(-1, 13).astype(np.int64)
+    P, N, U, K = _dizi(F); E = np.array([np.broadcast_to(np.asarray(f[6], float), 4) for f in F]); m = K[:, 5] < 2; P, N, U, K, E = P[m], N[m], U[m], K[m], E[m]; g_ = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) + np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 0]); ters_ = (g_ * N.mean(1)).sum(1) < 0; ix_ = np.where(ters_[:, None], [[0, 3, 2, 1]], [[0, 1, 2, 3]]); s_ = np.arange(len(P))[:, None]; P, N, U, E = P[s_, ix_], N[s_, ix_], U[s_, ix_], E[s_, ix_]; sira = np.argsort(K[:, 5], kind='stable'); P, N, U, K, E = P[sira], N[sira], U[sira], K[sira], E[sira]; n = len(P); U = U - np.floor(U.min(1, keepdims=True) + 1e-6); assert abs(U).max() < 7.99, ('uv taşması', abs(U).max())
+    q = np.round(P * 256).astype(np.int64); assert abs(q).max() < 32700, 'model çok büyük'; on = np.round(sekiz(N.reshape(-1, 3)) * 127).astype(np.int64).reshape(n, 4, 2); uv = np.round(U * 4096).astype(np.int64); kat = K[:, 0].astype(int); renk = np.clip(np.round(K[:, 1] * 127 / 6) * 6, 0, 255); yo_ = np.floor(K[:, 2] / 1000 + .2); ton = np.clip(np.round(127 + (K[:, 2] - yo_ * 1000) * 127), 0, 255); e = np.clip(np.round(E * 255), 0, 255); w = K[:, 6] + 256 * K[:, 4]; yk = np.array([(yan or YANICI)[KAT[k]] for k in kat]); yk = np.where(yo_ > 0, yo_, yk); tek = np.stack([w, renk, kat, w * 0, ton, yk], 1)[:, None].repeat(4, 1); tek[:, :, 3] = e; H = np.concatenate([q, on, uv, tek], 2).reshape(-1, 13).astype(np.int64)
     # K sütunları: 0 katman 1 renk 2 ton 3 - 4 grup 5 sınıf 6 parça
     _, ilk, ters = np.unique(H, axis=0, return_index=True, return_inverse=True); s2 = np.argsort(ilk); yeni = np.empty(len(ilk), int); yeni[s2] = np.arange(len(ilk)); ters = yeni[ters.ravel()]; H = H[ilk[s2]]; I = ters.reshape(n, 4); T = np.stack([I[:, [0, 1, 2]], I[:, [0, 2, 3]]], 1).reshape(-1, 3); sn = np.repeat(K[:, 5], 2); ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); vp = H[:, :3] / 256.; ar = np.linalg.norm(np.cross(vp[T[:, 1]] - vp[T[:, 0]], vp[T[:, 2]] - vp[T[:, 0]]), axis=1); ok &= ar > 1e-6; T, sn = T[ok], sn[ok]
-    nn = N.reshape(-1, 3)[ilk[s2]]; ao = aciklik(isin, vp, nn) if isin is not None else np.ones(len(H)); ao = np.round(ao * 31) * 255 / 31
+    nn = N.reshape(-1, 3)[ilk[s2]]
+    if isin is None: ao = np.ones(len(H))
+    elif not kay: ao = aciklik(isin, vp, nn)
+    else:  # seyrek köşeli düzeyler: köşenin kendisi değil, çevresindeki yüzün içi ölçülür (dipteki karanlık bütün yüze yayılmasın)
+        tp = vp[T]; ob = tp.mean(1, keepdims=True); tq = tp + (ob - tp) * kay; ta = aciklik(isin, tq.reshape(-1, 3), nn[T].reshape(-1, 3), ofs=.55); w = np.repeat(np.linalg.norm(np.cross(tp[:, 1] - tp[:, 0], tp[:, 2] - tp[:, 0]), axis=1), 3) + 1e-6; ao = np.bincount(T.ravel(), ta * w, len(H)) / np.maximum(np.bincount(T.ravel(), w, len(H)), 1e-9)
+    ao = np.round(ao * 20) * 255 / 20
     sayi = [int((sn == q).sum()) for q in (0, 1)]; oc = np.clip(H[:, 3:5] + 128, 0, 255); return dict(p=np.concatenate([H[:, :3], H[:, 7:8]], 1).astype('i2'), n=np.stack([oc[:, 0], oc[:, 1], ao, H[:, 8]], 1).astype('u1'), t=H[:, 5:7].astype('i2'), k=np.stack([H[:, 9], H[:, 10], H[:, 11], H[:, 12]], 1).astype('u1'), i=T.astype('u4' if len(H) > 65535 else 'u2'), sayi=sayi)
 def ic_orgu(F):
     """kırık yüzler: yalnız yer ve w = parça + 256 grup + 2048 katman. Normal ve doku gölgelendiricide bulunur; köşeler yüzler arasında ortaktır"""
     P, N, U, K = _dizi(F); m = K[:, 5] == 2; P, K = P[m], K[m]
     if not len(P): return None
     kat = K[:, 0].astype(int); kat = np.where(kat == KNO['kesme'], KNO['blok'], kat); w = (K[:, 6] + 256 * K[:, 4] + 2048 * kat).astype(np.int64); H = np.concatenate([np.round(P * 256).astype(np.int64), np.repeat(w[:, None, None], 4, 1)], 2).reshape(-1, 4); _, ilk, ters = np.unique(H, axis=0, return_index=True, return_inverse=True); s2 = np.argsort(ilk); yeni = np.empty(len(ilk), int); yeni[s2] = np.arange(len(ilk)); H = H[ilk[s2]]; I = yeni[ters.ravel()].reshape(-1, 4); T = np.stack([I[:, [0, 1, 2]], I[:, [0, 2, 3]]], 1).reshape(-1, 3); vp = H[:, :3] / 256.; ar = np.linalg.norm(np.cross(vp[T[:, 1]] - vp[T[:, 0]], vp[T[:, 2]] - vp[T[:, 0]]), axis=1); T = T[ar > 1e-5]; return dict(q=H.astype('i2'), j=T.astype('u4' if len(H) > 65535 else 'u2'))
+def kaba_orgu(F, oran=.11, enaz=10):
+    """uzak enkaz: her parçanın bütün yüzü (dış + kırık) sadeleştirilir; biçim ic_orgu ile aynı (yer + w)"""
+    import fast_simplification as fs; from scipy.spatial import cKDTree
+    P, N, U, K = _dizi(F); kat = K[:, 0].astype(int); kat = np.where(kat == KNO['kesme'], KNO['blok'], kat); T = np.concatenate([P[:, [0, 1, 2]], P[:, [0, 2, 3]]]); W = np.tile((K[:, 6] + 256 * K[:, 4]).astype(np.int64), 2); kt = np.tile(kat, 2); sn = np.tile(K[:, 5], 2); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); a = np.linalg.norm(n, axis=1); ok = a > 1e-5; T, W, kt, sn, n, a = T[ok], W[ok], kt[ok], sn[ok], n[ok] / a[ok][:, None], a[ok] / 2; QV, QW, QI, b = [], [], [], 0
+    for w in np.unique(W):
+        m = W == w; t = T[m]; al = a[m].sum()
+        if (sn[m] == 0).all() and al < 6.: continue  # küçük süsler uzaktan görünmez
+        v, inv = np.unique(np.round(t.reshape(-1, 3) * 128).astype(np.int64), axis=0, return_inverse=True); v = v / 128.; f = inv.reshape(-1, 3); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; hed = max(enaz, int(len(f) * oran))
+        if len(f) > hed * 1.2:
+            try: v2, f2 = fs.simplify(v.astype('f4'), f.astype('i4'), target_reduction=float(np.clip(1 - hed / len(f), 0, .985)), agg=6.)
+            except Exception: v2, f2 = v, f
+            if len(f2) >= 4: v, f = np.asarray(v2, float), np.asarray(f2)
+        c = v[f].mean(1); q = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); q /= np.linalg.norm(q, axis=1)[:, None] + 1e-12; tr = cKDTree(np.concatenate([t.mean(1), n[m] * 1.2], 1)); _, i = tr.query(np.concatenate([c, q * 1.2], 1)); k = kt[m][i]
+        for g in np.unique(k): h, inv = np.unique(f[k == g].ravel(), return_inverse=True); QV.append(v[h]); QW.append(np.full(len(h), w + 2048 * g)); QI.append(inv.reshape(-1, 3) + b); b += len(h)
+    V, w, I = np.concatenate(QV), np.concatenate(QW), np.concatenate(QI); H = np.concatenate([np.round(V * 256), w[:, None]], 1).astype('i2'); return dict(r=H, s=I.astype('u4' if b > 65535 else 'u2'))
+def duldur(F):
+    """duran parçanın titremesini sil: son yerine 5 cm ve 2,5 derece yaklaşan parça orada donar"""
+    F = F.copy(); n = len(F)
+    for p in range(F.shape[1]):
+        d = np.linalg.norm(F[:, p, :3] - F[-1, p, :3], axis=1); a = 2 * np.degrees(np.arccos(np.clip(abs((F[:, p, 3:] * F[-1, p, 3:]).sum(1)), 0, 1))); w = np.where((d > .05) | (a > 2.5))[0]; f = (w[-1] + 1) if len(w) else 0; k = min(4, n - f)
+        if f >= n - 1: continue
+        for i in range(k): t = (i + 1) / k; F[f + i, p, :3] = F[f + i, p, :3] * (1 - t) + F[-1, p, :3] * t; q = F[f + i, p, 3:] * (1 - t) + F[-1, p, 3:] * t * (1 if F[f + i, p, 3:] @ F[-1, p, 3:] >= 0 else -1); F[f + i, p, 3:] = q / np.linalg.norm(q)
+        F[f + k:, p] = F[f + k - 1, p] if f + k > 0 else F[-1, p]
+        s_ = np.sign((F[1:, p, 3:] * F[:-1, p, 3:]).sum(1)); s_[s_ == 0] = 1; F[1:, p, 3:] *= np.cumprod(s_)[:, None]
+    son = max(int(np.where(np.abs(np.diff(F, axis=0)).max((1, 2)) > 1e-6)[0].max(initial=0)) + 3, 8); return F[:son + 1] if son + 1 < n else F
 def yaz(ad, Y, iz=None, ek=None, klasor=VERI):
     """Y: [yakın, orta, uzak] bitmiş yapılar. iz: [benzet() sonuçları] en çok iki değişke"""
     import kkv, gzip; isin = Isin(ucgen(Y[0].F)); D, lod = {}, []
-    for l, y in enumerate(Y): o = orgu(y.F, isin); lod.append(o['sayi']); [D.__setitem__(a + str(l), o[a]) for a in 'pntki']
+    for l, y in enumerate(Y): o = orgu(y.F, isin, kay=(0., .34, .42)[l]); lod.append(o['sayi']); [D.__setitem__(a + str(l), o[a]) for a in 'pntki']
     y = Y[0]; P = D['p0'][:, :3] / 256.; r = float(np.hypot(P[:, 0], P[:, 2]).max()); b = dict(ad=ad, lod=lod, r=round(r, 2), y0=round(float(P[:, 1].min()), 2), y1=round(float(P[:, 1].max()), 2), carp=y.carp, durak=y.durak, balista=y.balista, ates=y.ates, duman=y.duman, isik=y.isik, **y.bilgi, **(ek or {}))
     if iz:
-        o = ic_orgu(y.F); D.update(o); b['ic'] = len(o['j']); C = iz[0]['C']; n = len(C); R = np.array([max([0.] + [np.linalg.norm(q[:3] - C[p]) + q[3] for q in np.concatenate([iz[0]['SC'], iz[0]['SR'][:, None]], 1)[iz[0]['SG'] == p]]) for p in range(n)]); D['m'] = np.concatenate([C, R[:, None]], 1).astype('f4'); b['parca'] = n; b['tur'] = [0 if q == 'sabit' else 2 if q[0] == 'yuz' else 1 for q in y.pk]; b['iz'] = []
-        for v, z in enumerate(iz): F = z['iz']; q = np.concatenate([np.round(np.clip(F[:, :, :3], -127, 127) * 256), np.round(F[:, :, 3:] * 8192)], 2).astype('i2'); D[f'z{v}'] = q.reshape(len(F), -1); b['iz'].append(dict(kare=len(F), olay=z['olay']))
-    kkv.yaz(f'{klasor}yapi_{ad}.kkv', b, fark=tuple(a for a in D if a[0] in 'ptizqj' and D[a].dtype.kind in 'iu'), **D); bo = os.path.getsize(f'{klasor}yapi_{ad}.kkv'); gz = len(gzip.compress(open(f'{klasor}yapi_{ad}.kkv', 'rb').read(), 6)); print(f"{ad}: üçgen {' | '.join('+'.join(map(str, l)) for l in lod)} iç {b.get('ic', 0)}  köşe {' '.join(str(len(D['p' + str(l)])) for l in range(len(Y)))} iç {len(D.get('q', []))}  parça {len(y.pk) if hasattr(y, 'pk') else 0}  {bo / 1024:.0f} KB, gz {gz / 1024:.0f} KB"); return b
+        o = ic_orgu(y.F) or dict(q=np.zeros((3, 4), 'i2'), j=np.zeros((1, 3), 'u2')); D.update(o); kb = kaba_orgu(y.F); D.update(kb); b['kaba'] = len(kb['s']); b['ic'] = len(o['j']); C = iz[0]['C']; n = len(C); sg_ = iz[0]['SG']; R = np.array([max([.3] + list(np.linalg.norm(iz[0]['SC'][sg_ == p] - C[p], axis=1) + iz[0]['SR'][sg_ == p])) for p in range(n)]); D['m'] = np.concatenate([C, R[:, None]], 1).astype('f4'); b['parca'] = n; b['tur'] = [0 if q == 'sabit' else 2 if q[0] == 'yuz' else 3 if q[0] == 'yigin' else 1 for q in y.pk]; R = np.concatenate([R, np.full(max(0, n - len(R)), 9.)]); b['iz'] = []
+        for v, z in enumerate(iz): F = duldur(z['iz']); q = np.concatenate([np.round(np.clip(F[:, :, :3], -127, 127) * 64), np.round(F[:, :, 3:] * 1024)], 2).astype(int).reshape(len(F), -1); q[0] = np.tile([0, 0, 0, 0, 0, 0, 1024], n); D[f'z{v}'] = np.diff(q, axis=0, prepend=0).astype('i2'); b['iz'].append(dict(kare=len(F), olay=z['olay']))  # hız olarak saklanır (toplanınca yer: 1/64 m, dördey 1/1024)
+    kkv.yaz(f'{klasor}yapi_{ad}.kkv', b, fark=tuple(a for a in D if a[0] in 'ptizqjrs' and D[a].dtype.kind in 'iu'), **D); bo = os.path.getsize(f'{klasor}yapi_{ad}.kkv'); gz = len(gzip.compress(open(f'{klasor}yapi_{ad}.kkv', 'rb').read(), 6)); print(f"{ad}: üçgen {' | '.join('+'.join(map(str, l)) for l in lod)} iç {b.get('ic', 0)} kaba {b.get('kaba', 0)}  köşe {' '.join(str(len(D['p' + str(l)])) for l in range(len(Y)))} iç {len(D.get('q', []))}  parça {len(y.pk) if hasattr(y, 'pk') else 0}  {bo / 1024:.0f} KB, gz {gz / 1024:.0f} KB"); return b

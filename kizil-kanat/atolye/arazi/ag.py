@@ -31,6 +31,12 @@ class Kur:
         A = kose_alan(P, F, len(P)); W = map_coordinates(s.W, [(P[:, 2] + YARI) / 4 - .5, (P[:, 0] + YARI) / 4 - .5], order=1, mode='nearest'); W = np.maximum(W, .05); return P, F, A, W, kil, K
 def on_sade(ku, ti, tj, sinir):
     P, F, A, W, kil, K = ku.parca(ti, tj); n0 = len(F); P2, F2, A2, W2, ko, b = sadelestir(P, F, 200, sinir, W, kil, A, 40., 1e-5); a = K[ko].astype('i8'); kim = np.where(kil[ko], (a[:, 0] + 8) * 5000 * 3000 + (a[:, 1] + 8) * 3000 + a[:, 2] + 600, -1); return P2, F2.astype('i4'), A2, W2, kim, n0
+def sekil_kat(m, P, F, A, W):
+    """kemer ve sütunlar aynı ağa girer: düzeyler, pişirme, gölge, ayna hepsi bedavaya gelir"""
+    from sekil import yap
+    A = np.concatenate([A[:, :4], np.zeros((len(A), 1))], 1)  # beşinci sütun: şekle ait alan (yükseklik okunurken atlanır)
+    for p, f in yap(m): f = f.astype('i4'); a = kose_alan(p, f, len(p)); a = np.concatenate([a, a[:, 3:4]], 1); w = np.where(p[:, 1] < -6, .15, 1.15); p, f, a, w, _, _ = sadelestir(p, f, 200, .02, w, np.zeros(len(p), bool), a, 30., 1e-5); P, F, A, W = np.concatenate([P, p]), np.concatenate([F, f + len(P)]), np.concatenate([A, a]), np.concatenate([W, w])
+    return P, F, A, W
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; ne = sys.argv[2] if len(sys.argv) > 2 else 'hepsi'; t0 = time.time()
     if ne in ('parca', 'hepsi'):
@@ -41,6 +47,6 @@ if __name__ == '__main__':
         top = np.cumsum([0] + [len(q[0]) for q in L]); P = np.concatenate([q[0] for q in L]); F = np.concatenate([q[1] + o for q, o in zip(L, top)]); A = np.concatenate([q[2] for q in L]); W = np.concatenate([q[3] for q in L]); kim = np.concatenate([q[4] for q in L])
         tek = np.where(kim < 0, -1 - np.arange(len(kim)), kim); _, ilk, ters = np.unique(tek, return_index=True, return_inverse=True); P = P[ilk]; W = W[ilk]; A2 = np.zeros((len(ilk), A.shape[1])); np.add.at(A2, ters, A); F = ters[F]; np.savez(f'{CALISMA}/{ad}_agham.npz', P=P, F=F.astype('i4'), A=A2, W=W); print('kaynatıldı', P.shape, F.shape, round(time.time() - t0, 1), flush=True)
     if ne in ('birlestir', 'hepsi'):
-        q = np.load(f'{CALISMA}/{ad}_agham.npz'); P, F, A, W = q['P'], q['F'], q['A'], q['W']; B = harita(ad).get('ucgen', [400000, 120000, 38000]); e = 2 * YARI
+        q = np.load(f'{CALISMA}/{ad}_agham.npz'); P, F, A, W = q['P'], q['F'], q['A'], q['W']; P, F, A, W = sekil_kat(harita(ad), P, F, A, W); B = harita(ad).get('ucgen', [400000, 100000, 24000]); e = 2 * YARI
         for l, h in enumerate(B):
             kil = (np.abs(np.abs(P[:, 0]) - YARI) < 1.2) & (np.abs(np.abs(P[:, 2]) - YARI) < 1.2); P, F, A, W, _, b = sadelestir(P, F, h, 1e30, W, kil, A, [46., 90., 180.][l], 1e-5); np.savez(f'{CALISMA}/{ad}_ag{l}.npz', P=P.astype('f4'), F=F, A=A.astype('f4')); print('düzey', l, len(P), len(F), 'bedel', b, round(time.time() - t0, 1), flush=True)

@@ -22,9 +22,9 @@
   // durum: 0 uyku, 1 kapalı (kuruluyor), 2 açılıyor, 3 nişanda, 4 attı (açık), 5 sersem (açık), 6 yıkılıyor, 7 bitti
   P.TUR.ejderkiran = {
     kur(v) {
-      const a = A.ejderkiran, b = { tur: 'ejderkiran', a, ad: a.ad, madde: 'makine', grup: 'patron', onem: 2.2, x: v.x, y: v.y, z: v.z, yon: v.yon || 0, ny: v.yon || 0, ne: .1, kur_: 0, kepenk: 1, parla: 0, can: a.can, azami: a.can, r: a.r, p: { x: v.x, y: v.y + 2.6, z: v.z }, durum: 0, t: 0, evre: 1, tayfa: [], tayfaT: 0, hx: 0, hy: 0, hz: 0, los: true, losT: 0, ipucu: 0, v0: v, ust: v.ust || null, destek: v.destek || null, atis: 0, bom: 0 };
+      const a = A.ejderkiran, b = { tur: 'ejderkiran', a, ad: a.ad, madde: 'makine', grup: 'patron', onem: 2.2, x: v.x, y: v.y, z: v.z, yon: v.yon || 0, ny: v.yon || 0, ne: .1, kur_: 0, kepenk: 1, parla: 0, can: a.can, azami: a.can, r: a.r, p: { x: v.x, y: v.y + 2.6, z: v.z }, durum: 0, t: 0, evre: 1, tayfa: [], tayfaT: 0, hx: 0, hy: 0, hz: 0, los: true, losT: 0, ipucu: 0, v0: v, ust: v.ust || null, destek: v.destek || null, atis: 0, bom: 0, duman: -1, alev: -1 };
       const id = KK.Arac.koy('ejderkiran', v.x, v.y, v.z, b.yon, { can: a.can, grup: 'patron', tayfa: true }); b.id = id >= 0 ? id : -1;
-      b.canli = () => b.durum > 0 && b.durum < 6; b.nokta = p => { p.x = b.x; p.y = b.y + 2.6; p.z = b.z; };
+      b.canli = () => b.durum > 0 && b.durum < 6; b.kapali = () => b.kepenk > .6; b.nokta = p => { p.x = b.x; p.y = b.y + 2.6; p.z = b.z; };
       b.vur = (mk, x, y, z, tr) => {
         if (b.durum < 1 || b.durum > 5 || tr === 'yanma') return; if (b.durum === 1 || b.kepenk > .6) { if (S.t - (b.sekT || -9) > .18) { b.sekT = S.t; S.sektir(x, y, z); } if (!b.ipucu && tr === 'top') { b.ipucu = 1; if (KK.Hud.altyazi) KK.Hud.altyazi('Demir kepenkler kapalı. Nişan alırken açılıyorlar, o anı bekle.', 4); } return; }
         const k = mk * (tr === 'nefes' ? a.nefes : a.top); hasar(b, k, x, y, z, tr); if (tr === 'nefes' && b.durum !== 5 && b.durum < 6) { b.isi = (b.isi || 0) + mk; if (b.isi > 16) { b.isi = 0; sersemlet(b); } }
@@ -47,7 +47,7 @@
       else if (b.durum === 5) { b.parla = 0; b.ne = M.yaklas(b.ne, -.15, w * .5); if (b.t >= a.sersem) { tayfaGel(b); kapan(b); } }
       AP.nisanY = M.angDiff(b.yon, b.ny); AP.nisanE = b.ne; AP.kur = b.kur_; AP.parla = b.parla; AP.kepenk = b.kepenk; if (b.id >= 0) KK.Arac.ayar(b.id, AP); zincirAdim(b, w);
     },
-    sil(b) { S.hedefSil(b); if (b.id >= 0) KK.Arac.sil(b.id); KK.Arac.zincirSil(0); },
+    sil(b) { S.hedefSil(b); if (b.duman >= 0) KK.Efekt.dumanSil(b.duman); if (b.alev >= 0) KK.Efekt.alevSil(b.alev); if (b.id >= 0) KK.Arac.sil(b.id); KK.Arac.zincirSil(0); },
   };
   const kapan = b => { b.durum = 1; b.t = 0; b.isi = 0; S.ses('demir_sek', b.x, b.y, b.z, 1.4, .48); };
   const ucAl = b => { const q = b.id >= 0 ? KK.Arac.durum(b.id) : null, u = q && q.uc; if (u && Math.abs(u[0] - b.x) < 20 && Math.abs(u[1] - b.y) < 20 && Math.abs(u[2] - b.z) < 20) { uc.x = u[0]; uc.y = u[1]; uc.z = u[2]; } else { uc.x = b.x + Math.sin(b.ny) * 6; uc.y = b.y + 4; uc.z = b.z - Math.cos(b.ny) * 6; } return uc; };
@@ -61,12 +61,14 @@
   const sersemlet = b => { const a = b.a; b.durum = 5; b.t = 0; b.kur_ = 0; tayfaYak(b); hasar(b, a.tayfa, b.x, b.y + 2, b.z, 'nefes'); S.ses('ciglik', b.x, b.y, b.z, 1); if (b.durum === 5 && b.ipucu < 2) { b.ipucu = 2; if (KK.Hud.altyazi) KK.Hud.altyazi('Tayfası yandı, balista sahipsiz. Çıkrığa vur!', 3); } };
   const hasar = (b, k, x, y, z, tr) => {
     b.can -= k; if (b.id >= 0) KK.Arac.hasar(b.id, Math.min(k, b.can > 1 ? k : 0), x, y, z, tr === 'nefes' ? 'ates' : 'top'); if (tr === 'top') { KK.Efekt.kivilcim(x, y, z, 20, 16); S.ses('ahsap_kir', x, y, z, 1); S.ses('demir_sek', x, y, z, .8, .8); }
-    if (b.can <= 0) { ol(b); return; } if (b.evre === 1 && b.can <= b.azami * b.a.evre2) { b.evre = 2; EV.evre = 2; if (b.destek) { D.uyandir(b.destek); D.gez(b.destek, h => { h.uyku = false; }); } S.ses('boru', b.x, b.y, b.z, 1.2); if (KK.Hud.altyazi) KK.Hud.altyazi('Üç civata birden kuruyor. Aralarından geç!', 3.5); KK.yay('patronEvre', EV); }
+    if (b.can <= 0) { ol(b); return; } if (b.evre === 1 && b.can <= b.azami * b.a.evre2) { b.evre = 2; EV.evre = 2; if (b.destek) D.uyandir(b.destek); S.ses('boru', b.x, b.y, b.z, 1.2); if (KK.Hud.altyazi) KK.Hud.altyazi('Üç civata birden kuruyor. Aralarından geç!', 3.5); KK.yay('patronEvre', EV); }
   };
   const ol = b => { b.can = 0; b.durum = 6; b.t = 0; b.bom = 0; koptu('sure'); S.hedefSil(b); S.sustur(); if (KK.Ana && KK.Ana.yavaslat) KK.Ana.yavaslat(.28, 1.5); if (b.id >= 0) KK.Arac.kir(b.id, b.x, b.y + 2, b.z, 1); S.ses('ahsap_kir', b.x, b.y, b.z, 1.4, .7); S.oldurdu('patron', b.x, b.y + 3, b.z, 'patron'); KK.Efekt.patla(b.x, b.y + 2, b.z, 2, 'ates'); KK.Efekt.sok(b.x, b.y + 2, b.z, 40); D.savur(b.x, b.y, b.z, 26, 16); };
+  // üstünde durduğu kat çöker; kafes kulenin darağacında asılı kalır (yıkılmaz iç kalenin kendi yıkım izi: KK.Yapi.hasar 99999)
+  P.damYik = b => { if (b.ust && b.ust.sag) D.yapiYik(b.ust); };
   // çıkrık patlar, dam çöker: art arda patlamalar, sonra sessizlik
   const BOM = [.35, .7, 1.05, 1.5], yikilis = (b, dt, w) => {
-    while (b.bom < BOM.length && b.t > BOM[b.bom]) { const i = b.bom++, q = i * 2.4 + 1; KK.Efekt.patla(b.x + Math.cos(q) * 5, b.y + (i % 2) * 3, b.z + Math.sin(q) * 5, 1 + i * .25, i % 2 ? 'tas' : 'ates'); S.ses(i % 2 ? 'tas_yikil' : 'patlama', b.x, b.y, b.z, .9, .85); if (KK.Kamera.salla) KK.Kamera.salla(.5, b.x, b.y, b.z); if (i === 2) { KK.Efekt.toz(b.x, b.y, b.z, 16); if (b.ust && b.ust.sag && b.v0.damYik !== false) D.yapiYik(b.ust); if (b.v0.dam >= 0) KK.Yapi.hasar(b.v0.dam, 99999, b.x, b.y, b.z, 0, -1, 0, 'top'); } }
+    while (b.bom < BOM.length && b.t > BOM[b.bom]) { const i = b.bom++, q = i * 2.4 + 1; KK.Efekt.patla(b.x + Math.cos(q) * 5, b.y + (i % 2) * 3, b.z + Math.sin(q) * 5, 1 + i * .25, i % 2 ? 'tas' : 'ates'); S.ses(i % 2 ? 'tas_yikil' : 'patlama', b.x, b.y, b.z, .9, .85); if (KK.Kamera.salla) KK.Kamera.salla(.5, b.x, b.y, b.z); if (i === 2) { KK.Efekt.toz(b.x, b.y, b.z, 16); P.damYik(b); b.duman = KK.Efekt.duman(b.x, b.y + 1, b.z, 4.5, 1); b.alev = KK.Efekt.alev(b.x, b.y + 1, b.z, 2.6, 1); } }
     if (b.t > 2.4) { b.durum = 7; OE.x = b.x; OE.y = b.y; OE.z = b.z; KK.yay('patronOldu', OE); }
   };
 

@@ -7,13 +7,14 @@
    3. Su kartları (sahne.ana, 70): sıçrama filmleri. P.su(x,y,z, boy, ex,ey,ez, don, film, kare, ortu, r,g,b)
    4. Şeritler (sahne.ana, 79): kanat ucu buharı, ok izi. P.serit(kanal, x,y,z, kalinlik, tur)
    5. Havada süzülen zerreler (sahne.ana, 81): kameranın çevresinde dönen kutu, tümü ekran kartında.
+   6. Titreyen hava (sahne.hacim, 30): sıcak gazın ve patlama dalgasının arkasını kıvırması; geçen karenin görüntüsünü yerine oturtup kaydırır. P.isi(x,y,z, boy, ex,ey,ez, guc, tip)
    Filmler: atolye/efekt/ altında benzetilir, paketle.py resme çevirir (veri/efekt*.png + veri/efekt.kkv). */
 (function (KK) {
   'use strict';
   const T = THREE, M = KK.M, U = KK.U, TAU = Math.PI * 2, u = v => ({ value: v }), V4 = (a, b, c, d) => new T.Vector4(a, b, c, d), P = KK.Parcacik = { hazir: false, say: { yum: 0, kes: 0, su: 0, alan: 0 } };
-  // görüntü düzeyi [D, O, Y]. yum: en çok yumuşak kart, alan: karışan toplam alan (yarı boy ekran sayısı), kes: keskin halka boyu, zerre: havadaki zerreler, ince: yakında ayrıntı gürültüsü
-  P.AYAR = [{ yum: 420, alan: 4, kes: 900, zerre: 90, ince: 0, yans: 1 }, { yum: 760, alan: 7, kes: 1700, zerre: 170, ince: 1, yans: 1 }, { yum: 1200, alan: 11, kes: 2800, zerre: 260, ince: 1, yans: 1 }];
-  const ayar = () => P.AYAR[KK.Kalite ? KK.Kalite.duzey : 2] || P.AYAR[2];
+  // görüntü düzeyi [D, O, Y]. yum: en çok yumuşak kart, alan: karışan toplam alan (yarı boy ekran sayısı), kes: keskin halka boyu, zerre: havadaki zerreler, isi: titreyen hava kartları, yans: suda yansıma, yog: olay başına parça sayısının çarpanı
+  P.AYAR = [{ yum: 420, alan: 4, kes: 900, zerre: 90, isi: 0, yans: 1, yog: .55 }, { yum: 760, alan: 7, kes: 1700, zerre: 170, isi: 6, yans: 1, yog: .8 }, { yum: 1200, alan: 11, kes: 2800, zerre: 260, isi: 16, yans: 1, yog: 1 }];
+  const ayar = P.ayar = () => P.AYAR[KK.Kalite ? KK.Kalite.duzey : 2] || P.AYAR[2];
   const YUM = 1200, KES = 2800, SU = 96, KART = 1600;
 
   /* ---------------- filmler ---------------- */
@@ -50,10 +51,10 @@
   // köşe aşamasında ışık: kitaplığın parça çıktısı olmadan aynısı
   const isikVS = () => KK.GL.isik.replace('out vec4 oRenk;', '').replace(/float pikselGur\(\)\{[^}]*\}/, 'float pikselGur(){ return .5; }');
   // sıcaklıktan renk: kenarda koyu kızıl, gövdede turuncu, özde sarı beyaz
-  const ALEV = `vec3 alevRenk(float m){ m = max(m, 1e-4); return vec3(uAlev.x, uAlev.y, uAlev.z) * pow(vec3(m), vec3(1.25, 2.05, 3.6)); }`;
+  const ALEV = `vec3 alevRenk(float m){ m = max(m, 1e-4); return uAlev * pow(vec3(m), vec3(1.45, 1.82, 2.8)); }`;
   const VSY = `in vec3 position; in vec4 a0, a1, a2, a3, a4; uniform vec4 uYn; uniform float uIsikN;
 out vec2 vUv; flat out vec4 vA, vB; flat out vec3 vR, vL, vT, vD, vO, vK, vTs, vSs;
-/* a0 yer, yarı en (eksi: aynalı) | a1 eksen (dünya; boyu uzama payı, 0 ise serbest), dönüş | a2 kare, sonraki kare, geçiş, örtü | a3 ısı, kapatma, yumuşama (m), hız ölçeği | a4 renk, ışık payı */
+/* a0 yer, yarı en (eksi: aynalı) | a1 eksen (dünya; boyu uzama payı, 0 ise serbest), dönüş | a2 kare, sonraki kare, geçiş, örtü | a3 ısı (eksi: alttan vuran ateş ışığı), kapatma, yumuşama (m), hız ölçeği | a4 renk, ışık payı */
 vec3 X, Y, Z;
 void isikEkle(vec3 L, vec3 c){ float x = dot(L, X), y = dot(L, Y), z = dot(L, Z); if (x > 0.) vR += c * x * x; else vL += c * x * x; if (y > 0.) vT += c * y * y; else vD += c * y * y; if (z > 0.) vO += c * z * z; else vK += c * z * z; }
 void main(){
@@ -64,7 +65,7 @@ void main(){
   if (dot(a1.xyz, a1.xyz) > 1e-6) { vec2 s = el > .02 ? e / el : vec2(1., 0.); float w = smoothstep(.02, .22, el); k = normalize(mix(k, s, w) + 1e-4); sx = b * (1. + el); }
   X = r * k.x + q * k.y; Y = -r * k.y + q * k.x; if (a0.w < 0.) Y = -Y; Z = -V;
   float it = min(b * uYn.z, d * .6); vec3 Q = C - V * it; float ol = (d - it) / d; vec2 c = position.xy; Q += (X * (c.x * sx) + Y * (c.y * b)) * ol;
-  gl_Position = uGP * vec4(Q, 1.); vUv = vec2(c.x, -c.y) * .5 + .5; vA = vec4(a2.xyz, a2.w * yk); vB = vec4(a3.x, a3.y, 1. / max(a3.z, .05), a3.w);
+  gl_Position = uGP * vec4(Q, 1.); vUv = vec2(c.x, -c.y) * .5 + .5; vA = vec4(a2.xyz, a2.w * yk); vB = vec4(max(a3.x, 0.), a3.y, 1. / max(a3.z, .05), a3.w);
   vec3 s0 = sis(vec3(0.), C); vTs = max(sis(vec3(1.), C) - s0, 0.); vSs = s0; vR = vL = vT = vD = vO = vK = vec3(0.);
   if (a2.x < uIsikN) {
     /* güneş: ileri saçılma (güneşe bakarken dumanın kenarı parlar), dağların ve yapıların gölgesi */
@@ -72,34 +73,35 @@ void main(){
     vec3 yu = ortam(vec3(0., 1., 0.)), as = ortam(vec3(0., -1., 0.)), or = .5 * (yu + as); vR += mix(or, X.y > 0. ? yu : as, abs(X.y)) * .30; vL += mix(or, X.y > 0. ? as : yu, abs(X.y)) * .30; vT += mix(or, Y.y > 0. ? yu : as, abs(Y.y)) * .30; vD += mix(or, Y.y > 0. ? as : yu, abs(Y.y)) * .30; vO += or * .30; vK += or * .12;
     for (int i = 0; i < 4; i++) { vec4 f = uAtes[i]; if (f.w <= 0.) continue; vec3 L = f.xyz - C; float d2 = dot(L, L), g = max(1. - d2 / (f.w * f.w), 0.); if (g <= 0.) continue; float dd = sqrt(d2); L /= dd + .01; vec3 w = uAtesR[i] * (g * g / (1. + d2 * .012)) * .20; float yay = clamp(dd / (b * 1.5), 0., 1.); isikEkle(L, w * yay); w *= (1. - yay) * .3; vR += w; vL += w; vT += w; vD += w; vO += w; }
     if (uSimsek.w > 0.) isikEkle(normalize(vec3(.3, 1., .2)), uSimsek.rgb * uSimsek.w * .3);
+    if (a3.x < 0.) isikEkle(vec3(0., -1., 0.), vec3(7., 2.5, .5) * -a3.x); /* altında yanan ateşin parıltısı */
     vec3 a = a4.rgb * vTs; vR *= a; vL *= a; vT *= a; vD *= a; vO *= a; vK *= a; } }`;
   const FSY = `in vec2 vUv; flat in vec4 vA, vB; flat in vec3 vR, vL, vT, vD, vO, vK, vTs, vSs; uniform highp sampler2DArray tB, tA, tH; uniform sampler2D tN; uniform vec4 uYn; uniform vec3 uAlev; uniform float uIsikN; out vec4 oRenk; ${ALEV}
 void main(){
-  vec2 uv = vUv, gx = dFdx(uv), gy = dFdy(uv); float k = vA.z;
+  vec2 uv = vUv; float k = vA.z;
 #ifdef YANSIMA
-  vec2 m = textureGrad(tB, vec3(uv, vA.x), gx, gy).rg; vec2 u0 = uv; float ga = 1.;
+  vec2 m = texture(tB, vec3(uv, vA.x)).rg; float ga = 1.;
 #else
-  vec2 h = (texture(tH, vec3(uv, vA.x)).rg - .50196) * vB.w, u0 = uv - h * k, u1 = uv + h * (1. - k); vec2 m = mix(textureGrad(tB, vec3(u0, vA.x), gx, gy).rg, textureGrad(tB, vec3(u1, vA.y), gx, gy).rg, k); float ga = yumusak(1. / vB.z);
+  vec2 h = (texture(tH, vec3(uv, vA.x)).rg - .50196) * vB.w, u0 = uv - h * k, u1 = uv + h * (1. - k); vec2 m = mix(texture(tB, vec3(u0, vA.x)).rg, texture(tB, vec3(u1, vA.y)).rg, k); float ga = yumusak(1. / vB.z);
 #ifdef INCE
-  float by = 1. / max(length(gx) * 90., 1e-3), in1 = smoothstep(1.1, 3., by); if (in1 > 0.) { vec2 n = textureGrad(tN, u0 * 2.3 + fract(vA.x * .37), gx * 2.3, gy * 2.3).rg - .45; float w = m.r * (1. - m.r) * 4.; m.r = clamp(m.r + (n.r * .5 + n.g * .3) * w * in1, 0., 1.); m.g = clamp(m.g * (1. + (n.g * .55 + n.r * .35) * in1), 0., 1.); }
+  float by = 1. / max(length(dFdx(uv)) * 90., 1e-3), in1 = smoothstep(1.1, 3., by); if (in1 > 0.) { vec2 n = textureLod(tN, u0 * 2.3 + fract(vA.x * .37), 0.).rg - .45; float w = m.r * (1. - m.r) * 4.; m.r = clamp(m.r + (n.r * .5 + n.g * .3) * w * in1, 0., 1.); m.g = clamp(m.g * (1. + (n.g * .55 + n.r * .35) * in1), 0., 1.); }
 #endif
 #endif
-  float a = m.r * vA.w * ga; vec3 c = alevRenk(m.g * vB.x) * vTs;
+  float a = m.r * vA.w * ga; if (a < .003) discard; vec3 c = alevRenk(m.g * m.g * vB.x) * vTs;
   if (vA.x < uIsikN) {
 #ifdef YANSIMA
-    vec4 l = textureGrad(tA, vec3(uv, vA.x), gx, gy);
+    vec4 l = texture(tA, vec3(uv, vA.x));
 #else
-    vec4 l = mix(textureGrad(tA, vec3(u0, vA.x), gx, gy), textureGrad(tA, vec3(u1, vA.y), gx, gy), k);
+    vec4 l = mix(texture(tA, vec3(u0, vA.x)), texture(tA, vec3(u1, vA.y)), k);
 #endif
-    float o = dot(l, vec4(.25)), y = m.r, y2 = y * y; y2 *= y2; c += vR * l.r + vL * l.g + vT * l.b + vD * l.a + vO * (.34 + .52 * o) + vK * (1. - .4 * y - .35 * y2 * y2); }
+    l *= .30 + .85 * l; float o = dot(l, vec4(.25)), y = m.r, y2 = y * y; y2 *= y2; c += vR * l.r + vL * l.g + vT * l.b + vD * l.a + vO * (.34 + .52 * o) + vK * (1. - .4 * y - .35 * y2 * y2); }
   oRenk = vec4(min(c * a + vSs * a * vB.y, vec3(64.)), a * vB.y);
 }`;
-  let mY = null, mYa = null, gY = null, bY = null, hY = null, hYa = null; const uYn = V4(.35, 1.5, .4, 0), uAlev = new T.Vector3(17, 7.0, 2.0); P.uAlev = uAlev;
+  let mY = null, mYa = null, gY = null, bY = null, hY = null, hYa = null; const uYn = V4(.35, 1.5, .4, 0), uAlev = new T.Vector3(15, 6.0, 1.45); P.uAlev = uAlev;
   // çizim listesi: bu karenin bütün yumuşak kartları (20 sayı), sonra uzaktan yakına dizilip tampona yazılır
   const L = new Float32Array(KART * 20), Lz = new Float32Array(KART), Lo = new Uint16Array(KART), KOVA = 1024, kova = new Uint16Array(KOVA + 1), Lk = new Uint16Array(KART), Lr = new Float32Array(KART), La = new Float32Array(KART); let ln = 0;
   // kameranın görüş alanı (dört yan düzlem + bakış yönü); suyun aynasında görünecekler için dik eksen bol tutulur
   const gz = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, tx: 1, ty: 1, nx: 1, ny: 1, px: 1 };
-  const kamAl = () => { const k = KK.C.kam, e = k.matrixWorld.elements, p = k.projectionMatrix.elements; gz.x = e[12]; gz.y = e[13]; gz.z = e[14]; gz.rx = e[0]; gz.ry = e[1]; gz.rz = e[2]; gz.ux = e[4]; gz.uy = e[5]; gz.uz = e[6]; gz.fx = -e[8]; gz.fy = -e[9]; gz.fz = -e[10]; gz.tx = 1 / p[0]; gz.ty = 1 / p[5]; gz.nx = Math.sqrt(1 + gz.tx * gz.tx); gz.ny = Math.sqrt(1 + gz.ty * gz.ty); gz.px = p[5] * KK.C.ph * .25; };
+  const kamAl = () => { const k = KK.C.kam; k.updateMatrixWorld(true); const e = k.matrixWorld.elements, p = k.projectionMatrix.elements; gz.x = e[12]; gz.y = e[13]; gz.z = e[14]; gz.rx = e[0]; gz.ry = e[1]; gz.rz = e[2]; gz.ux = e[4]; gz.uy = e[5]; gz.uz = e[6]; gz.fx = -e[8]; gz.fy = -e[9]; gz.fz = -e[10]; gz.tx = 1 / p[0]; gz.ty = 1 / p[5]; gz.nx = Math.sqrt(1 + gz.tx * gz.tx); gz.ny = Math.sqrt(1 + gz.ty * gz.ty); gz.px = p[5] * KK.C.ph * .25; };
   // görünürse derinliği, değilse -1
   const gorur = (x, y, z, r) => { const dx = x - gz.x, dy = y - gz.y, dz = z - gz.z, f = dx * gz.fx + dy * gz.fy + dz * gz.fz; if (f < -r) return -1; const a = Math.abs(dx * gz.rx + dy * gz.ry + dz * gz.rz); if (a > f * gz.tx + r * gz.nx) return -1; const b = Math.abs(dx * gz.ux + dy * gz.uy + dz * gz.uz); if (b > f * gz.ty + r * gz.ny) { const ya = -y - gz.y, f2 = dx * gz.fx + ya * gz.fy + dz * gz.fz; if (y > 160 || Math.abs(dx * gz.ux + ya * gz.uy + dz * gz.uz) > f2 * gz.ty + r * gz.ny) return -1; } return f > .1 ? f : .1; };
   P.gorur = gorur; P.goz = gz;
@@ -115,9 +117,9 @@ void main(){
     let n = 0; const en = Math.min(A.yum, YUM); kova.fill(0); const olc = KOVA / Math.log(1 + 2600 / 6); for (let i = 0; i < ln; i++) { if (L[i * 20 + 11] < .003) { Lk[i] = 65535; continue; } let k = KOVA - 1 - (Math.log(1 + Lz[i] / 6) * olc | 0); k = k < 0 ? 0 : k > KOVA - 1 ? KOVA - 1 : k; Lk[i] = k; kova[k + 1]++; n++; } for (let i = 0; i < KOVA; i++) kova[i + 1] += kova[i];
     for (let i = 0; i < ln; i++) if (Lk[i] !== 65535) Lo[kova[Lk[i]]++] = i; const at = n > en ? n - en : 0, a = bY.array; let q = 0; for (let j = at; j < n; j++) { let o = Lo[j] * 20; for (let e = o + 20; o < e; o++) a[q++] = L[o]; } n -= at; P.say.yum = n; gY.instanceCount = n; hY.visible = n > 0; hYa.visible = n > 0 && A.yans > 0; if (n) bY.yolla(0, n); ln = 0; };
 
-  /* yürüyen yumuşaklar. tur alanları: film, us (yaş -> kare eğrisi), hizK (kare/sn, döngülülerde), b0 b1 (boy başı ve sonu, çarpan), bk (büyüme hızı), surt (hava direnci 1/sn), kal (kaldırma m/s²) kalS (sönmesi 1/sn), savur (gürültü m/s²), ruz (rüzgâra uyma 0-1),
-     o0 o1 (belirme ve solma başlangıcı 0-1), ortu, us2 (solma üssü), i0 i1 (ısı başı ve sonu), ik (soğuma eğrisi), surt2 surtS (ömrün surtS payından sonra direnç surt2'ye çıkar), film2 (hareketin ucundan bakınca oynayan film), pen (1: boy, benzetim kutusunun yarı boyudur; kart filmin penceresini izler), kapat, yum (boya göre), uza (hız başına uzama), uzaEn (en çok), don (dönme hızı), yer (yere çarpar), r g b (renk), isik, son (ölünce çağrılır) */
-  const TUR = []; P.tur = o => { TUR.push(Object.assign({ film: '', us: 1, hizK: 0, b0: 1, b1: 1, bk: 2, surt: 1, kal: 0, kalS: 0, savur: 0, ruz: .5, o0: .08, o1: .5, ortu: 1, us2: 1, i0: 0, i1: 0, ik: 1, kapat: 1, yum: .8, uza: 0, uzaEn: 1.6, don: .3, yer: 0, r: .5, g: .5, b: .5, isik: 1, surt2: -1, surtS: .5, film2: '', pen: 0, F: null, F2: null, ks: 1 }, o)); return TUR.length - 1; };
+  /* yürüyen yumuşaklar. tur alanları: film, us (yaş -> kare eğrisi), k1 (filmin bittiği yer 0-1), hizK (kare/sn, döngülülerde), b0 b1 (boy başı ve sonu, çarpan), bk (büyüme hızı), surt (hava direnci 1/sn), kal (kaldırma m/s²) kalS (sönmesi 1/sn), savur (gürültü m/s²), ruz (rüzgâra uyma 0-1),
+     o0 o1 (belirme ve solma başlangıcı 0-1), ortu, us2 (solma üssü), i0 i1 (ısı başı ve sonu), ik (soğuma eğrisi), surt2 surtS (ömrün surtS payından sonra direnç surt2'ye çıkar), film2 (hareketin ucundan bakınca oynayan film), pen (1: boy, benzetim kutusunun yarı boyudur; kart filmin penceresini izler), dik (yalım: hep göğe uzanır, uzama payı), olay(i, x,y,z, vx,vy,vz, boy) ömrün olayS payı dolunca bir kez çağrılır (alev sönerken duman bırakır), kapat, yum (boya göre), uza (hız başına uzama), uzaEn (en çok), don (dönme hızı), yer (yere çarpar), r g b (renk), isik, son (ölünce çağrılır) */
+  const TUR = []; P.tur = o => { TUR.push(Object.assign({ film: '', us: 1, hizK: 0, b0: 1, b1: 1, bk: 2, surt: 1, kal: 0, kalS: 0, savur: 0, ruz: .5, o0: .08, o1: .5, ortu: 1, us2: 1, i0: 0, i1: 0, ik: 1, kapat: 1, yum: .8, uza: 0, uzaEn: 1.6, don: .3, yer: 0, r: .5, g: .5, b: .5, isik: 1, k1: 1, surt2: -1, surtS: .5, film2: '', pen: 0, dik: 0, olay: null, olayS: .6, F: null, F2: null, ks: 1 }, o)); return TUR.length - 1; };
   const A1 = () => new Float32Array(YUM), yx = A1(), yy = A1(), yz = A1(), yvx = A1(), yvy = A1(), yvz = A1(), yt = A1(), yT = A1(), yb = A1(), yi = A1(), yo = A1(), yd = A1(), yw = A1(), yr = A1(), yk = A1(), yn0 = A1(), yn1 = A1(), yn2 = A1(), ynd = A1(), yh = A1(), yp = new Uint8Array(YUM); let yn = 0; const rs = M.RNG(77);
   P.rs = rs; P.yer = (x, z) => KK.Arazi.yuk(x, z);
   P.at = (tur, x, y, z, vx, vy, vz, boy, omur, isi, ortu) => {
@@ -132,8 +134,8 @@ void main(){
     if (!P.hazir || w <= 0) return; const rz = U.uRuzgar.value, wx = rz.x * 3, wz = rz.y * 3, zt = U.uZaman.value.x; for (let i = 0; i < TUR.length; i++) TUR[i].ks = Math.exp(-TUR[i].surt * w);
     for (let i = 0; i < yn; i++) {
       const t = yt[i] += w; if (t < 0) continue; if (t >= yT[i]) { yn--; if (i < yn) { const j = yn; yx[i] = yx[j]; yy[i] = yy[j]; yz[i] = yz[j]; yvx[i] = yvx[j]; yvy[i] = yvy[j]; yvz[i] = yvz[j]; yt[i] = yt[j]; yT[i] = yT[j]; yb[i] = yb[j]; yi[i] = yi[j]; yo[i] = yo[j]; yd[i] = yd[j]; yw[i] = yw[j]; yr[i] = yr[j]; yk[i] = yk[j]; yn0[i] = yn0[j]; yn1[i] = yn1[j]; yn2[i] = yn2[j]; ynd[i] = ynd[j]; yh[i] = yh[j]; yp[i] = yp[j]; i--; } continue; }
-      const q = TUR[yp[i]]; let k = q.ks; if (q.surt2 >= 0) { const s = t / yT[i]; if (s > q.surtS) k = Math.exp(-w * (q.surt + (q.surt2 - q.surt) * Math.min((s - q.surtS) * 3, 1))); } const ax = wx * q.ruz, az = wz * q.ruz; let vx = (yvx[i] - ax) * k + ax, vy = yvy[i] * k, vz = (yvz[i] - az) * k + az;
-      if (q.kal) vy += q.kal * (q.kalS ? Math.exp(-q.kalS * t) : 1) * w; if (q.savur) { const s = q.savur * w, f = 6.3 * yr[i], x = yx[i] * .13, y = yy[i] * .13, z = yz[i] * .13; vx += s * (Math.sin(y * 1.7 + zt * .9 + f) + Math.cos(z * 2.3 - zt * .7 + f * 2)); vy += s * .7 * (Math.sin(z * 1.9 + zt * .8 + f) + Math.cos(x * 2.1 + zt * 1.1 + f * 3)); vz += s * (Math.sin(x * 1.6 - zt * .85 + f) + Math.cos(y * 2.2 + zt * .6 + f)); }
+      const q = TUR[yp[i]]; if (q.olay && t >= q.olayS * yT[i] && t - w < q.olayS * yT[i]) q.olay(i, yx[i], yy[i], yz[i], yvx[i], yvy[i], yvz[i], yb[i] * (q.b0 + (q.b1 - q.b0) * (1 - Math.exp(-q.bk * q.olayS)))); let k = q.ks; if (q.surt2 >= 0) { const s = t / yT[i]; if (s > q.surtS) k = Math.exp(-w * (q.surt + (q.surt2 - q.surt) * Math.min((s - q.surtS) * 3, 1))); } const ax = wx * q.ruz, az = wz * q.ruz; let vx = (yvx[i] - ax) * k + ax, vy = yvy[i] * k, vz = (yvz[i] - az) * k + az;
+      if (q.kal) vy += q.kal * (.45 + 1.1 * yr[i]) * (q.kalS ? Math.exp(-q.kalS * t) : 1) * w; if (q.savur) { const s = q.savur * w, f = 6.3 * yr[i], x = yx[i] * .13, y = yy[i] * .13, z = yz[i] * .13; vx += s * (Math.sin(y * 1.7 + zt * .9 + f) + Math.cos(z * 2.3 - zt * .7 + f * 2)); vy += s * .7 * (Math.sin(z * 1.9 + zt * .8 + f) + Math.cos(x * 2.1 + zt * 1.1 + f * 3)); vz += s * (Math.sin(x * 1.6 - zt * .85 + f) + Math.cos(y * 2.2 + zt * .6 + f)); }
       let x = yx[i] + vx * w, y = yy[i] + vy * w, z = yz[i] + vz * w; const b = yb[i] * (q.b0 + (q.b1 - q.b0) * (1 - Math.exp(-q.bk * t / yT[i])));
       if (ynd[i] > -1e8) { const a = yn0[i], c = yn1[i], e = yn2[i], s = a * x + c * y + e * z - ynd[i] - b * .32; if (s < 0) { x -= a * s; y -= c * s; z -= e * s; const n = vx * a + vy * c + vz * e; if (n < 0) { vx -= a * n; vy -= c * n; vz -= e * n; const f = -n * (.55 + .5 * yr[i]), g = yr[i] * 251.3, h = Math.sin(g), l = Math.cos(g); let tx = c * h - e * l * .5, ty = e * h * .2 + a * l * .5, tz = -a * h + c * l; const m = 1 / Math.sqrt(tx * tx + ty * ty + tz * tz + 1e-6), o = tx * a + ty * c + tz * e; tx = (tx - a * o) * m; ty = (ty - c * o) * m; tz = (tz - e * o) * m; vx = vx * .55 + tx * f + a * f * .06; vy = vy * .55 + ty * f + c * f * .06; vz = vz * .55 + tz * f + e * f * .06; } } }
       if (q.yer) { const h = Math.max(P.yer(x, z), 0) + b * q.yer; if (y < h) { y += (h - y) * Math.min(1, w * 9); if (vy < 0) vy *= .3; } }
@@ -142,11 +144,12 @@ void main(){
   const yumListe = geri => {
     for (let i = 0; i < yn; i++) {
       if (yt[i] < 0) continue; const q = TUR[yp[i]], t = Math.max(yt[i] - geri, 0), s = t / yT[i]; let o = q.ortu * yo[i]; if (s < q.o0) o *= s / q.o0; if (s > q.o1) o *= Math.pow(Math.max(1 - (s - q.o1) / (1 - q.o1), 0), q.us2); if (o < .003) continue;
-      let F = q.F || (q.F = P.film[q.film]), b = yb[i] * (q.b0 + (q.b1 - q.b0) * (1 - Math.exp(-q.bk * s))), x = yx[i] - yvx[i] * geri, y = yy[i] - yvy[i] * geri, z = yz[i] - yvz[i] * geri, ex = 0, ey = 0, ez = 0;
+      let F = q.F || (q.F = P.film[q.film]); if (!F) continue; let b = yb[i] * (q.b0 + (q.b1 - q.b0) * (1 - Math.exp(-q.bk * s))), x = yx[i] - yvx[i] * geri, y = yy[i] - yvy[i] * geri, z = yz[i] - yvz[i] * geri, ex = 0, ey = 0, ez = 0;
       if (q.uza) { // hıza yatan kart; hareketin ucundan bakılınca öteki film (yuvarlak bakış)
         const v = Math.sqrt(yvx[i] * yvx[i] + yvy[i] * yvy[i] + yvz[i] * yvz[i]) + .01, m = Math.min(v * q.uza, q.uzaEn) / v; ex = yvx[i] * m; ey = yvy[i] * m; ez = yvz[i] * m;
         if (q.film2) { const dx = x - gz.x, dy = y - gz.y, dz = z - gz.z, c = Math.abs(dx * yvx[i] + dy * yvy[i] + dz * yvz[i]) / (Math.sqrt(dx * dx + dy * dy + dz * dz) * v + .01); if (c > .80 + .13 * yr[i]) { F = q.F2 || (q.F2 = P.film[q.film2]); ex = ey = ez = 0; } } }
-      const is = q.i0 === 0 && q.i1 === 0 ? 0 : yi[i] * (q.i1 + (q.i0 - q.i1) * Math.pow(1 - s, q.ik)), h = yh[i] * (F.n - 1), kare = F.dongu ? yr[i] * F.n + t * q.hizK : h + Math.pow(s, q.us) * (F.n - 1 - h);
+      if (q.dik) { ex = U.uRuzgar.value.x * .08; ey = q.dik; ez = U.uRuzgar.value.y * .08; } // yalım: filmin ekseni göğe bakar
+      const is = q.i0 === 0 && q.i1 === 0 ? 0 : yi[i] * (q.i1 + (q.i0 - q.i1) * Math.pow(1 - s, q.ik)), h = yh[i] * (F.n - 1), kare = F.dongu ? yr[i] * F.n + t * q.hizK : h + Math.pow(s, q.us) * (q.k1 * (F.n - 1) - h);
       if (q.pen) { const k = Math.min(kare | 0, F.n - 1), k1 = k + 1 < F.n ? k + 1 : k, g = kare - k, w = 2 * b, ox = (F.px[k] + (F.px[k1] - F.px[k]) * g) * w * yk[i]; x += gz.rx * ox; z += gz.rz * ox; y += (F.py[k] + (F.py[k1] - F.py[k]) * g) * w; b *= F.pw[k] + (F.pw[k1] - F.pw[k]) * g; }
       P.kart(x, y, z, b * yk[i], ex, ey, ez, yd[i] - yw[i] * geri, F, kare, o, is, q.kapat, b * q.yum, q.r, q.g, q.b, q.isik, yr[i]); } };
 
@@ -171,7 +174,7 @@ void main(){
   if (ti == 2.) { float g = araziGolge(C); c = (uGunRenk * g * (.10 + 1.5 * pow(mu, 6.)) + ortam(vec3(0., 1., 0.)) * .55) * b3.rgb; } else if (ti >= 5.) { float g = araziGolge(C); c = (uGunRenk * g * (.12 + .2 * mu) + ortam(vec3(0., 1., 0.)) * .8) * b3.rgb; }
   vec3 s0 = sis(vec3(0.), C), T = max(sis(vec3(1.), C) - s0, 0.); vC = vec4(c * T + (ti == 2. || ti >= 5. ? s0 : vec3(0.)), a) * (kis * zem); vUv = position.xy; gl_Position = uGP * vec4(C, 1.); }`;
   const FSK = `in vec2 vUv; flat in vec4 vC; flat in vec3 vE; out vec4 oRenk;
-void main(){ float k; vec2 q = vUv; if (vE.z < 3.) { vec2 g = vec2(max(abs(q.x) * vE.x - (vE.x - 1.), 0.), q.y); float r = dot(g, g); k = vE.z == 2. ? smoothstep(1., .35, r) : exp(-r * 3.2) - .04; if (vE.z == 0.) k *= smoothstep(-1.2, .9, q.x); } else if (vE.z == 3.) { float r = dot(q, q); k = max(exp(-r * 4.) - .018, 0.); } else if (vE.z == 4.) { float r = length(q); k = smoothstep(1., .93, r) * smoothstep(.60, .93, r); k *= k; }
+void main(){ float k; vec2 q = vUv; if (vE.z < 3.) { vec2 g = vec2(max(abs(q.x) * vE.x - (vE.x - 1.), 0.), q.y); float r = dot(g, g); k = vE.z == 2. ? smoothstep(1., .35, r) : exp(-r * 3.2) - .04; if (vE.z == 0.) k *= smoothstep(-1.2, .9, q.x); } else if (vE.z == 3.) { float r = dot(q, q); k = max(exp(-r * 4.) - .018, 0.); } else if (vE.z == 4.) { float r = length(q); k = smoothstep(1., .965, r) * smoothstep(.80, .965, r); k *= k; }
   else if (vE.z == 5.) { float a = atan(q.y, q.x), r = length(q) * (1.35 + .28 * sin(a * 3. + vE.y * 7.) + .18 * sin(a * 5. + vE.y * 13.)); k = smoothstep(1., .85, r); } else { float w = .30 * sqrt(max(1. - q.x * q.x, 0.)) * (1. + .5 * q.x); k = smoothstep(w, w * .6, abs(q.y - .12 * q.x * q.x)); }
   if (k <= .002) discard; oRenk = vC * k; }`;
   let mK = null, gK = null, bK = null, hK = null, kesI = 0, kesN = 0, kesBit = -1, ki0 = -1, ki1 = -1, kesT = 0; const uT = u(0);
@@ -185,23 +188,23 @@ void main(){ float k; vec2 q = vUv; if (vE.z < 3.) { vec2 g = vec2(max(abs(q.x) 
 void main(){ vec3 C = a0.xyz, V = C - uGoz; float d = max(length(V), .01), b = abs(a0.w); V /= d; float yk = smoothstep(2., 6., d); vUv = vec2(0.); vA = vec4(0.); vG = vO = vec3(0.); if (a2.w * yk < .003) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec3 r = normalize(cross(V, vec3(0., 1., 0.)) + vec3(1e-4, 0., 0.)), q = cross(r, V); vec2 e = vec2(dot(a1.xyz, r), dot(a1.xyz, q)), k = vec2(cos(a1.w), sin(a1.w)); if (dot(a1.xyz, a1.xyz) > 1e-6) { float el = length(e); k = el > .02 ? e / el : vec2(1., 0.); } vec3 X = r * k.x + q * k.y, Y = -r * k.y + q * k.x; if (a0.w < 0.) X = -X;
   vec3 P = C + (X * position.x + Y * position.y) * b; gl_Position = uGP * vec4(P, 1.); vUv = vec2(position.x, -position.y) * .5 + .5; vA = vec4(a2.xyz, a2.w * yk);
-  float mu = max(dot(V, uGunYon), 0.), g = gunesHava(C + vec3(0., b * .3, 0.)); vec3 s0 = sis(vec3(0.), C), T = max(sis(vec3(1.), C) - s0, 0.); vG = uGunRenk * g * (.22 + .85 * pow(mu, 5.)) * a3.rgb * T; vO = ortam(vec3(0., 1., 0.)) * .75 * a3.rgb * T + s0; }`;
+  float mu = max(dot(V, uGunYon), 0.), g = gunesHava(C + vec3(0., b * .3, 0.)); vec3 s0 = sis(vec3(0.), C), T = max(sis(vec3(1.), C) - s0, 0.); vG = uGunRenk * g * (.28 + .85 * pow(mu, 5.)) * a3.rgb * T; vO = ortam(vec3(0., 1., 0.)) * .75 * a3.rgb * T + s0; }`;
   const FSS = `in vec2 vUv; flat in vec4 vA; flat in vec3 vG, vO; uniform highp sampler2DArray tS; out vec4 oRenk;
 void main(){ vec2 m = mix(texture(tS, vec3(vUv, vA.x)).rg, texture(tS, vec3(vUv, vA.y)).rg, vA.z); float a = m.r * vA.w; if (a < .004) discard; vec3 c = vG * (m.g * 1.35) + vO * (.35 + .65 * m.g); oRenk = vec4(min(c, vec3(24.)) * a, a); }`;
-  let mS = null, gS = null, bS = null, hS = null, sn = 0; const LS = new Float32Array(SU * 16), LSz = new Float32Array(SU), LSo = new Uint8Array(SU);
+  let mS = null, gS = null, bS = null, hS = null, hSa = null, sn = 0; const LS = new Float32Array(SU * 16), LSz = new Float32Array(SU), LSo = new Uint8Array(SU);
   P.su = (x, y, z, boy, ex, ey, ez, don, F, kare, ortu, r, g, b) => { if (sn >= SU || !F || ortu < .003) return; const f = gorur(x, y, z, Math.abs(boy) * 1.4); if (f < 0) return; const n = F.n; kare = kare < 0 ? 0 : kare > n - 1 ? n - 1 : kare; const k0 = kare | 0, o = sn * 16; LS[o] = x; LS[o + 1] = y; LS[o + 2] = z; LS[o + 3] = boy; LS[o + 4] = ex; LS[o + 5] = ey; LS[o + 6] = ez; LS[o + 7] = don; LS[o + 8] = F.ilk + k0; LS[o + 9] = F.ilk + Math.min(k0 + 1, n - 1); LS[o + 10] = kare - k0; LS[o + 11] = ortu; LS[o + 12] = r; LS[o + 13] = g; LS[o + 14] = b; LS[o + 15] = 0; LSz[sn] = f; LSo[sn] = sn; sn++; };
-  const suCiz = () => { if (!hS) { sn = 0; return; } for (let i = 1; i < sn; i++) { const v = LSo[i], z = LSz[v]; let j = i - 1; while (j >= 0 && LSz[LSo[j]] < z) { LSo[j + 1] = LSo[j]; j--; } LSo[j + 1] = v; } const a = bS.array; let q = 0; for (let i = 0; i < sn; i++) { let o = LSo[i] * 16; for (let e = o + 16; o < e; o++) a[q++] = LS[o]; } gS.instanceCount = sn; hS.visible = sn > 0; if (sn) bS.yolla(0, sn); P.say.su = sn; sn = 0; };
+  const suCiz = () => { if (!hS) { sn = 0; return; } for (let i = 1; i < sn; i++) { const v = LSo[i], z = LSz[v]; let j = i - 1; while (j >= 0 && LSz[LSo[j]] < z) { LSo[j + 1] = LSo[j]; j--; } LSo[j + 1] = v; } const a = bS.array; let q = 0; for (let i = 0; i < sn; i++) { let o = LSo[i] * 16; for (let e = o + 16; o < e; o++) a[q++] = LS[o]; } gS.instanceCount = sn; hS.visible = hSa.visible = sn > 0; if (sn) bS.yolla(0, sn); P.say.su = sn; sn = 0; };
 
   /* ---------------- 4. şeritler: her kanal son noktalarını hatırlar ---------------- */
   // tur: 0 buhar (kanat ucu; güneşte beyaz), 1 ok izi (ince, soluk), 2 yanan (ok, top), 3 kara duman izi
   const KANAL = 48, NOKTA = 28, sP = new Float32Array(KANAL * NOKTA * 5), sN = new Uint8Array(KANAL), sB = new Uint8Array(KANAL), sT = new Uint8Array(KANAL), sS = new Float32Array(KANAL), sAd = new Array(KANAL).fill(null), OMUR = [1.1, .55, .5, 1.4];
   const VSR = `in vec3 position; in vec4 a0, a1, a2, a3; out vec2 vUv; out vec4 vC; flat out float vTr;
 /* a0 baş yeri, kalınlık | a1 son yeri, kalınlık | a2 baş ve son yaşı (0-1), tür, iz boyunca yer | a3 önceki yön, - */
-void main(){ bool s = position.x > 0.; vec3 A = a0.xyz, B = a1.xyz, C = s ? B : A; float yas = s ? a2.y : a2.x, kl = s ? a1.w : a0.w; vec3 V = C - uGoz; float d = length(V); V /= max(d, .01); vec3 D = B - A; vec3 n = normalize(cross(D, V) + 1e-5); float p = d * uEkran.z, w = kl * (a2.z == 0. ? .45 + 2.4 * yas : a2.z == 3. ? .5 + 3. * yas : 1. - .6 * yas); vec2 g = vec2(max(w, p * .6), min(1., w / (p * .6)));
+void main(){ bool s = position.x > 0.; vec3 A = a0.xyz, B = a1.xyz, C = s ? B : A; float yas = s ? a2.y : a2.x, kl = s ? a1.w : a0.w; vec3 V = C - uGoz; float d = length(V); V /= max(d, .01); vec3 D = B - A; vec3 n = normalize(cross(D, V) + 1e-5); float p = d * uEkran.z, w = kl * (a2.z == 0. ? .6 + 5.5 * yas : a2.z == 3. ? .5 + 3. * yas : 1. - .6 * yas); vec2 g = vec2(max(w, p * .6), min(1., w / (p * .6)));
   C += n * position.y * g.x; gl_Position = uGP * vec4(C, 1.); vUv = vec2(a2.w + (s ? length(D) : 0.), position.y); float a = (1. - yas); a *= a; float mu = max(dot(V, uGunYon), 0.), gg = araziGolge(C); vec3 s0 = sis(vec3(0.), C), T = max(sis(vec3(1.), C) - s0, 0.), c; vTr = a2.z; float o = 1.;
-  if (a2.z == 0.) { c = uGunRenk * gg * (.12 + 1.1 * pow(mu, 5.)) + ortam(vec3(0., 1., 0.)) * .6; o = .42 * smoothstep(0., .12, yas); } else if (a2.z == 1.) { c = uGunRenk * gg * (.10 + .7 * pow(mu, 6.)) + ortam(vec3(0., 1., 0.)) * .5; o = .34; } else if (a2.z == 2.) { c = mix(vec3(16., 6., 1.4), vec3(5., .8, .08), yas); o = .8; } else { c = ortam(vec3(0., 1., 0.)) * .12 + uGunRenk * gg * .03; o = .5; }
+  if (a2.z == 0.) { c = uGunRenk * gg * (.12 + 1.1 * pow(mu, 5.)) + ortam(vec3(0., 1., 0.)) * .6; o = .30 * smoothstep(0., .10, yas) / (1. + 3. * yas); } else if (a2.z == 1.) { c = uGunRenk * gg * (.10 + .7 * pow(mu, 6.)) + ortam(vec3(0., 1., 0.)) * .5; o = .34; } else if (a2.z == 2.) { c = mix(vec3(16., 6., 1.4), vec3(5., .8, .08), yas); o = .8; } else { c = ortam(vec3(0., 1., 0.)) * .12 + uGunRenk * gg * .03; o = .5; }
   vC = vec4(c * T + (a2.z == 2. ? vec3(0.) : s0), o * a * g.y); }`;
-  const FSR = `in vec2 vUv; in vec4 vC; flat in float vTr; out vec4 oRenk; void main(){ float y = 1. - vUv.y * vUv.y; y *= y; float n = vTr == 0. || vTr == 3. ? .55 + .9 * gurultu(vec2(vUv.x * .7, vUv.y * 1.3 + uZaman.x * .6)) * gurultu(vec2(vUv.x * .19 + 9., 1.)) * 1.6 : 1.; float a = clamp(vC.a * y * n, 0., 1.); if (a < .003) discard; oRenk = vec4(vC.rgb * a, vTr == 2. ? a * .5 : a); }`;
+  const FSR = `in vec2 vUv; in vec4 vC; flat in float vTr; out vec4 oRenk; void main(){ float y = 1. - vUv.y * vUv.y; y *= y; float n = vTr == 0. || vTr == 3. ? .18 + 2.6 * gurultu(vec2(vUv.x * .55, vUv.y * 1.6 + uZaman.x * .8)) * gurultu(vec2(vUv.x * .17 + 9., 1.)) : 1.; float a = clamp(vC.a * y * n, 0., 1.); if (a < .003) discard; oRenk = vec4(vC.rgb * a, vTr == 2. ? a * .5 : a); }`;
   let mR = null, gR = null, bR = null, hR = null; const SEG = KANAL * (NOKTA - 1);
   const kanalBul = ad => { let bos = -1, eski = 1e9, e = 0; for (let i = 0; i < KANAL; i++) { if (sAd[i] === ad) return i; if (sN[i] === 0) { if (bos < 0) bos = i; } else if (sS[i] < eski) { eski = sS[i]; e = i; } } const k = bos >= 0 ? bos : e; sAd[k] = ad; sN[k] = 0; return k; };
   P.serit = (kanal, x, y, z, kalin, tur) => {
@@ -213,11 +216,26 @@ void main(){ bool s = position.x > 0.; vec3 A = a0.xyz, B = a1.xyz, C = s ? B : 
   /* ---------------- 5. zerreler: kameranın çevresinde dönen kutuda polen, kül ---------------- */
   const VSZ = `in vec3 position; in vec4 a0; uniform vec4 uZer; uniform vec3 uZerR; out vec2 vUv; flat out vec3 vC;
 void main(){ vec3 B = vec3(46., 26., 46.), q = a0.xyz * B + vec3(uRuzgar.x, 0., uRuzgar.y) * uZaman.x * 1.6; q += vec3(sin(uZaman.x * .7 + a0.w * 40.), sin(uZaman.x * .53 + a0.w * 70.) - uZer.y * uZaman.x, cos(uZaman.x * .61 + a0.w * 55.)) * .8; vec3 C = uGoz + mod(q - uGoz, B) - B * .5, V = C - uGoz; float d = length(V); V /= max(d, .01); float mu = max(dot(V, uGunYon), 0.), p = d * uEkran.z, b = max(uZer.x * (.5 + a0.w), p * .75), k = min(1., uZer.x * (.5 + a0.w) / (p * .75)); vec3 r = normalize(cross(V, vec3(0., 1., 0.)) + vec3(1e-4, 0., 0.)), u = cross(r, V);
-  float g = smoothstep(2., 7., d) * smoothstep(23., 14., d) * uZer.z; vC = (uGunRenk * araziGolge(C) * (.02 + 1.1 * pow(mu, 7.)) + ortam(vec3(0., 1., 0.)) * .12) * uZerR * (g * k); vC += vec3(9., 2.2, .3) * uZer.w * step(.78, a0.w) * g * k * (.6 + .4 * sin(uZaman.x * 9. + a0.w * 99.)); vUv = position.xy; gl_Position = g <= 0. ? vec4(2., 2., 2., 1.) : uGP * vec4(C + (r * position.x + u * position.y) * b, 1.); }`;
+  float gz = smoothstep(2., 7., d) * smoothstep(23., 14., d), g = gz * max(uZer.z, min(uZer.w, 1.)); vC = (uGunRenk * araziGolge(C) * (.02 + 1.1 * pow(mu, 7.)) + ortam(vec3(0., 1., 0.)) * .12) * uZerR * (gz * uZer.z * k); vC += vec3(11., 3., .45) * uZer.w * step(.74, a0.w) * gz * k * (.6 + .4 * sin(uZaman.x * 9. + a0.w * 99.)); vUv = position.xy; gl_Position = g <= 0. ? vec4(2., 2., 2., 1.) : uGP * vec4(C + (r * position.x + u * position.y) * b, 1.); }`;
   const FSZ = `in vec2 vUv; flat in vec3 vC; out vec4 oRenk; void main(){ float k = max(1. - dot(vUv, vUv), 0.); oRenk = vec4(vC * k, k * .5 * min(1., dot(vC, vec3(1.)))); }`;
-  let mZ = null, gZ = null, hZ = null; const uZer = V4(.014, .02, 1, 0), uZerR = new T.Vector3(1, .95, .8);
+  let mZ = null, gZ = null, hZ = null; const uZer = V4(.014, .02, 1, 0), uZerR = new T.Vector3(1, .95, .8); let zerKor = 0;
   /* havadaki zerreler: tur 'polen' (altın göl), 'kul' (yanan kale, volkan: kor payı), 'kar', 'yok' */
-  P.zerre = (tur, guc) => { const g = guc === undefined ? 1 : guc; if (tur === 'yok') { uZer.z = 0; return; } if (tur === 'kul') { uZer.set(.022, .10, g, .7 * g); uZerR.set(.6, .55, .5); } else if (tur === 'kar') { uZer.set(.03, .9, g * 2, 0); uZerR.set(1.6, 1.6, 1.7); } else { uZer.set(.014, .02, g, 0); uZerR.set(1, .95, .8); } };
+  P.zerre = (tur, guc) => { const g = guc === undefined ? 1 : guc; zerKor = 0; if (tur === 'yok') { uZer.z = uZer.w = 0; return; } if (tur === 'kul') { zerKor = .7 * g; uZer.set(.022, .10, g, zerKor); uZerR.set(.6, .55, .5); } else if (tur === 'kar') { uZer.set(.03, .9, g * 2, 0); uZerR.set(1.6, 1.6, 1.7); } else { uZer.set(.014, .02, g, 0); uZerR.set(1, .95, .8); } };
+
+  P.zerreKor = v => { uZer.w = zerKor + v; }; // yakında yangın varken uçuşan közler
+
+  /* ---------------- 6. titreyen hava ---------------- */
+  // tip 0: yükselen sıcak hava, 1: patlama dalgasının halkası (boy genişledikçe çağıran büyütür)
+  const VSI = `in vec3 position; in vec4 a0, a1, a2; out vec2 vQ; flat out vec4 vI;
+void main(){ vec3 V = a0.xyz - uGoz; float d = max(length(V), .01), b = a0.w; V /= d; vec3 r = normalize(cross(V, vec3(0., 1., 0.)) + vec3(1e-4, 0., 0.)), q = cross(r, V); vec2 e = vec2(dot(a1.xyz, r), dot(a1.xyz, q)), k = vec2(1., 0.); float el = length(e), sx = b; if (el > .02) { k = e / el; sx *= 1. + el; } vec3 X = r * k.x + q * k.y, Y = -r * k.y + q * k.x; vec3 P = a0.xyz + X * position.x * sx + Y * position.y * b; gl_Position = uGP * vec4(P, 1.); vQ = position.xy; vI = vec4(a2.x * smoothstep(3., 9., d), a2.y, b / (d * uEkran.z * uEkran.y), a2.z); }`;
+  const FSI = `in vec2 vQ; flat in vec4 vI; uniform sampler2D tGec; uniform mat4 uTers; out vec4 oRenk;
+void main(){ float r = length(vQ), a; if (r >= 1. || vI.x < .01) discard; vec2 px = gl_FragCoord.xy, o; float z = texelFetch(uDerin, ivec2(px * uDerinA.xy), 0).r; vec4 k = uTers * vec4(px / uEkran.xy * 2. - 1., z * 2. - 1., 1.); vec4 e = uGPe * vec4(uGoz + k.xyz / k.w, 1.); vec2 g = e.xy / e.w * .5 + .5;
+  if (vI.y < .5) { a = 1. - r * r; a *= a * yumusak(4.); vec2 n = vQ * 3.4 + vI.w, t = vec2(0., uZaman.x * 2.6); o = vec2(gurultu(n * 1.9 - t * 1.5) + gurultu(n * 4.1 - t * 2.3) - 1., gurultu(n * 1.7 + 9. - t * 1.7) + gurultu(n * 3.7 + 5. - t * 2.6) - 1.) * vI.z * .055; }
+  else { float w = (r - .84) / .11; a = exp(-w * w) * smoothstep(1., .96, r); o = -normalize(vQ + 1e-4) * vec2(uEkran.y / uEkran.x, 1.) * vI.z * .16; }
+  a *= vI.x; vec3 c = min(texture(tGec, clamp(g + o * a, .001, .999)).rgb, vec3(6.)); float m = smoothstep(.02, .30, a) * .92; oRenk = vec4(c * m, m); }`;
+  const ISI = 16; let mI = null, gI = null, bI = null, hI = null, inn = 0, tGec = u(null), kox = 0, koy = 0, koz = 0, kfx = 0, kfy = 0, kfz = 0; const LI = new Float32Array(ISI * 12);
+  P.isi = (x, y, z, boy, ex, ey, ez, guc, tip) => { if (inn >= Math.min(ISI, ayar().isi) || !(guc > .02)) return; const f = gorur(x, y, z, boy * 1.3); if (f < 0 || f > 320) return; const o = inn * 12; LI[o] = x; LI[o + 1] = y; LI[o + 2] = z; LI[o + 3] = boy; LI[o + 4] = ex; LI[o + 5] = ey; LI[o + 6] = ez; LI[o + 7] = 0; LI[o + 8] = guc; LI[o + 9] = tip || 0; LI[o + 10] = (x + z) % 7; LI[o + 11] = 0; inn++; };
+  const isiCiz = () => { const C = KK.C, at = Math.abs(gz.x - kox) + Math.abs(gz.y - koy) + Math.abs(gz.z - koz) > 8 || gz.fx * kfx + gz.fy * kfy + gz.fz * kfz < .96; kox = gz.x; koy = gz.y; koz = gz.z; kfx = gz.fx; kfy = gz.fy; kfz = gz.fz; if (at || !C.gec) inn = 0; else tGec.value = C.gec[C.gecNo].texture; bI.array.set(LI); gI.instanceCount = inn; hI.visible = inn > 0; if (inn) bI.yolla(0, inn); inn = 0; };
 
   /* ---------------- kurulum ve kare ---------------- */
   const KAR = { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor, depthWrite: false, depthTest: true, side: T.DoubleSide }; // ana sahnede alfa: 1 + örtü = 'geçmiş karelere güvenme'
@@ -225,12 +243,13 @@ void main(){ vec3 B = vec3(46., 26., 46.), q = a0.xyz * B + vec3(uRuzgar.x, 0., 
     const C = KK.C, un = { tB: u(tB), tA: u(tA), tH: u(tH), tN: u(tN), uYn: u(uYn), uAlev: u(uAlev), uIsikN: u(isikN) }, hac = Object.assign({}, C.hacimAyar, { side: T.DoubleSide }), vsy = isikVS() + VSY;
     mY = C.malzeme({ vs: vsy, fs: KK.GL.derin + FSY, isik: false, tanim: '#define INCE', u: un, ayar: hac }); mYa = C.malzeme({ vs: vsy, fs: FSY, isik: false, tanim: '#define YANSIMA', u: un, ayar: hac });
     gY = geo(SEKIZ, SEKIZI); bY = tampon(YUM, 5); bagla(gY, bY, 5, 'a'); hY = mesh(gY, mY, 'hacim', 40); hYa = mesh(gY, mYa, 'yansima', 70);
+    mI = C.malzeme({ vs: VSI, fs: KK.GL.derin + FSI, isik: false, u: { tGec }, ayar: hac }); gI = geo(SEKIZ, SEKIZI); bI = tampon(ISI, 3); bagla(gI, bI, 3, 'a'); hI = mesh(gI, mI, 'hacim', 30);
     mK = C.malzeme({ vs: isikVS() + VSK, fs: FSK, isik: false, u: { uT }, ayar: KAR }); gK = geo(DORT, DORTI); bK = tampon(KES, 4); bagla(gK, bK, 4, 'b'); hK = mesh(gK, mK, 'ana', 80);
-    if (tS) { mS = C.malzeme({ vs: isikVS() + VSS, fs: FSS, isik: false, u: { tS: u(tS) }, ayar: KAR }); gS = geo(SEKIZ, SEKIZI); bS = tampon(SU, 4); bagla(gS, bS, 4, 'a'); hS = mesh(gS, mS, 'ana', 70); }
+    if (tS) { mS = C.malzeme({ vs: isikVS() + VSS, fs: FSS, isik: false, u: { tS: u(tS) }, ayar: KAR }); gS = geo(SEKIZ, SEKIZI); bS = tampon(SU, 4); bagla(gS, bS, 4, 'a'); hS = mesh(gS, mS, 'ana', 70); hSa = mesh(gS, mS, 'yansima', 71); }
     mR = C.malzeme({ vs: isikVS() + VSR, fs: FSR, isik: false, ayar: KAR }); gR = geo(DORT, DORTI); bR = tampon(SEG, 4); bagla(gR, bR, 4, 'a'); hR = mesh(gR, mR, 'ana', 79);
     mZ = C.malzeme({ vs: isikVS() + VSZ, fs: FSZ, isik: false, u: { uZer: u(uZer), uZerR: u(uZerR) }, ayar: KAR }); gZ = geo(DORT, DORTI); { const n = P.AYAR[2].zerre, d = new Float32Array(n * 4), r = M.RNG(9); for (let i = 0; i < d.length; i++) d[i] = r(); gZ.setAttribute('a0', new T.InstancedBufferAttribute(d, 4)); } hZ = mesh(gZ, mZ, 'ana', 81); };
   P.zaman = w => { kesT += w; };
   // liste: js/18-efekt.js'nin o karedeki sürekli kartlarını ekleyen işlevi
-  P.ciz = (a, liste) => { if (!P.hazir) return; const geri = (1 - a) * U.uZaman.value.w; kamAl(); ln = 0; yumListe(geri); if (liste) liste(geri); yumCiz(); kesCiz(geri); suCiz(); seritCiz(geri); hZ.visible = uZer.z > 0; gZ.instanceCount = ayar().zerre; };
+  P.ciz = (a, liste) => { if (!P.hazir) return; const geri = (1 - a) * U.uZaman.value.w; kamAl(); ln = 0; yumListe(geri); if (liste) liste(geri); yumCiz(); isiCiz(); kesCiz(geri); suCiz(); seritCiz(geri); hZ.visible = uZer.z > 0 || uZer.w > .01; gZ.instanceCount = ayar().zerre; };
   P.guncelle = () => { }; // eski ad, çağıran kalmasın diye duruyor
 })(window.KK);

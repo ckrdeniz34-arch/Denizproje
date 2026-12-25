@@ -1,0 +1,13 @@
+/* Suyu ve göğü gösterir. Çalıştır: node atolye/foto.cjs /tmp/su.png --kod atolye/su/bak.js --sure 240   -> su-<ad>.png dosyaları
+   Gerçek göl haritası (veri/arazi_gol.kkv) varsa onda, yoksa SuDunya'nın deneme gölünde. Tek görünüm için window.SU_BAK = ['gol3'] gibi bir satır başa eklenir */
+await new Promise((o, n) => { const s = document.createElement('script'); s.src = 'atolye/su/dunya.js'; s.onload = o; s.onerror = n; document.head.append(s); });
+KK.C.hazir || await Dene.kur({ gok: null }); KK.C.foto = 3; const ist = window.SU_BAK, var_ = a => !ist || ist.includes(a), g = (x, y, z, a, b, f) => { Dene.kam(x, y, z, a, b, f || 62); KK.Ana.ciz(1, 1 / 60); }, bekle = n => { for (let i = 0; i < n; i++) KK.Ana.adim(1 / 60); };
+// sığınak: deneme gölü, kaba ejderha, iz
+if (['iz', 'gol3', 'gol12', 'gol60', 'gol300', 'arka', 'dik', 'kiyi'].some(var_)) {
+  await SuDunya.kur({ tur: 'gol', gok: 'altin', ey: 1.7, ez: 0, su: { hal: 'gol' } }); const gpu = KK.Su._ic().etkAdim; g(0, 8, 20, 4, -14, 66); for (let i = 0; i < 100; i++) { const z = 43 - i * 26 / 60; KK.Su.iz(-.8, z, 26, .85); KK.Su.iz(.8, z, 26, .85); if (i === 70) KK.Su.halka(9, -8, 1); if (i === 82) KK.Su.halka(-8, -4, .4); bekle(1); gpu(); }
+  const G = [['iz', 0, 8, 20, 4, -14, 66], ['gol3', -60, 3, -200, 20, 1], ['gol12', 0, 12, -2, 6, -7], ['gol60', 20, 60, 420, 14, -9], ['gol300', 40, 300, 700, 12, -18], ['arka', 30, 40, 300, 195, -10], ['dik', 0, 80, -150, 0, -89], ['kiyi', -262, 7, 446, -32, -20]]; for (const [a, ...k] of G) if (var_(a)) { g(...k); await cek(a); } }
+// öteki dört hava, kıyı ve açık denizde
+const H = [['liman', 'sis', 'liman', -360, 18, 30, 12, -5], ['firtina', 'firtina', 'firtina', -345, 16, 10, -22, -4], ['simsek', 'firtina', 'firtina', -345, 24, 10, -30, 6], ['karli', 'ayaz', 'karli', -360, 24, 30, 52, 2], ['kar', 'ayaz', 'karli', -360, 24, 30, 52, 2], ['lav', 'kul', 'lav', -360, 26, 30, 12, -9]]; let kuruldu = false;
+for (const [a, gk, su, ...k] of H) if (var_(a)) { if (!kuruldu) { kuruldu = true; for (const s of ['ana', 'yansima']) for (const e of [...KK.C.sahne[s].children]) if (e.renderOrder < 40) KK.C.sahne[s].remove(e); SuDunya.ej = null; await SuDunya.kur({ tur: 'deniz', gok: gk, ey: 12, ez: -20, ex: -335, agac: 200, su: null }); }
+  await KK.Gok.yukle(gk, a === 'kar' ? { yogun: 1, sis: [.0011, 1 / 300, 0, 6], gunes: .4 } : {}); await KK.Su.yukle({ hal: su }); bekle(a === 'firtina' ? 90 : 20); if (a === 'simsek') { KK.Gok.simsek(-700, -700, 1); bekle(4); } g(...k); await cek(a); }
+return { hatalar: KK.hatalar, gl: KK.C.r.getContext().getError(), yama: KK.Su.say, cagri: KK.C.sayac.cagri };

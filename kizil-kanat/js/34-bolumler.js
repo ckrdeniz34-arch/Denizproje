@@ -2,14 +2,14 @@
    KK.Bolumler[id] = {
      ad, alt, hazir (oynanır mı), gok [ad, ayar], su ayarı, yuva { x, y, z, yon } (başlıkta ejderhanın durduğu çıkıntı), basla { x, y, z, yon },
      madalya: { ad: [başlık, açıklama] }, hizli: sn, kukre: kükreme bu bölümde var mı, tur: { yapi, arac, kal } yüklenecek türler,
-     yerlesim(Y, K) -> liste    Y: harita_<id>.json'daki yerler, K: kale_<id>.json ya da null
+     yerlesim(Y, K) -> liste    Y: harita_<id>.json'daki yerler, K: kale_<id>.json ({ yer adı: { yapilar, makineler, mangalar, ... } }, yerin kendi ekseninde) ya da null
      asamalar: [...] (aşağıda) }
    Yerleşim listesi (KK.Dusman.kur):
      yapilar   { tur, x, y, z, yon, sinif: 'kule'|'sur'|'kapi'|'ev'|'cadir'|'yapi', grup, kimlik, can, onem, nisan, say, boy, r }
      makineler { tur: 'balista'|'mancinik', x, y, z, yon, grup, ust: kimlik, sinir }      mangalar { x, y, z, yon, n, grup, ust, hat: [x0,z0,x1,z1] | kule: yarıçap }
-     kayiklar  { tur, yol: [[x,z]...] ya da x, z, yon, grup, okcu }      canlilar { tur, x, z, n, r, grup }      esyalar { tur: 'fici'|'kaya'|'araba', x, y, z }      kuslar { tur, x, z, n, r }
-     patron    { tur, x, y, z, yon, ust, destek }
-   Aşama: { ad, yazi (amaç satırı), etiket (işaretin yazısı), hedef, bitis, kontrol: true, muzik, film, sonFilm, ipucu: [ad, yazı, tuş], giris(G), cikis(G), dogum: yer }
+     kayiklar  { tur, yol: [[x,z]...] ya da x, z, yon, grup, okcu }      canlilar { tur, x, z, n, r, grup }      esyalar { tur: 'fici'|'kaya'|'araba', x, y, z }      kuslar { tur, x, y, z, n, r }
+     mangallar { x, y, z, r, alarm: haber gelince mi yansın }      kafes { x, y, z, yon } yumurtanın kafesi      patron { tur, x, y, z, yon, ust, destek }
+   Aşama: { ad, yazi (amaç satırı), etiket (işaretin yazısı), olcu: 'su' (uzaklık yerine sudan yükseklik), hedef, bitis, kontrol: true, muzik, film, sonFilm, baris: true (kimse atmaz), baslik: [büyük, küçük], ipucu: [ad, yazı, tuş], sesler: [{ ad, yer, guc }], isaret: { grup, film, yer, yazi }, giris(G), cikis(G), dogum: yer | { yer, y: üstünde kaç m } (tam bu noktada doğ, hedefe bak), on: yer (o yerin ön yüzünden doğ) }
      hedef: { grup } en yakın sağ üyesi | { yer, yakin, grup, etiket } uzaktayken yer, yaklaşınca grup | { patron: 1 } | { yumurta: 1 } | { ileri: m } önündeki su
      bitis: { yok: grup } | { siyir: sn } | { patron: 1 } | { tut: tür } | { varis: [yer, r] } | { sure: sn } | işlev(G) */
 (function (KK) {
@@ -46,33 +46,41 @@
     L.yapilar.push(koy(p, 0, D, 0, { tur: 'kapi', y, sinif: 'kapi', kimlik: 'kapi', can: 300, grup: 'kapi', boy: 12, r: 7, onem: 1.3, ad: 'Kale kapısı' }), koy(p, 0, -22, 0, { tur: 'ickale', y, sinif: 'yapi', kimlik: 'ickale', can: 1e9, nisan: false, boy: 38, r: 16, madde: 'demir' }));
     for (const [i, s, f] of [[0, -W, D], [1, W, D], [2, -W, -D], [3, W, -D]]) L.makineler.push(koy(p, s, f, 0, { tur: 'balista', y: y + 24, grup: 'savunma', ust: 'kose' + i }));
     const hat = (s0, f0, s1, f1, ust, n) => { const a = yer(p, s0, f0, y + H), b = yer(p, s1, f1, y + H); L.mangalar.push({ x: (a.x + b.x) / 2, y: y + H, z: (a.z + b.z) / 2, yon: p.yon, n, grup: 'surOkcu', ust, hat: [a.x, a.z, b.x, b.z] }); }; hat(-62, D, -18, D, 'on1', 8); hat(18, D, 62, D, 'on2', 8); hat(-W, 40, -W, -20, 'bati', 6); hat(W, 40, W, -20, 'dogu', 6);
-    L.mangalar.push(koy(p, 0, 30, 0, { y, n: 8, grup: 'avlu' })); L.makineler.push(koy(p, -34, 14, 0, { tur: 'mancinik', y, grup: 'patronDestek' }), koy(p, 34, 14, 0, { tur: 'mancinik', y, grup: 'patronDestek' })); for (const [a, b] of [[-20, 40], [-21.6, 41], [22, 38], [40, 20], [41, 21.6]]) L.esyalar.push(koy(p, a, b, 0, { tur: 'fici', y })); L.esyalar.push(koy(p, 12, 34, 1, { tur: 'araba', y }));
+    L.mangalar.push(koy(p, 0, 30, 0, { y, n: 8, grup: 'avlu' })); L.makineler.push(koy(p, -34, 14, 0, { tur: 'mancinik', y, grup: 'patronDestek' }), koy(p, 34, 14, 0, { tur: 'mancinik', y, grup: 'patronDestek' })); for (const [a, b] of [[-20, 40], [-21.6, 41], [22, 38], [40, 20], [41, 21.6]]) L.esyalar.push(koy(p, a, b, 0, { tur: 'fici', y })); L.esyalar.push(koy(p, 12, 34, 1, { tur: 'araba', y }), koy(p, 9, 70, .4, { tur: 'araba' }), koy(p, -10, 69, 0, { tur: 'fici' }), koy(p, -11.4, 70, 0, { tur: 'fici' })); // kapının önündeki barut arabası: akıllı oyuncunun kestirme yolu
+   
     L.patron = koy(p, 0, -22, 0, { tur: 'ejderkiran', y: y + 38, ust: 'ickale', destek: 'patronDestek' });
   };
+
+  // yerin yapıları kale_<id>.json'da varsa oradan (KK.Yapi.yerlestir oturtur), yoksa buradaki yalın kurucudan
+  const oturt = (L, Y, K, ad, yedek) => { if (K && K[ad] && K[ad].yapilar && K[ad].yapilar.length && KK.Yapi.yerlestir) {
+      const p = Y[ad], k = K[ad], q = k.kafes; KK.Yapi.yerlestir(L, p, k); if (q) L.kafes = koy(p, q.sag, q.ileri, q.don || 0, { y: p.y + (q.dy || 0) }); // yumurtanın kafesi
+      const t = KK.Yapi.turler && KK.Yapi.turler.mangal, a = t && t.b && t.b.isaret || [0, 1.55, 0, .45]; // ateşin yeri mangalın kendi verisinden
+      for (const m of k.yapilar) if (m.tur === 'mangal') { const n = yer(p, m.sag, m.ileri, 0); L.mangallar.push({ x: n.x, y: (m.zemin ? KK.Arazi.yuk(n.x, n.z) : p.y) + (m.dy || 0) + a[1], z: n.z, r: a[3] * 1.35, alarm: ad === 'kale' }); }
+    } else yedek(); };
 
   /* ==================== ALTIN GÖL ==================== */
   const gol = {
     ad: 'Altın Göl', alt: 'Granit duvarların arasında altın bir göl', hazir: true, gok: ['altin', {}], su: { hal: 'gol' }, hizli: 360, kukre: false,
     yuva: { x: -566, y: 252, z: 1088, yon: .20944 }, basla: { x: 0, y: 45, z: 1750, yon: 0 },
-    tur: { yapi: null, arac: ['balista', 'ejderkiran', 'mancinik', 'kayik', 'araba', 'kafes', 'yumurta', 'fici', 'kaya'], kal: ['okcu', 'mizrakci', 'tayfa', 'yuzbasi', 'koylu', 'koyun', 'inek', 'at', 'marti'] },
+    tur: { yapi: null, arac: ['balista', 'ejderkiran', 'mancinik', 'kayik', 'araba', 'kafes', 'yumurta', 'fici', 'kaya'], kal: ['okcu', 'mizrakci', 'tayfa', 'yuzbasi', 'koylu', 'kadin', 'koyun', 'inek', 'at', 'marti', 'karga'] },
     madalya: { hizli: ['Rüzgâr kanat', 'Altı dakikanın altında bitir'], filo: ['Göl temiz', 'Bütün kayıkları yak'], kemer: ['Taş kemer', 'Kemerin altından geç'], dusmeden: ['Düşmeyen', 'Hiç düşmeden bitir'], koy: ['Merhamet ya da kül', 'Köye hiç dokunma ya da taş üstünde taş bırakma'] },
     yerlesim(Y, K) {
-      const L = { yapilar: [], makineler: [], mangalar: [], kayiklar: [], canlilar: [], esyalar: [], kuslar: [], patron: null }; kule(L, Y.kule1, 'kule1'); kule(L, Y.kule2, 'kule2'); koyKur(L, Y.koy); kampKur(L, Y.kamp); if (K && KK.Bolumler.kaleOku) KK.Bolumler.kaleOku(L, Y.kale, K); else yalinKale(L, Y.kale);
+      const L = { yapilar: [], makineler: [], mangalar: [], kayiklar: [], canlilar: [], esyalar: [], kuslar: [], mangallar: [], patron: null, kafes: null }; for (const a of ['kule1', 'kule2']) oturt(L, Y, K, a, () => kule(L, Y[a], a)); oturt(L, Y, K, 'koy', () => koyKur(L, Y.koy)); oturt(L, Y, K, 'kamp', () => kampKur(L, Y.kamp)); oturt(L, Y, K, 'kale', () => yalinKale(L, Y.kale)); oturt(L, Y, K, 'ada', () => { });
       // devriye: üç kayık gölün güneyinden kemerin ötesine; limandakiler demirli
       L.kayiklar.push({ grup: 'devriye', okcu: 4, yol: [[70, 1440], [190, 1370], [150, 1250], [0, 1290]] }, { grup: 'devriye', okcu: 4, yol: [[-20, 1130], [130, 1080], [90, 990], [-30, 1040]] }, { grup: 'devriye', okcu: 5, yol: [[-110, 790], [60, 760], [110, 640], [-40, 620]] });
       L.kayiklar.push({ grup: 'liman', okcu: 3, x: 316, z: -596, yon: 2.6 }, { grup: 'liman', okcu: 3, x: 300, z: -520, yon: 2.9 }, { grup: 'liman', okcu: 4, x: -30, z: -992, yon: 1.4 });
-      L.kuslar.push({ tur: 'marti', x: -40, z: 1560, n: 9, r: 26 }, { tur: 'marti', x: -210, z: 900, n: 7, r: 18 }, { tur: 'marti', x: 300, z: -850, n: 8, r: 22 }); L.esyalar.push({ tur: 'kaya', x: Y.ada.x, z: Y.ada.z }, { tur: 'kaya', x: Y.ada.x + 3, z: Y.ada.z + 2 }); return L;
+      L.kuslar.push({ tur: 'marti', x: -20, y: 26, z: 1500, n: 8, r: 34 }, { tur: 'marti', x: -190, y: 44, z: 900, n: 6, r: 28 }, { tur: 'marti', x: 300, y: 34, z: -830, n: 6, r: 30 }, { tur: 'karga', x: Y.kale.x, y: Y.kale.y + 62, z: Y.kale.z, n: 7, r: 40 }); L.esyalar.push({ tur: 'kaya', x: Y.ada.x, z: Y.ada.z }, { tur: 'kaya', x: Y.ada.x + 3, z: Y.ada.z + 2 }); return L;
     },
     asamalar: [
-      { ad: 'siyir', yazi: 'Suya in, gölü sıyır', etiket: 'GÖLE', hedef: { ileri: 190 }, bitis: { siyir: 3 }, kontrol: true, muzik: 'sakin', film: 'acilis', ipucu: ['cubuk', 'Suya doğru in', 'cubuk'] },
-      { ad: 'kayik', yazi: 'Devriye kayıklarını yak', etiket: 'KAYIĞA', hedef: { grup: 'devriye' }, bitis: { yok: 'devriye' }, kontrol: true, muzik: 'savas', ipucu: ['alev', 'Yaklaş, basılı tut', 'alev'] },
-      { ad: 'kule', yazi: 'Gözcü kulelerini yık', etiket: 'KULEYE', hedef: { grup: 'kule' }, bitis: { yok: 'kule' }, kontrol: true, muzik: 'savas', ipucu: ['top', 'Taşı ateş topu yıkar', 'top'], isaret: { grup: 'kule', film: 'isaret', yer: 'kale', yazi: 'Kule haber verdi. Kale uyandı.' } },
-      { ad: 'kamp', yazi: 'Kamptaki mancınıkları yak', etiket: 'KAMPA', hedef: { yer: 'kamp', yakin: 330, grup: 'kamp', etiket: 'MANCINIĞA' }, bitis: { yok: 'kamp' }, kontrol: true, muzik: 'savas' },
-      { ad: 'kale', yazi: 'Kaleye saldır, balistaları sustur', etiket: 'KALEYE', hedef: { yer: 'kale', yakin: 400, grup: 'savunma', etiket: 'BALİSTAYA' }, bitis: { yok: 'savunma' }, kontrol: true, muzik: 'savas', ipucu: ['hiz', 'Kısa dokun, yuvarlan', 'hiz'] },
-      { ad: 'kapi', yazi: 'Kapıyı parçala', etiket: 'KAPIYA', hedef: { grup: 'kapi' }, bitis: { yok: 'kapi' }, muzik: 'savas' },
-      { ad: 'patron', yazi: 'Ejder Kıran’ı yok et', etiket: 'EJDER KIRAN', hedef: { patron: 1 }, bitis: { patron: 1 }, kontrol: true, muzik: 'patron', film: 'patron' },
-      { ad: 'yumurta', yazi: 'Yumurtanı al', etiket: 'YUMURTAYA', hedef: { yumurta: 1 }, bitis: { tut: 'yumurta' }, kontrol: true, muzik: 'huzun', ipucu: ['pence', 'Yavaşla, pençele', 'pence'] },
-      { ad: 'yuva', yazi: 'Yuvaya dön', etiket: 'YUVAYA', hedef: { yer: 'yuva' }, bitis: { varis: ['yuva', 70] }, kontrol: true, muzik: 'zafer', sonFilm: 'son' },
+      { ad: 'siyir', yazi: 'Suya in, gölü sıyır', etiket: 'SUYA', olcu: 'su', hedef: { ileri: 190 }, bitis: { siyir: 3 }, kontrol: true, muzik: 'sakin', film: 'acilis', ipucu: ['cubuk', 'Suya doğru in', 'cubuk'] },
+      { ad: 'kayik', yazi: 'Devriye kayıklarını yak', etiket: 'KAYIĞA', hedef: { grup: 'devriye' }, bitis: { yok: 'devriye' }, kontrol: true, muzik: 'sakin', ipucu: ['alev', 'Yaklaş, basılı tut', 'alev'] },
+      { ad: 'kule', yazi: 'Gözcü kulelerini yık', etiket: 'KULEYE', hedef: { grup: 'kule' }, bitis: { yok: 'kule' }, kontrol: true, muzik: 'sakin', ipucu: ['top', 'Taşı ateş topu yıkar', 'top'], isaret: { grup: 'kule', film: 'isaret', yer: 'kale', yazi: 'Kule haber verdi. Kale uyandı.' } },
+      { ad: 'kamp', yazi: 'Kamptaki mancınıkları yak', etiket: 'KAMPA', hedef: { yer: 'kamp', yakin: 330, grup: 'kamp', etiket: 'MANCINIĞA' }, bitis: { yok: 'kamp' }, kontrol: true, muzik: 'sakin' },
+      { ad: 'kale', yazi: 'Kaleye saldır, balistaları sustur', etiket: 'KALEYE', hedef: { yer: 'kale', yakin: 400, grup: 'savunma', etiket: 'BALİSTAYA' }, bitis: { yok: 'savunma' }, kontrol: true, on: 'kale', muzik: 'savas', sesler: [{ ad: 'can', yer: 'kale' }], ipucu: ['hiz', 'Kısa dokun, yuvarlan', 'hiz'] },
+      { ad: 'kapi', yazi: 'Kapıyı parçala', etiket: 'KAPIYA', hedef: { grup: 'kapi' }, bitis: { yok: 'kapi' }, on: 'kale', muzik: 'savas', sesler: [{ ad: 'can', yer: 'kale' }] },
+      { ad: 'patron', yazi: 'Ejder Kıran’ı yok et', etiket: 'EJDER KIRAN', hedef: { patron: 1 }, bitis: { patron: 1 }, kontrol: true, muzik: 'patron', film: 'patron', baslik: ['Ejder Kıran', 'DEMİR KRAL’IN DEV BALİSTASI'] },
+      { ad: 'yumurta', yazi: 'Yumurtanı al', etiket: 'YUMURTAYA', hedef: { yumurta: 1 }, bitis: { tut: 'yumurta' }, kontrol: true, baris: true, muzik: 'huzun', sesler: [{ ad: 'kalp', yer: 'yumurta', guc: 1.2 }], ipucu: ['pence', 'Yavaşla, pençele', 'pence'] },
+      { ad: 'yuva', yazi: 'Yuvaya dön', etiket: 'YUVAYA', hedef: { yer: 'yuva' }, bitis: { varis: ['yuva', 70] }, kontrol: true, dogum: { yer: 'kule2', y: 74 }, baris: true, muzik: 'zafer', sesler: [{ ad: 'kalp', yer: 'yumurta', guc: .7 }], sonFilm: 'son' },
     ],
   };
   KK.Bolumler = {
@@ -82,5 +90,4 @@
     firtina: { ad: 'Fırtına Burnu', alt: 'Dalgaların dövdüğü deniz kalesi', hazir: false, gok: null, asamalar: [], madalya: {}, tur: {} },
     kul: { ad: 'Kül Dağı', alt: 'Son yumurta, son düşman', hazir: false, gok: null, asamalar: [], madalya: {}, tur: {} },
   };
-  Object.defineProperty(KK.Bolumler, 'kaleOku', { value: null, writable: true, enumerable: false });
 })(window.KK);

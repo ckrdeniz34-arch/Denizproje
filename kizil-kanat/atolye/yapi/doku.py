@@ -38,7 +38,7 @@ def tas_yuz(L, n, S_, r, d, g, R, dis=1., egik=.012, kabar=.010, cukur=.25, pay=
     h -= er * .026 * ss(.0, .16, e) * (1 + .5 * fbm(24, 3, 91))
     if faset:  # yarma taş: her taşın birkaç geniş yüzü
         for k in range(4): a = r.random(n) * 2 * np.pi; q = r.uniform(.03, .35, n) * faset; z = r.uniform(-.004, .03, n); h = np.minimum(h, (z[L] + (np.cos(a) * q)[L] * dx + (np.sin(a) * q)[L] * dy).astype(np.float32))
-    ince = fbm(110, 4, 92, .55); orta_ = fbm(34, 4, 93); h += dis * (orta_ * .0045 + ince * .0022 * (1 + 2.4 * er))
+    ince = fbm(110, 3, 92, .5); orta_ = fbm(34, 4, 93); h += dis * (orta_ * .0045 + ince * .0022 * (1 + 2.4 * er))
     if alet:  # murç izleri: taş başına ayrı yönde kısa çentikler
         a = r.random(n).astype(np.float32) * np.pi; ca, sa = np.cos(a)[L], np.sin(a)[L]; q = r.random(n).astype(np.float32); u = (dx * ca + dy * sa) / 3 + q[L]; v = (-dx * sa + dy * ca) / 3 + q[L] * 3.7; z = per(64, 230, 94, u % 1, v % 1); h -= alet * (r.random(n) ** 1.5 * .0045).astype(np.float32)[L] * ss(.15, .7, z) * (1 - er)
     if pay: h = _kes(h.astype(np.float32), L, dx, dy, kirik(n, hw, hh, r, pay, derin=kirp), fbm(60, 3, 95))
@@ -48,7 +48,7 @@ def harc(h, e, der, s, dolu=.5):  # derz: gerideki harç, yer yer dökülmüş
 def yaka(h, px, A=.10): o = ao(h, px, A, 12, 8); o2 = ao(bul(h, 5), px, .45, 8, 6); sivri = h - bul(h, .012 / px); return o, o2, sivri
 def tas_renk(L, n, r, tonlar, agir, oy=.16, kum=.10, kume=.55):
     t = np.stack([hx(q) for q in tonlar]); q = np.argsort(t @ LUM); t = t[q]; a = np.array(agir, float)[q]; a = np.cumsum(a) / a.sum(); f = L.ravel(); w = np.bincount(f, minlength=n) + 1e-9; alan = np.bincount(f, fbm(4, 4, 70).ravel(), n) / w; alan = (np.argsort(np.argsort(alan)) + .5) / n; k = np.clip(kume * alan + (1 - kume) * r.random(n) + r.normal(0, .06, n), 0, .9999); i = np.searchsorted(a, k).clip(0, len(t) - 1); j = np.clip(i + r.integers(-1, 2, n), 0, len(t) - 1); m = (r.random(n) * .5)[:, None]; T = (t[i] * (1 - m) + t[j] * m) * np.exp(r.normal(0, oy, n))[:, None]
-    c = T[L].astype(np.float32); b = fbm(9, 5, 71); f = fbm(70, 4, 72, .6); z = fbm(420, 2, 73); return c * np.exp(b * .13 + f * kum + z * .07)[..., None], b, f
+    c = T[L].astype(np.float32); b = fbm(9, 5, 71); f = fbm(70, 4, 72, .6); z = fbm(400, 1, 73); return c * np.exp(b * .13 + f * kum + z * .07)[..., None], b, f
 def duvar_boya(c, h, mask, o, o2, siv, S_, r, harc_r, likit=1., yosun=1., kir=1.):
     """ortak kir, liken, yosun, kenar aşınması"""
     m = mask[..., None]; hb = harc_r * np.exp(fbm(30, 4, 74) * .22 + fbm(300, 2, 75) * .12)[..., None]; c = c * m + hb * (1 - m)
@@ -86,7 +86,7 @@ def moloz():
     T = np.array(T, np.float32); L, d = _kaplama(wx, wy, T, S_); n = len(T) + 1; d = kenar(L) * S_ / N
     h, e, er, dx, dy = tas_yuz(L, n, S_, r, d, .010, .050, dis=1.7, egik=.035, kabar=.014, cukur=.10, pay=.6, faset=.42, kirp=(.010, .05), kose=.045, alet=.4)
     h, mask = harc(h, e, .050, 120, .35); px = S_ / N; o, o2, siv = yaka(h, px); c, b, f = tas_renk(L, n, r, ['#7e7668', '#6f6a62', '#8f836d', '#625e5a', '#82735e', '#73706b', '#9b8f78'], [5, 5, 3, 3, 3, 3, 1.4], .15, .13)
-    c, y = duvar_boya(c, h, mask, o, o2, siv, S_, r, hx('#857860'), 1.1, 1.25); DERZ['moloz'] = dict(karo=S_, sira=.6, x=[sorted({round(float(t[0] - t[2]), 3) for t in T if int(t[1] / .6) == k}) for k in range(SIR)]); return h, c
+    c, y = duvar_boya(c, h, mask, o, o2, siv, S_, r, hx('#857860'), .7, .9); DERZ['moloz'] = dict(karo=S_, sira=.6, x=[sorted({round(float(t[0] - t[2]), 3) for t in T if int(t[1] / .6) == k}) for k in range(SIR)]); return h, c
 @nb.njit(parallel=True, cache=True, fastmath=True)
 def _kaplama(wx, wy, T, S_):  # en yakın taş: yuvarlak köşeli kutu ölçüsü (güç hücresi)
     H, W = wx.shape; L = np.zeros((H, W), np.int32); D = np.zeros((H, W), np.float32); n = len(T)
@@ -135,8 +135,8 @@ def _levha(x, y, P, S_, SIR, kal):
     return L, H, KX, KY
 def arduvaz():
     S_ = KARO['arduvaz']; L, H, kx, ky, n, r = sirali_cati(S_, 25, .20, .36, 200, .013, .02, .010, .010); px = S_ / N; q = fbm(120, 4, 203, .55); h = H + q * .0010 + fbm(36, 4, 204) * .0016; alt = ss(.022, .0, ky + q * .008); h = h - alt * .007 * (.5 + r.random(n)[L]); h -= .012 * ss(.80, 1.0, np.abs(kx) + .10 * fbm(50, 2, 205)) * ss(.05, .0, ky - .02) * (r.random(n) < .5)[L]  # kırık alt köşe
-    o, o2, siv = yaka(h, px, .06); c, b, f = tas_renk(L, n, r, ['#4a4e55', '#3e4248', '#565a60', '#47444a', '#50554f', '#353940', '#646668'], [5, 5, 3, 3, 2, 3, 1], .20, .10); c = c * (.35 + .65 * ss(.45, .97, o))[..., None] * (.7 + .3 * ss(.5, .97, o2))[..., None] * (1 + .5 * ss(.0005, .003, siv))[..., None]
-    f = fbm(3, 5, 206, .55); c = c * (1 - .28 * ss(.2, 1.1, f))[..., None]; a, _, _ = wor(60, 60, 207, 1); b = fbm(6, 4, 208); g = fbm(90, 3, 209); li = ss(.34, .17, a + g * .1) * ss(.35, 1., b); c = kar(c, hx('#94937f'), (li * .5)[..., None]); a, _, _ = wor(44, 44, 210, 1); li = ss(.32, .15, a + g * .1) * ss(.6, 1.1, fbm(5, 4, 211)); c = kar(c, hx('#9a7a36'), (li * .55)[..., None]); y = ss(.35, 1.1, fbm(4, 5, 212) + .8 * (1 - o)) * ss(1., .8, o); c = kar(c, hx('#38401f'), (np.clip(y, 0, 1) * .8)[..., None]); return h, c
+    o, o2, siv = yaka(h, px, .06); c, b, f = tas_renk(L, n, r, ['#4c4d50', '#404245', '#58595b', '#494748', '#4f514d', '#38393c', '#676766'], [5, 5, 3, 3, 1.4, 3, 1], .17, .10); c = c * (.35 + .65 * ss(.45, .97, o))[..., None] * (.7 + .3 * ss(.5, .97, o2))[..., None] * (1 + .5 * ss(.0005, .003, siv))[..., None]
+    f = fbm(3, 5, 206, .55); c = c * (1 - .28 * ss(.2, 1.1, f))[..., None]; a, _, _ = wor(60, 60, 207, 1); b = fbm(6, 4, 208); g = fbm(90, 3, 209); li = ss(.34, .17, a + g * .1) * ss(.35, 1., b); c = kar(c, hx('#94937f'), (li * .5)[..., None]); a, _, _ = wor(44, 44, 210, 1); li = ss(.32, .15, a + g * .1) * ss(.6, 1.1, fbm(5, 4, 211)); c = kar(c, hx('#9a7a36'), (li * .55)[..., None]); y = ss(.45, 1.2, fbm(4, 5, 212) + .8 * (1 - o)) * ss(1., .8, o); c = kar(c, hx('#3a3d28'), (np.clip(y, 0, 1) * .7)[..., None]); return h, c
 # ------------------------------------------------------------------ 3 padavra (yarma tahta kiremit)
 def damar(x, y, s, fx=5, fy=90, okt=4): return fbm(fx, okt, s, .55, fy=fy, x=x, y=y)
 def padavra():
@@ -159,7 +159,7 @@ def _sap(H, I, T, n):  # sapları tek tek döşe (z tamponu); T: x, y, açı, bo
                 if zz > H[j, i]: H[j, i] = zz; I[j, i] = t
 def saz():
     S_ = KARO['saz']; px = S_ / N; r = rs(400); H = np.full((N, N), -40., np.float32); I = np.zeros((N, N), np.int32); SIR = 4; m = 52000; k = r.integers(0, SIR, m); t = r.random(m) ** .8; y0 = (k + 1 - t * 1.02) * N / SIR + r.normal(0, 10, m); T = np.stack([r.random(m) * N, y0 % N, r.normal(0, .12, m) + .10 * np.sin(r.random(m) * 6), r.uniform(60, 190, m), r.uniform(1.0, 2.3, m), (t * 9 + r.random(m) * 9), r.normal(0, .16, m)], 1).astype(np.float64); T = T[np.argsort(T[:, 5])]; _sap(H, I, T, N)
-    q = np.mod(Y * SIR + (fbm(40, 3, 405, .6) * .030 + fbm(260, 2, 406) * .016 + fbm(5, 2, 407) * .05) * 1.2, 1); h = H * px * .55 + (1 - q) ** 1.5 * .050 * ss(.0, .06, q); h = np.maximum(h, -.05); o, o2, siv = yaka(h, px, .08); n = len(T); c, b, f = tas_renk(I, n, r, ['#857354', '#948262', '#736348', '#675a45', '#a39472', '#7f766a', '#57493b'], [5, 5, 4, 3, 2.2, 4, 2.4], .20, .04); c = c * (.20 + .80 * ss(.30, .95, o))[..., None] * (.55 + .45 * ss(.4, .97, o2))[..., None]; f = fbm(3, 5, 401, .55); c = kar(c, c.mean(-1, keepdims=True) * np.array([.92, .95, .98], np.float32), (.45 * ss(-.4, .8, f))[..., None]); c = c * (1 - .34 * ss(.2, 1.1, fbm(4, 5, 402)))[..., None]; y = ss(.5, 1.2, fbm(5, 5, 403)); c = kar(c, hx('#4a4c24') * np.exp(fbm(200, 2, 404) * .3)[..., None], (y * .6)[..., None]); return h, c
+    q = np.mod(Y * SIR + (fbm(40, 3, 405, .6) * .030 + fbm(260, 2, 406) * .016 + fbm(5, 2, 407) * .05) * 1.2, 1); h = H * px * .55 + (1 - q) ** 1.5 * .050 * ss(.0, .06, q); h = np.maximum(h, -.05); o, o2, siv = yaka(h, px, .08); n = len(T); c, b, f = tas_renk(I, n, r, ['#857354', '#948262', '#736348', '#675a45', '#a39472', '#7f766a', '#57493b'], [5, 5, 4, 3, 2.2, 4, 2.4], .20, .04); c = c * (.20 + .80 * ss(.30, .95, o))[..., None] * (.55 + .45 * ss(.4, .97, o2))[..., None]; f = fbm(3, 5, 401, .55); c = kar(c, c.mean(-1, keepdims=True) * np.array([.92, .95, .98], np.float32), (.45 * ss(-.4, .8, f))[..., None]); c = c * (1 - .34 * ss(.2, 1.1, fbm(4, 5, 402)))[..., None]; y = ss(.75, 1.4, fbm(5, 5, 403)); c = kar(c, hx('#4b4a30') * np.exp(fbm(200, 2, 404) * .3)[..., None], (y * .6)[..., None]); return h, c
 # ------------------------------------------------------------------ 5 tahta (alt yarı) ve kiriş (üst yarı); damar u boyunca
 def ahsap(y0, y1, adet, s, bosluk, kesik, tonlar, agir, kalin, yontu, civi):
     S_ = KARO['tahta']; r = rs(s); en = r.uniform(.8, 1.2, adet); en = en / en.sum() * (y1 - y0); a = y0 + np.concatenate([[0], np.cumsum(en)]); yy = Y * S_ + fbm(5, 3, s + 1, fy=20) * .003; b = np.clip(np.searchsorted(a, yy) - 1, 0, adet - 1); u0 = r.random(adet); u = X; ic = (yy - a[b]) / en[b]; parca = np.zeros_like(b); k = r.random((adet, kesik)) if kesik else None; ek = np.full(X.shape, 9., np.float32)
@@ -217,9 +217,9 @@ def ic():
 KAT = ['blok', 'moloz', 'arduvaz', 'padavra', 'saz', 'tahta', 'siva', 'kesme', 'demir', 'ic']
 NGUC = dict(blok=1.25, moloz=1.1, arduvaz=1.25, padavra=1.2, saz=.9, tahta=1.25, siva=1.3, kesme=1.2, demir=1.1, ic=1.0)
 def pisir(ad):
-    t = time.time(); h, c = globals()[ad](); px = KARO[ad] / N; gx, gy = egim(h, px); k = NGUC[ad]; gx, gy = yari(np.clip(gx, -3, 3)) * k, yari(np.clip(gy, -3, 3)) * k; b = 1 / np.sqrt(1 + gx * gx + gy * gy); nx, ny = -gx * b, -gy * b; c = np.stack([yari(c[..., q]) for q in range(3)], -1); c = np.clip(c, .003, .95)
+    t = time.time(); h, c = globals()[ad](); px = KARO[ad] / N; gx, gy = egim(h, px); k = NGUC[ad]; gx, gy = yari(np.clip(gx, -3, 3)) * k, yari(np.clip(gy, -3, 3)) * k; sf = dict(saz=.9, ic=.7, blok=.55, moloz=.55, kesme=.55).get(ad, .35); gx, gy = bul(gx, sf), bul(gy, sf); b = 1 / np.sqrt(1 + gx * gx + gy * gy); nx, ny = -gx * b, -gy * b; c = np.stack([yari(c[..., q]) for q in range(3)], -1); c = np.clip(c, .003, .95)
     # renk = parlaklık x (k0 + k1 C): kroma tek eksene indirilir (asıl bileşen)
-    Yl = c @ LUM; K = c / Yl[..., None]; w = Yl.ravel()[::7]; Q = K.reshape(-1, 3)[::7]; k0 = np.average(Q, axis=0, weights=w); D = (Q - k0) * w[:, None]; _, _, vt = np.linalg.svd(D - D.mean(0), full_matrices=False); e = vt[0]; e = e - e @ LUM * np.ones(3); p = ((K - k0) @ e) / (e @ e); lo, hi = np.percentile(p, [.5, 99.5]); C = np.clip((p - lo) / (hi - lo), 0, 1); K0 = k0 + e * lo; K1 = e * (hi - lo); hata = np.abs(Yl[..., None] * (K0 + K1 * C[..., None]) - c).mean()
+    Yl = c @ LUM; K = c / Yl[..., None]; w = Yl.ravel()[::7]; Q = K.reshape(-1, 3)[::7]; k0 = np.average(Q, axis=0, weights=w); D = (Q - k0) * w[:, None]; _, _, vt = np.linalg.svd(D - D.mean(0), full_matrices=False); e = vt[0]; e = e - e @ LUM * np.ones(3); p = ((K - k0) @ e) / (e @ e); lo, hi = np.percentile(p, [.5, 99.5]); C = bul(np.clip((p - lo) / (hi - lo), 0, 1), 1.6); K0 = k0 + e * lo; K1 = e * (hi - lo); hata = np.abs(Yl[..., None] * (K0 + K1 * C[..., None]) - c).mean()
     np.savez(S + f'doku_{ad}.npz', y=np.sqrt(Yl).astype('f4'), nx=nx.astype('f4'), ny=ny.astype('f4'), c=C.astype('f4'), k0=K0, k1=K1); g = Yl[..., None] * (K0 + K1 * C[..., None]); im = onizle(g, nx, ny)
     from PIL import Image; Image.fromarray(im).save(S + f'on_{ad}.png'); print(f'{ad}: {time.time() - t:.1f} sn  Y ort {Yl.mean():.3f} (5-95: {np.percentile(Yl, 5):.3f} {np.percentile(Yl, 95):.3f}) kroma hatasi {hata:.4f} normal ort {np.abs(nx).mean():.2f}')
 def kir():
@@ -231,7 +231,7 @@ def paket():
     from PIL import Image; u8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype('u1'); pal = {}
     for a in KAT:
         z = np.load(S + f'doku_{a}.npz'); Image.fromarray(np.concatenate([u8(z['y']), u8(z['nx'] * .5 + .5019608), u8(z['ny'] * .5 + .5019608), u8(z['c'])])).save(VERI + f'yapi_doku_{a}.png'); pal[a] = [[round(float(q), 4) for q in z['k0']], [round(float(q), 4) for q in z['k1']]]
-    json.dump(dict(kat=KAT, karo=[KARO[a] for a in KAT], pal=[pal[a] for a in KAT]), open(VERI + 'yapi_doku.json', 'w'), separators=(',', ':')); print('paket tamam')
+    from yapilar import TUR; json.dump(dict(kat=KAT, karo=[KARO[a] for a in KAT], pal=[pal[a] for a in KAT], tur=list(TUR)), open(VERI + 'yapi_doku.json', 'w'), separators=(',', ':')); print('paket tamam')
 if __name__ == '__main__':
     ist = [a for a in sys.argv[1:] if a in KAT] or ([] if '--paket' in sys.argv or 'kir' in sys.argv else KAT)
     for a in ist: pisir(a)

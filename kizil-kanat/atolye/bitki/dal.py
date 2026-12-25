@@ -4,7 +4,7 @@ import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0]); from ortak import *
 AW, AH = 2048, 1024
 # ad: (x, y, en, boy) piksel; gerçek boy (m)
 YER = {'gok1': (0, 0, 288, 512, 2.1), 'gok2': (288, 0, 288, 512, 2.1), 'lad1': (576, 0, 240, 512, 2.3), 'lad2': (816, 0, 240, 512, 2.3), 'cam1': (1056, 0, 304, 512, 2.2), 'cam2': (1360, 0, 304, 512, 2.2),
-       'mel1': (0, 512, 208, 512, 2.2), 'mel2': (208, 512, 208, 512, 2.2), 'kuru': (416, 512, 208, 512, 2.4), 'hus': (624, 512, 288, 512, 1.9), 'mese': (912, 512, 320, 512, 1.8), 'cali': (1232, 512, 240, 512, 1.5), 'kamis': (1472, 512, 192, 512, 2.3)}
+       'mel1': (0, 512, 208, 512, 2.2), 'mel2': (208, 512, 208, 512, 2.2), 'kuru': (416, 512, 208, 512, 2.4), 'hus': (624, 512, 288, 512, 1.9), 'mese': (912, 512, 320, 512, 1.8), 'cali': (1232, 512, 240, 512, 1.5), 'kamis': (1472, 512, 192, 320, 2.3), 'ot': (1472, 832, 192, 192, .80)}
 KABUK = {'k_gok': 1664, 'k_cam': 1760, 'k_hus': 1856, 'k_kuru': 1952}  # 96'şar piksel, boy 1024
 def yol(p, a, L, n=9, egri=0., uc=0., z0=0., zu=0., r=None, tit=.0):
     """karttaki dal yolu: p dip (x,y,z), a açı (0 = +y, + sağa), egri: uca doğru açı değişimi, zu: uçta z"""
@@ -28,15 +28,15 @@ def goknar(tohum):
     for yan in (-1, 1):
         s = .055 + r.uniform(0, .02); k = 0
         while s < .972:
-            zarf = min(1., (s / .30) ** .62) * (1 - s) ** .80 * 1.24 + .035; b = Y2 * zarf * r.uniform(.72, 1.06) * (1.0 if k % 3 else .86); p, t = orn(A, np.array([s])); a0 = math.atan2(t[0, 0], t[0, 1]); aci = (1.02 - .34 * s) * r.uniform(.88, 1.1)
+            zarf = min(1., (s / .30) ** .62) * (1 - s) ** .80 * 1.24 + .035; b = Y2 * zarf * r.uniform(.58, 1.08) * (1.0 if k % 3 else .78); p, t = orn(A, np.array([s])); a0 = math.atan2(t[0, 0], t[0, 1]); aci = (.98 - .32 * s) * r.uniform(.86, 1.12)
             Q = yol(p[0] + [0, 0, r.uniform(-.012, .012)], a0 + yan * aci, b, 8, -yan * r.uniform(.12, .42), z0=0, zu=-r.uniform(.0, .10) * b, r=r, tit=.045); yas = r.uniform(.0, .35); c1 = ic * (1 - yas) + dis * yas
             Y.boru(Q, np.linspace(.0052, .0017, 8), od * .8, 4); ignele(Y, r, Q, .0016, .034, .0043, 1.02, c1, dis * r.uniform(.85, 1.2), bas=.06)
-            m = int(b / .046)
+            m = int(b / .052)
             for j in range(m):
-                q = .18 + .76 * (j + r.uniform(.2, .8)) / max(m, 1); y2 = 1 if j % 2 else -1; bb = b * .40 * (1 - q) ** .7 * r.uniform(.7, 1.15) + .035; pp, tt = orn(Q, np.array([q])); aa = math.atan2(tt[0, 0], tt[0, 1]); R = yol(pp[0], aa + y2 * r.uniform(.66, .92), bb, 5, -y2 * r.uniform(0, .3), zu=-.04 * bb, r=r, tit=.04)
+                q = .18 + .76 * (j + r.uniform(.2, .8)) / max(m, 1); y2 = 1 if j % 2 else -1; bb = b * .25 * (1 - q) ** .7 * r.uniform(.6, 1.2) + .032; pp, tt = orn(Q, np.array([q])); aa = math.atan2(tt[0, 0], tt[0, 1]); R = yol(pp[0], aa + y2 * r.uniform(.66, .92), bb, 5, -y2 * r.uniform(0, .3), zu=-.04 * bb, r=r, tit=.04)
                 if bb > .07: Y.boru(R, np.linspace(.0026, .0012, 5), od * .9, 3)
                 ignele(Y, r, R, .0017, .033, .0043, 1.0, c1 * 1.05, dis * r.uniform(.85, 1.25))
-            s += r.uniform(.022, .034) * (1.0 if s > .2 else 1.25); k += 1
+            s += r.uniform(.034, .050) * (1.0 if s > .2 else 1.2); k += 1
     return Y
 def ladin(tohum):
     """ladin kolu: ana eksenden iki yana sarkan uzun, ince, aralıklı sürgünler (perde); kenarı saçaklı"""
@@ -76,7 +76,7 @@ def melez(tohum):
             for j in range(int(b / .13)):
                 q = r.uniform(.2, .9); y2 = r.choice([-1, 1]); pp, tt = orn(Q, np.array([q])); aa = math.atan2(tt[0, 0], tt[0, 1]); R = yol(pp[0], aa + y2 * r.uniform(.5, .9), r.uniform(.06, .16), 5, 0, zu=-.02, r=r, tit=.05); K.append((R, .0))
             s += r.uniform(.026, .046)
-    sari, tur, yes = np.array([.46, .285, .040]), np.array([.42, .185, .025]), np.array([.30, .26, .045])
+    sari, tur, yes = np.array([.335, .262, .045]), np.array([.345, .200, .034]), np.array([.205, .215, .050])
     for Q, bas in K:
         L_ = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); n = max(1, int(L_ * (1 - bas) / .0155)); s = bas + (1 - bas) * (np.arange(n) + r.random(n)) / n; p, t = orn(Q, np.minimum(s, 1)); m = 30; P = np.repeat(p, m, 0); T_ = np.repeat(t, m, 0); f = r.uniform(0, 6.2832, n * m); a = r.uniform(.25, 1.35, n * m); x = brm(np.cross(T_, (0, 0, 1)) + 1e-6); z = np.cross(x, T_); yon = np.repeat(r.uniform(0, 6.28, n), m); o = x * np.cos(f)[:, None] + z * np.sin(f)[:, None]; d = brm(T_ * np.cos(a)[:, None] + o * np.sin(a)[:, None] + (x * np.cos(yon)[:, None] + z * np.sin(yon)[:, None]) * .55)
         w = r.random((n, 1)); w2 = r.random((n, 1)); c = sari * (1 - w * .75) + tur * w * .75; c = c * (1 - (w2 > .86) * .8) + yes * (w2 > .86) * .8; c = np.repeat(c * np.exp(r.normal(0, .14, (n, 1))), m, 0) * np.exp(r.normal(0, .10, (n * m, 1))); Y.igne(P, d, .031 * r.uniform(.7, 1.15, n * m), .0030, c, brm(o * .6 + [0, 0, .65]))
@@ -104,7 +104,7 @@ def hus(tohum):
         s = .07 + .90 * (k + r.random()) / 30; yan = 1 if k % 2 else -1; b = Y2 * (min(1, (s / .25) ** .6) * (1 - s) ** .55 * 1.1 + .06) * r.uniform(.6, 1.08); p, t = orn(A, np.array([s])); a0 = math.atan2(t[0, 0], t[0, 1]); Q = yol(p[0], a0 + yan * r.uniform(.65, 1.15), b, 8, -yan * r.uniform(-.2, .7), zu=r.uniform(-.2, .15) * b, r=r, tit=.09); Y.boru(Q, np.linspace(.0034, .0013, 8), od, 4); K.append((Q, .06))
         for j in range(3): q = r.uniform(.2, .8); y2 = r.choice([-1, 1]); pp, tt = orn(Q, np.array([q])); aa = math.atan2(tt[0, 0], tt[0, 1]); R = yol(pp[0], aa + y2 * r.uniform(.4, .9), b * r.uniform(.25, .5), 6, 0, zu=r.uniform(-.05, .05), r=r, tit=.09); Y.boru(R, np.linspace(.002, .001, 6), od, 3); K.append((R, 0))
     for Q, bas in K:
-        L_ = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); n = max(2, int(L_ * (1 - bas) / .0105)); s = bas + (1 - bas) * r.random(n); p, t = orn(Q, s); f = r.uniform(0, 6.28, n); x = brm(np.cross(t, (0, 0, 1)) + 1e-6); z = np.cross(x, t); o = x * np.cos(f)[:, None] + z * np.sin(f)[:, None] * .7; p = p + o * .012; w = r.random((n, 1)); c = np.array([.40, .265, .040]) * (1 - w) + np.array([.27, .235, .045]) * w; w = r.random((n, 1)) > .9; c = np.where(w, np.array([.33, .18, .04]), c); yaprak(Y, r, p, t * .35 + o + [0, -.0, .1], r.uniform(.034, .054, n), r.uniform(.026, .040, n), c)
+        L_ = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); n = max(2, int(L_ * (1 - bas) / .0140)); s = bas + (1 - bas) * r.random(n); p, t = orn(Q, s); f = r.uniform(0, 6.28, n); x = brm(np.cross(t, (0, 0, 1)) + 1e-6); z = np.cross(x, t); o = x * np.cos(f)[:, None] + z * np.sin(f)[:, None] * .7; p = p + o * .012; w = r.random((n, 1)); c = np.array([.330, .245, .050]) * (1 - w) + np.array([.185, .190, .048]) * w; w = r.random((n, 1)) > .9; c = np.where(w, np.array([.255, .150, .045]), c); yaprak(Y, r, p, t * .35 + o + [0, -.0, .1], r.uniform(.034, .054, n), r.uniform(.026, .040, n), c)
     return Y
 def mese(tohum):
     """yuvarlak taçlı geniş yapraklı: sık yaprak kümesi, yeşilden pasa"""
@@ -113,7 +113,7 @@ def mese(tohum):
         s = .10 + .86 * (k + r.random()) / 18; yan = 1 if k % 2 else -1; b = Y2 * (min(1, (s / .30) ** .7) * (1 - s) ** .40 * 1.08 + .08) * r.uniform(.65, 1.05); p, t = orn(A, np.array([s])); a0 = math.atan2(t[0, 0], t[0, 1]); Q = yol(p[0], a0 + yan * r.uniform(.6, 1.1), b, 7, -yan * r.uniform(-.2, .6), zu=r.uniform(-.15, .2) * b, r=r, tit=.12); Y.boru(Q, np.linspace(.0062, .0022, 7), od, 4); K.append((Q, .22))
         for j in range(4): q = r.uniform(.25, .9); y2 = r.choice([-1, 1]); pp, tt = orn(Q, np.array([q])); aa = math.atan2(tt[0, 0], tt[0, 1]); R = yol(pp[0], aa + y2 * r.uniform(.5, 1.0), b * r.uniform(.25, .45) + .04, 5, 0, zu=r.uniform(-.05, .1), r=r, tit=.1); Y.boru(R, np.linspace(.0028, .0014, 5), od, 3); K.append((R, .15))
     for Q, bas in K:
-        L_ = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); n = max(3, int(L_ * (1 - bas) / .0135)); s = bas + (1 - bas) * r.random(n) ** .8; p, t = orn(Q, s); f = r.uniform(0, 6.28, n); x = brm(np.cross(t, (0, 0, 1)) + 1e-6); z = np.cross(x, t); o = x * np.cos(f)[:, None] + z * np.sin(f)[:, None] * .8; w = r.random((n, 1)); c = np.array([.105, .128, .034]) * (1 - w) + np.array([.215, .165, .040]) * w; c = np.where(r.random((n, 1)) > .86, np.array([.225, .110, .035]), c); yaprak(Y, r, p + o * .01, t * .6 + o + [0, 0, .1], r.uniform(.066, .105, n), r.uniform(.042, .064, n), c, True)
+        L_ = np.linalg.norm(np.diff(Q, axis=0), axis=1).sum(); n = max(3, int(L_ * (1 - bas) / .0135)); s = bas + (1 - bas) * r.random(n) ** .8; p, t = orn(Q, s); f = r.uniform(0, 6.28, n); x = brm(np.cross(t, (0, 0, 1)) + 1e-6); z = np.cross(x, t); o = x * np.cos(f)[:, None] + z * np.sin(f)[:, None] * .8; w = r.random((n, 1)); c = np.array([.060, .100, .028]) * (1 - w) + np.array([.135, .125, .036]) * w; c = np.where(r.random((n, 1)) > .90, np.array([.170, .095, .034]), c); yaprak(Y, r, p + o * .01, t * .6 + o + [0, 0, .1], r.uniform(.066, .105, n), r.uniform(.042, .064, n), c, True)
     return Y
 def cali(tohum):
     """çalı: dipten yelpaze gibi açılan ince gövdeler, küçük yapraklar"""
@@ -129,22 +129,29 @@ def kamis(tohum):
     r = np.random.default_rng(tohum); Y = Yigin(); L, Y2 = 2.3, .42; sap, alt, bas_ = np.array([.30, .225, .105]), np.array([.120, .110, .042]), np.array([.215, .145, .095])
     def serit(Q, en, c0, c1, gec=1.):
         n = len(Q); t = brm(np.gradient(Q, axis=0)); yan = brm(np.cross(t, (0, 0, 1)) + 1e-6); g = en * .5 * np.clip(np.minimum(np.linspace(0, 1, n) * 8 + .35, (1 - np.linspace(0, 1, n)) * 1.6), 0, 1)[:, None]; A, B = Q - yan * g, Q + yan * g; nn = np.cross(yan, t); nn *= np.sign(nn[:, 2:3] + 1e-9); k = np.linspace(0, 1, n)[:-1, None]; c = np.asarray(c0) * (1 - k) + np.asarray(c1) * k; Y.ekle(np.stack([A[:-1], B[:-1], A[1:]], 1), c, nn[:-1], gec); Y.ekle(np.stack([B[:-1], B[1:], A[1:]], 1), c, nn[:-1], gec)
-    for k in range(34):
-        x = r.uniform(-.33, .33); b = L * r.uniform(.62, .96); a = x * .10 + r.normal(0, .035); g = r.uniform(.8, 1.2); Q = yol((x, 0, r.uniform(-.1, .1)), a, b, 16, r.normal(0, .10), zu=r.uniform(-.1, .1), r=r, tit=.012); t = np.linspace(0, 1, 16)[:, None]; Y.boru(Q, np.linspace(.0062, .0026, 16), (alt * (1 - ss(.05, .5, t)) + sap * ss(.05, .5, t)) * g, 4)
+    for k in range(30):
+        x = float(np.clip(r.normal(0, .19), -.42, .42)); b = L * r.uniform(.50, .96) * (1 - .55 * abs(x)); a = x * .22 + r.normal(0, .05); g = r.uniform(.8, 1.2); Q = yol((x, 0, r.uniform(-.1, .1)), a, b, 16, r.normal(0, .10), zu=r.uniform(-.1, .1), r=r, tit=.012); t = np.linspace(0, 1, 16)[:, None]; Y.boru(Q, np.linspace(.0062, .0026, 16), (alt * (1 - ss(.05, .5, t)) + sap * ss(.05, .5, t)) * g, 4)
         for j in range(r.integers(4, 7)):
             q = r.uniform(.12, .86); y2 = r.choice([-1, 1]); pp, tt = orn(Q, np.array([q])); lb = r.uniform(.30, .62); R = yol(pp[0], a + y2 * r.uniform(.12, .34), lb, 9, y2 * r.uniform(.15, .95) * (1.6 if r.random() < .2 else 1), zu=r.uniform(-.08, .08)); kk = ss(.1, .6, q); serit(R, r.uniform(.016, .026), (alt * (1 - kk) + sap * kk) * g, sap * g * 1.1)
         if r.random() < .72:  # başak
             p, t_ = orn(Q, np.array([.985])); n = 210; s = r.random(n); y2 = r.choice([-1, 1]); pp, tt = orn(Q, .90 + .10 * s); f = r.uniform(0, 6.28, n); d = tt * .9 + np.stack([np.cos(f) * .32 + y2 * .22, np.zeros(n), np.sin(f) * .32], 1); Y.igne(pp, d, r.uniform(.05, .10, n) * (1 - .4 * s), .0075, bas_ * g * np.exp(r.normal(0, .16, n))[:, None], brm(np.stack([np.cos(f), np.zeros(n), np.abs(np.sin(f)) + .5], 1)), .9)
     return Y
-URET = {'gok1': lambda: goknar(11), 'gok2': lambda: goknar(29), 'lad1': lambda: ladin(5), 'lad2': lambda: ladin(18), 'cam1': lambda: cam(4), 'cam2': lambda: cam(21), 'mel1': lambda: melez(3), 'mel2': lambda: melez(14), 'kuru': lambda: kuru(8), 'hus': lambda: hus(6), 'mese': lambda: mese(9), 'cali': lambda: cali(12), 'kamis': lambda: kamis(2)}
+def ot(tohum):
+    """kuru ot öbeği: dipten açılan ince yapraklar, birkaç başak"""
+    r = np.random.default_rng(tohum); Y = Yigin(); dip, uc, bs = np.array([.085, .078, .030]), np.array([.30, .235, .105]), np.array([.36, .265, .150])
+    for k in range(300):
+        x = r.normal(0, .17); a = x * 1.35 + r.normal(0, .20); b = r.uniform(.24, .74) * (1 - .5 * abs(x) / .4); Q = yol((x, 0, r.uniform(-.05, .05)), a, b, 9, np.sign(a + 1e-3) * r.uniform(0, .9), zu=r.uniform(-.06, .06)); n = 9; t = brm(np.gradient(Q, axis=0)); yan = brm(np.cross(t, (0, 0, 1)) + 1e-6); en = r.uniform(.0055, .0095); g = en * .5 * np.clip((1 - np.linspace(0, 1, n)) * 1.7, .12, 1)[:, None]; A, B = Q - yan * g, Q + yan * g; nn = brm(np.cross(yan, t) * np.sign(np.cross(yan, t)[:, 2:3] + 1e-9) + yan * r.uniform(-.7, .7)); kk = np.linspace(0, 1, n)[:-1, None] ** .8; v = np.exp(r.normal(0, .22)); w = r.random(); c = (dip * (1 - kk) + (uc * (1 - w * .45) + np.array([.16, .17, .055]) * w * .45) * kk) * v; Y.ekle(np.stack([A[:-1], B[:-1], A[1:]], 1), c, nn[:-1], 1.); Y.ekle(np.stack([B[:-1], B[1:], A[1:]], 1), c, nn[:-1], 1.)
+        if r.random() < .22: p, tt = orn(Q, r.uniform(.86, 1., 26)); f = r.uniform(0, 6.28, 26); Y.igne(p, tt + np.stack([np.cos(f) * .4, np.zeros(26), np.sin(f) * .4], 1), r.uniform(.014, .024, 26), .0050, bs * v, brm(np.stack([np.cos(f), np.zeros(26), np.abs(np.sin(f)) + .5], 1)), .9)
+    return Y
+URET = {'ot': lambda: ot(4), 'gok1': lambda: goknar(11), 'gok2': lambda: goknar(29), 'lad1': lambda: ladin(5), 'lad2': lambda: ladin(18), 'cam1': lambda: cam(4), 'cam2': lambda: cam(21), 'mel1': lambda: melez(3), 'mel2': lambda: melez(14), 'kuru': lambda: kuru(8), 'hus': lambda: hus(6), 'mese': lambda: mese(9), 'cali': lambda: cali(12), 'kamis': lambda: kamis(2)}
 EN = {}
 def kart(ad, S=6):
     x, y, w, h, L = YER[ad]; P, R, N, G, E = URET[ad]().al(); pay = 5; m = np.abs(P[..., 0]).max(1); gen = float(np.quantile(m, .9995)); ox = (w / 2 - pay) / gen; EN[ad] = w / ox  # kartın gerçek eni (m); kenarda 5 piksel boşluk: komşu kart sızmaz
     Q = np.empty_like(P); Q[..., 0] = (P[..., 0] * ox + w / 2) * S; Q[..., 1] = (P[..., 1] * (h - pay) / L + 1) * S; Q[..., 2] = P[..., 2]; tas = m * ox > w / 2 - pay + .5  # hücreden taşan üçgenler atılır
-    Q, R, N, G, E = Q[~tas], R[~tas], N[~tas], G[~tas], E[~tas]; b = boya(Q.astype('f4'), w * S, h * S, np.ones((1, 1), 'f4'), np.zeros((1, 3, 2), 'f4'), .5); A, C, Nn, Gg, Ee, Z = coz(*b, R, N, G, E, S, w, h)
+    Q, R, N, G, E = Q[~tas], R[~tas], N[~tas], G[~tas], E[~tas]; b = boya(Q.astype('f4'), w * S, h * S, np.ones((1, 1), 'f4'), np.zeros((1, 3, 2), 'f4'), .5); A, C, Nn, Gg, Ee, Z = coz(*b, R, N, G, E, S, w, h); od = G < .5; W_ = (boya(Q[od].astype('f4'), w * S, h * S, np.ones((1, 1), 'f4'), np.zeros((1, 3, 2), 'f4'), .5)[0] >= 0).reshape(h, S, w, S).mean((1, 3))
     # derinlik gölgesi: çevresinden aşağıda kalan yer koyulaşır
     import cv2
-    m = np.maximum(cv2.GaussianBlur(A, (0, 0), 9), 1e-3); zb = cv2.GaussianBlur(Z * A, (0, 0), 9) / m; kat = cv2.GaussianBlur((A * b[4].reshape(h, S, w, S).mean((1, 3))).astype('f4'), (0, 0), 3); ao = np.clip(1 - 7. * np.maximum(zb - Z, 0) - .035 * np.maximum(kat - 1.5, 0), .35, 1)
+    W_ = np.clip(cv2.dilate(W_.astype('f4'), np.ones((2, 2))) * 1.6, 0, 1); Gg = Gg * (1 - W_ * .72); m = np.maximum(cv2.GaussianBlur(A, (0, 0), 9), 1e-3); zb = cv2.GaussianBlur(Z * A, (0, 0), 9) / m; kat = cv2.GaussianBlur((A * b[4].reshape(h, S, w, S).mean((1, 3))).astype('f4'), (0, 0), 3); ao = np.clip(1 - 7. * np.maximum(zb - Z, 0) - .035 * np.maximum(kat - 1.5, 0), .35, 1)
     print(ad, 'üçgen', len(P), 'atılan', int(tas.sum()), 'dolu %', round(float(A.mean() * 100), 1), 'en', round(EN[ad], 2), 'm', flush=True); return A, C, Nn, Gg, ao
 def kabuk(ad):
     """gövde şeridi 96x1024: yatayda kendini tekrar eder (u bir tur), v=0 dip"""

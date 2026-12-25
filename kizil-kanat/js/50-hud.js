@@ -2,10 +2,10 @@
    Kural: döngüde yalnız transform ve opacity değişir; yazı ancak değeri değişince yazılır; ölçü yalnız 'yerlesim' olayında okunur. Araçlar KK.Dom'da (04-acilis.js).
    HUD kendisi okur (yoksa sessizce atlar):
      KK.Girdi.TUS, .cubuk, .pay      KK.Oyuncu can, azami, kor, top, topHak, topDolum, taklaDolum, kukreDolum, kukreVar, pence, olu      KK.Savas.nisan, .tehditler, .zincir
-     KK.Gorev.isaret   null | { p:{x,y,z}, ad: 'KALEYE' }                 hedef işareti, metre ve ekran kenarı oku
+     KK.Gorev.isaret   null | { p:{x,y,z}, ad: 'KALEYE', m, sayi }        hedef işareti, metre ve ekran kenarı oku. m verilirse uzaklık yerine o yazılır (suya kalan yükseklik gibi); sayi: true ise dünyadaki işaret çizilmez, yalnız sol üstteki sayı
      KK.Gorev.patron   null | { ad, can, azami }                          patron çizgisi
      KK.Oyun.yavrular, KK.Oyun.kor                                        yumurtalar ve kor sayacı
-   İşlevler: KK.Hud.amac(yazi, etiket)  .ipucu(ad, yazi, tus) (kayıt başına bir kez; tus: 'alev'... ya da 'cubuk'|'bak')  .ipucuBitti(ad)
+   İşlevler: KK.Hud.amac(yazi, etiket)  .ipucu(ad, yazi, tus) (kayıt başına bir kez; tus: 'alev'... ya da 'cubuk'|'bak'; oyuncu o işi yapınca kendisi biter)  .ipucuBitti(ad)
      .yara(miktar, x, y, z) vuruşun geldiği yer  .kor(miktar, carpan)  .madalya(ad, yazi)  .altyazi(yazi, sn, kim)  .baslik(buyuk, kucuk, sn)  .kontrol()  .goster(acik)  .film(acik) (şeritler, düğmeler gizli)  .karart(k, sn) 0-1 (söz döner)  .temizle()
      KK.Ik(ad, sinif) işaret (svg). Olaylar: 'ipucuBitti' ad; 'duraklat' düğmeye basılınca */
 (function (KK) {
@@ -50,11 +50,11 @@
     u.pt = el('pt', '<b class="gl"></b><div class="iz"><u></u><i></i></div>', k); u.ptb = q('b', u.pt); u.pti = q('i', u.pt); u.ptu = q('u', u.pt);
     // çubuk ve düğmeler
     u.dk = el('dk', '', k); u.hy = el('cb hy', '<span></span>', u.dk); u.cb = el('cb', '<span></span><i></i>', u.dk); u.cbt = q('i', u.cb);
-    for (const ad of ['alev', 'top', 'hiz', 'dur', 'pence', 'kukre']) { const e = tus[ad] = el('tus t_' + ad, '<div class="ic"><i class="cam"></i><i class="yn"></i>' + KK.Ik(ad) + '</div><i class="vr"></i>', u.dk); e.ic = q('.ic', e); e.vr = q('.vr', e); if (ad === 'alev' || ad === 'hiz' || ad === 'kukre') e.hl = halka(e, 'h_' + ad); if (ad === 'top') { e.pip = [0, 1, 2].map(i => { const p = el('pip', '<i></i>', e); p.i = q('i', p); p.style.transform = 'rotate(' + (-78 + i * 26) + 'deg)'; return p; }); } }
+    for (const ad of ['alev', 'top', 'hiz', 'dur', 'pence', 'kukre']) { const e = tus[ad] = el('tus t_' + ad, '<div class="ic"><i class="cam"></i><i class="yn"></i>' + KK.Ik(ad) + '</div><i class="vr"></i>', u.dk); e.ic = q('.ic', e); e.vr = q('.vr', e); if (ad === 'alev' || ad === 'hiz' || ad === 'kukre') e.hl = halka(e, 'h_' + ad); if (ad === 'top') e.pip = [0, 1, 2, 3].map(() => { const p = el('pip', '<i></i>', e); p.i = q('i', p); return p; }); }
     // yazılar: filmde de görünür
     u.yz = el('yz', '', k); u.ip = el('ip', '<span></span><p class="gl"></p>', u.yz); u.ips = q('span', u.ip); u.ipp = q('p', u.ip); u.al = el('al', '<p class="gl"></p>', u.yz); u.alp = q('p', u.al); u.md = el('md', KK.Ik('yildiz') + '<b class="oy gl"></b><span class="gl"></span>', u.yz); u.mdb = q('b', u.md); u.mds = q('span', u.md); u.kt = el('kt', '<div class="et gl"></div><div class="oy"></div>', u.yz); u.kte = q('.et', u.kt); u.kto = q('.oy', u.kt); u.kn = el('kn gl', '', u.yz);
     u.s1 = el('srt s1', '', k); u.s2 = el('srt s2', '', k); u.gc = el('gc gl', 'Geçmek için dokun', k); u.ka = el('kara', '', k.parentNode);
-    KK.on('yerlesim', yerles); KK.on('ekran', () => { if (!KK.Girdi.TUS || !KK.Girdi.TUS.length) yerles(); }); KK.on('oldu', () => { S(u.az, 'olu', true); S(k, 'dusuyor', true); H.ipucuSil(); H.altyazi('Kanatların tutmuyor.', 2.2); }); KK.on('dogdu', () => { S(u.az, 'olu', false); S(k, 'dusuyor', false); sonCan = -1; }); KK.on('topYok', () => sars(tus.top)); if (KK.Girdi.yerlesim) KK.Girdi.yerlesim(); else yerles();
+    KK.on('yerlesim', yerles); KK.on('ekran', () => { if (!KK.Girdi.TUS || !KK.Girdi.TUS.length) yerles(); }); KK.on('oldu', () => { S(u.az, 'olu', true); S(k, 'dusuyor', true); H.ipucuSil(); H.altyazi('Kanatların tutmuyor.', 2.2); }); KK.on('dogdu', () => { S(u.az, 'olu', false); S(k, 'dusuyor', false); sonCan = -1; }); KK.on('topYok', () => sars(tus.top)); KK.on('menu', ad => S(k, 'altta', !!ad)); KK.on('tus', b => { if (ip && b.basili && b.ad === ip.tus && (b.ad === 'top' || b.ad === 'pence' || b.ad === 'kukre')) ip.yap = 9; }); KK.on('takla', () => { if (ip && ip.tus === 'hiz') ip.yap = 9; }); if (KK.Girdi.yerlesim) KK.Girdi.yerlesim(); else yerles();
     if (KK.Ana && KK.Ana.sistem) KK.Ana.sistem({ ad: 'hud', sira: 90, ciz: H.ciz });
   };
   const yaylar = (() => { let d = ''; for (let i = 0; i < 4; i++) { const a = (i * 90 + 14) * Math.PI / 180, b = (i * 90 + 76) * Math.PI / 180, f = (r, c) => (36 + Math.cos(c) * r).toFixed(1) + ' ' + (36 + Math.sin(c) * r).toFixed(1); d += `M${f(29, a)}A29 29 0 0 1 ${f(29, b)}`; } return d; })();
@@ -78,7 +78,7 @@
   const tusCiz = (O, G) => {
     for (let i = 0; i < G.TUS.length; i++) { const b = G.TUS[i], e = tus[b.ad]; if (!e) continue; S(e, 'bs', b.basili || b.ad === 'alev' && G.alev || b.ad === 'hiz' && G.hiz || b.ad === 'dur' && G.fren); }
     const kr = O.kor === undefined ? 1 : O.kor, a = tus.alev; a.hl.kur(kr); S(a, 'az2', kr < .24); S(a, 'bos', kr < .02); S(a, 'tam', kr > .995);
-    const n = O.top | 0, d = O.topDolum === undefined ? 1 : O.topDolum, T = tus.top; for (let i = 0; i < 3; i++) dolu(T.pip[i].i, i < n ? 1 : i === n ? d : 0); S(T, 'bos', n < 1); if (n > (hazirdi.top || 0) && hazirdi.top === 0) parla(T); hazirdi.top = n;
+    const n = O.top | 0, d = O.topDolum === undefined ? 1 : O.topDolum, T = tus.top, hak = O.topHak || 3; if (hak !== T.hak) { T.hak = hak; T.pip.forEach((p, i) => { S(p, 'yok4', i >= hak); p.style.transform = 'rotate(' + (-52 + (i - (hak - 1) / 2) * 26) + 'deg)'; }); } for (let i = 0; i < hak; i++) dolu(T.pip[i].i, i < n ? 1 : i === n ? d : 0); S(T, 'bos', n < 1); if (n > (hazirdi.top || 0) && hazirdi.top === 0) parla(T); hazirdi.top = n;
     const tk = O.taklaDolum === undefined ? 1 : O.taklaDolum; tus.hiz.hl.kur(tk); S(tus.hiz, 'tam', tk > .995);
     if (O.kukreVar) { const q = O.kukreDolum === undefined ? 1 : O.kukreDolum, K = tus.kukre; K.hl.kur(q); const h = q > .995; S(K, 'tam', h); S(K, 'bos', !h); if (h && hazirdi.kukre === false) parla(K); hazirdi.kukre = h; }
     if (KK.Girdi.goster && G.tus) { if (!!O.pence !== G.tus.pence.acik) G.goster('pence', !!O.pence); if (!!O.kukreVar !== G.tus.kukre.acik) G.goster('kukre', !!O.kukreVar); }
@@ -86,7 +86,7 @@
   let cubukSay = 0, cubukVar = false;
   // hedef işareti: ekrandaysa üstünde durur, değilse kenarda ona bakan ok olur. Metre: yakında birer, uzakta beşer onar değişir, saniyede en çok sekiz yazılır
   const isaretCiz = (is, O, dt) => {
-    S(u.im, 'var', !!is); S(u.hd, 'var', !!is); if (!is) { sonM = -1; return; } const p = is.p, x = p.x - O.p.x, y = p.y - O.p.y, z = p.z - O.p.z, m = Math.hypot(x, y, z); metT -= dt; if (metT <= 0) { metT = .12; const a = m > 600 ? 10 : m > 120 ? 5 : 1, q = Math.round(m / a) * a; if (q !== sonM) { sonM = q; yaz(u.sy, metre(q)); yaz(u.imb, u.sy._m); } if (is.ad !== u.et._m) yaz(u.et, is.ad || 'HEDEFE'); }
+    S(u.hd, 'var', !!is); if (!is) { S(u.im, 'var', false); sonM = -1; return; } const p = is.p, x = p.x - O.p.x, y = p.y - O.p.y, z = p.z - O.p.z, m = is.m === undefined ? Math.hypot(x, y, z) : is.m; metT -= dt; if (metT <= 0) { metT = .12; const a = m > 600 ? 10 : m > 120 ? 5 : 1, q = Math.round(m / a) * a; if (q !== sonM) { sonM = q; yaz(u.sy, metre(q)); yaz(u.imb, u.sy._m); } if (is.ad !== u.et._m) yaz(u.et, is.ad || 'HEDEFE'); } S(u.im, 'var', !is.sayi); if (is.sayi) return;
     ekrana(p.x, p.y + (is.boy || 0), p.z); let X = E3[0], Z = E3[1] - 20, bx = 0, by = -26, e = ''; const ic = E3[2] && X > pay[3] + 34 && X < W - pay[1] - 34 && Z > pay[0] + 40 && Z < Y - pay[2] - 40;
     if (!ic) { let dx = E3[0] - W / 2, dy = E3[1] - Y / 2; const l = Math.hypot(dx, dy); if (l < 1) { dx = 0; dy = 1; } else { dx /= l; dy /= l; } X = W / 2 + dx * okX; Z = Y / 2 + dy * okY; bx = -dx * 34; by = -dy * 26; e = 'rotate(' + Math.round(Math.atan2(-dx, dy) * 28.6479) * 2 + 'deg)'; }
     yer(u.im, X, Z); yer(u.imb, Math.round(bx), Math.round(by)); if (u.imu._e !== e) { u.imu._e = e; u.imu.style.transform = e || 'none'; } op(u.im, ic && m < 70 ? Math.max(.3, m / 70) : 1); };
@@ -100,6 +100,8 @@
   H.ciz = (a, dt) => {
     if (!k || !H.acik) return; dt = dt > 0 ? Math.min(dt, .1) : 0; t += dt; const O = KK.Oyuncu, G = KK.Girdi, GR = KK.Gorev, SV = KK.Savas;
     if (!H.filmde) { const kam = KK.C.kam; if (kam) kam.updateMatrixWorld(); if (G.TUS) tusCiz(O, G); isaretCiz(GR && GR.isaret && !O.olu ? GR.isaret : null, O, dt); nisanCiz(SV && SV.nisan); tehditCiz(O.olu ? null : SV && SV.tehditler, dt); canCiz(O, dt); patronCiz(GR && GR.patron, dt); korCiz(dt); if (yumT !== (KK.Oyun.yavrular || yumB).length) yumurta(); }
+    // ipucu, oyuncu işi gerçekten yapınca biter; hiç yapmazsa 16 saniyede çekilir, bir dahaki sefere yine çıkar
+    if (ip && dt > 0 && !H.filmde) { const q = ip.tus; ip.t += dt; if (q === 'cubuk' ? Math.abs(G.x) + Math.abs(G.y) > .3 : q === 'bak' ? G.bakiyor : q === 'alev' ? G.alev : q === 'dur' ? G.fren : q === 'hiz' && G.hiz) ip.yap += dt * (q === 'hiz' ? .5 : 1); if (ip.yap > (q === 'cubuk' ? 1.4 : .7)) H.ipucuBitti(ip.ad); else if (ip.t > 16) H.ipucuSil(); }
     // süreli yazılar
     if (amT > 0 && (amT -= dt) <= 0) S(u.am, 'var', false); if (alT > 0 && (alT -= dt) <= 0) S(u.al, 'var', false); if (mdT > 0 && (mdT -= dt) <= 0) { S(u.md, 'var', false); mdBek = .5; } else if (mdBek > 0 && (mdBek -= dt) <= 0 && mdS.length) madalya_(mdS.shift()); if (ktT > 0 && (ktT -= dt) <= 0) S(u.kt, 'var', false); if (knT > 0 && (knT -= dt) <= 0) S(u.kn, 'var', false); if (gcT > 0 && (gcT -= dt) <= 0) S(u.gc, 'var', true);
   };
@@ -110,7 +112,7 @@
   H.amac = (m, et) => { if (!k) return; if (et !== undefined && et) yaz(u.et, et); if (!m) { S(u.am, 'var', false); amT = 0; return; } yaz(u.amp, m); H.sonAmac = m; S(u.am, 'var', true); amT = 4.6; oyna(u.amp, [{ transform: 'translateX(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], .5, { easing: 'cubic-bezier(.2,.8,.3,1)' }); };
   // ipucu: kaydın içinde görülmüşse bir daha çıkmaz; işi yapılınca (ipucuBitti) silinir
   let ip = null; const gordu = () => { const v = KK.Kayit && KK.Kayit.v; return v ? v.gordu || (v.gordu = {}) : {}; };
-  H.ipucu = (ad, m, tusAd) => { if (!k || !ad || gordu()[ad] || ip && ip.ad === ad) return false; H.ipucuSil(); ip = { ad, tus: tusAd || null }; u.ips.innerHTML = tus[tusAd] ? KK.Ik(tusAd) : tusAd === 'cubuk' || tusAd === 'bak' ? parmak[tusAd] : ''; yaz(u.ipp, m); ipYer(); S(u.ip, 'var', true); if (tus[tusAd]) S(tus[tusAd], 'gst', true); if (tusAd === 'cubuk') S(u.hy, 'gst', true); return true; };
+  H.ipucu = (ad, m, tusAd) => { if (!k || !ad || gordu()[ad] || ip && ip.ad === ad) return false; H.ipucuSil(); ip = { ad, tus: tusAd || null, yap: 0, t: 0 }; u.ips.innerHTML = tus[tusAd] ? KK.Ik(tusAd) : tusAd === 'cubuk' || tusAd === 'bak' ? parmak[tusAd] : ''; yaz(u.ipp, m); ipYer(); S(u.ip, 'var', true); if (tus[tusAd]) S(tus[tusAd], 'gst', true); if (tusAd === 'cubuk') S(u.hy, 'gst', true); return true; };
   const parmak = { cubuk: '<svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" stroke-width="3" d="M24 4a20 20 0 1 0 .01 0Z"/><path fill="currentColor" d="M24 15a9 9 0 1 0 .01 0Z"/></svg>', bak: '<svg viewBox="0 0 48 48"><path fill="currentColor" d="M24 16a8 8 0 1 0 .01 0ZM12 14L2 24 12 34 14.6 31 8.2 24 14.6 17ZM36 14L46 24 36 34 33.4 31 39.8 24 33.4 17Z"/></svg>' };
   // ipucunun yeri sabittir: düğme kümesinin hemen üstü (altyazı, can ve patron oraya girmez); çubuk ipucu boş halkanın üstünde. Hangi düğme olduğunu yanındaki işaret ve düğmenin nabzı söyler
   const ipYer = () => { if (!ip || !k) return; const c = u.kume, sol = !!KK.Girdi.solak, s = u.ip.style, cb = ip.tus === 'cubuk', sagda = cb ? sol : !sol; S(u.ip, 'sagda', sagda); s.top = px(cb ? Y - pay[2] - 104 - 56 - 30 : c[2] - 26); s.left = sagda ? 'auto' : px(cb ? pay[3] + 58 : c[0]); s.right = sagda ? px(cb ? pay[1] + 58 : W - c[1]) : 'auto'; };

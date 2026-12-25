@@ -1,3 +1,16 @@
 # Dışarıdan gelen kaynaklar (hepsi serbest: CC0 ya da kamu malı)
 - Gökyüzü fotoğrafları: HDRI Haven / Poly Haven, CC0 1.0. Google'ın Kubric veri kümesinden indirildi (storage.googleapis.com/kubric-public/assets/HDRI_haven). `kloppenheim_06`, `the_sky_is_on_fire`
 - three.js r188, MIT (lib/three.js)
+- Ses kayıtları (vuruş, su, hayvan, gök gürültüsü, kuş, kalabalık, ahşap, cam): npm `game-sound-effects` 0.2.6 içindeki sesler, CC0 1.0 (Kenney; OpenGameArt; Freesound'un FSD50K'daki CC0 kayıtları)
+- Ses kayıtları (hava savrulması, sinema vuruşu): npm `@fastmotion/sfx` 0.7.0 (Wyzowl SFX Kit), CC0 1.0; npm `media-cut-workbench-sounds-sfx` 0.1.0, CC0 1.0
+- Ses kayıtları (davul, patlama, karga, buhar): npm `supersonic-scsynth-samples` 0.107.1 (Sonic Pi örnekleri, Freesound CC0), CC0 1.0
+- Orkestra örnekleri (müzik): Versilian VSCO 2 Community Edition, CC0 1.0; npm `@minicut/music-samples-1` ve `-2` 1.0.0 ile `tiny-orchestra` 0.2.0 içinden
+- Ejderhanın sesi: ElevenLabs ses efekti çekimleri (sekiz çekim, kullanıcının hesabı, ücretsiz katman: ticari olmayan kullanım, yayında "elevenlabs.io" anılmalı; liste atolye/ses/LISTE.md)
+- Arazi yükseklikleri: USGS 3D Elevation Program (3DEP) 1 m sayısal yükseklik modeli, kamu malı (prd-tnm.s3.amazonaws.com). `gol`: CA_YosemiteNP_2019_D19, Hetch Hetchy (Yosemite)
+- Uzak dağların yükseklikleri: AWS Terrain Tiles / Mapzen "terrarium" karoları (s3.amazonaws.com/elevation-tiles-prod); ABD içindeki veri USGS 3DEP ve NED'dir, kamu malı
+- Arayüz yazısı ("Kanat Oyma", "Kanat Duz"; css/arayuz.css içine gömülü, 28 KB): Commissioner, (c) 2019 The Commissioner Project Authors, SIL Open Font Licence 1.1 (CC0 değil; ticari kullanım ve gömme serbest, telif satırı css başında durur). npm `@fontsource-variable/commissioner`; kuran atolye/arayuz/yazi.py
+- Göklerin son hali (atolye/gok/gok.py): aynı kaynaktan, CC0 1.0: `kloppenheim_06` (altin), `fish_hoek_beach` (sis), `cayley_lookout` (ayaz), `sunset_in_the_chalk_quarry` (firtina), `kloppenheim_07` (kul)
+- Su köpüğü, su dibi ışığı, lav, bulut kümeleri, ay, yıldızlar: kendi üretimimiz (atolye/su/doku.py, atolye/gok/bulut.py, js/12-gok.js)
+- İnsan gövdelerinin çıplak kalıbı (askerler, köylüler; üstündeki giysi, zırh, silah, doku kendi yontumuz): MakeHuman temel ağı ve biçim hedefleri, CC0 1.0. Kan ve Dolunay'daki kopyadan (atolye/birlik/mh.py)
+- İnsan hareketlerinin bir bölümü (yürüme, koşu, düşüşler): Mesh2Motion insan klipleri, CC0 1.0. Kan ve Dolunay'daki kopyadan, yeniden biçimlendirildi (atolye/birlik/klipler.py); nişan, atış, kürek, çıkrık, pençede çırpınma ve bütün hayvan hareketleri kendi üretimimiz
+- Yapı modelleri, dokuları ve yıkılma izleri: kendi üretimimiz (atolye/yapi/), dış kaynak yok

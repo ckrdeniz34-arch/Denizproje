@@ -13,6 +13,7 @@ Olc.hata = (a, b, m) => { const n = m.length, s = [0, 0, 0], c = [0, 0, 0]; for 
 Olc.kos = async (yol, ayarlar, o) => {
   o = Object.assign({ kare: 26, son: 4, ref: 32, oran: .8, tuval: 1.2 }, o); const C = KK.C, f = Olc.yol[yol], R = [], cikti = {}, W = innerWidth, H = innerHeight, kes = C.mSon.uniforms, z = KK.U.uZaman.value;
   // doğru cevap: son kareler, çıktı çözünürlüğünde, çok örnekli
+  C.deklansor = 0; C.gecis.uyum.uniforms.uU.value.y = 0; // bulanıklık ve göz uyumu ölçümü bozmasın
   const ad0 = `${Olc.surum || 'a'}-${yol}-${o.kare}-${o.son}-${o.ref}-${o.tuval}-${W}x${H}-${o.sade ? 1 : 0}`, b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }, coz = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   for (const m of [Motor.kivM, Motor.dumanM, Motor.su]) m.visible = !o.sade;
   C.boyut(W, H, o.tuval, o.tuval); C.foto = o.ref; C.fotoSure = 1e9; Motor.ilk = true; for (let i = 0; i < o.kare; i++) { Motor.t = z.x = 3 + (i + 1) / 60; f(Motor.t, i); if (i >= o.kare - o.son) { const e = await getir(ad0 + '-p' + i); if (e) R.push({ p: coz(e), m: coz(await getir(ad0 + '-m' + i)) }); else { C.ciz(0); const p = Olc.oku(), m = Olc.maske(); R.push({ p, m }); await sakla(ad0 + '-p' + i, b64(p)); await sakla(ad0 + '-m' + i, b64(m)); if (o.resim && i === o.kare - 1) await tampon(yol + '-dogru'); } } }

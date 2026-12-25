@@ -47,9 +47,10 @@ if __name__ == '__main__':
         im = np.concatenate([np.pad(s, ((0, 0), (0, w - s.shape[1]), (0, 0))) for s in sat], 0) if '-y' not in sys.argv else 0; im = im * .9; im = im / (1 + im * .35); yaz8(sys.argv[2], srgb(im)); print(im.shape)
     if sys.argv[1] == 'pisir':
         # 1024x1024: 16 sütun x 5 sıra 64x192 dikey karo (tür * 8 + yön), en altta 64x64 tepeden görünüşler (y = 960)
-        sys.path.insert(0, KOK + 'atolye'); import kkv; N = 1024; IY = ucgenler(True); A = np.zeros((N, N)); C = np.zeros((N, N, 3)); E = np.zeros((N, N, 4)); E[..., :3] = .5; kb = []
+        sys.path.insert(0, KOK + 'atolye'); import kkv, os; N = 1024; IY = ucgenler(True); ist = sys.argv[2:]; yl = KARALAMA + 'uzak.npz'; e0 = dict(np.load(yl, allow_pickle=True)) if ist and os.path.exists(yl) else None; A = e0['A'] if e0 else np.zeros((N, N)); C = e0['C'] if e0 else np.zeros((N, N, 3)); E = e0['E'] if e0 else np.dstack([np.full((N, N, 3), .5), np.zeros((N, N))]); kb = json.loads(str(e0['kb'])) if e0 else [None] * len(TUR)  # tür adları verilirse yalnız onlar tazelenir
         for ti, ad in enumerate(TUR):
-            F = al(ad, 0); b = bil['tur'][ti]; mm = F['p'][np.unique(IY)]; gen = float(np.quantile(np.abs(np.hypot(F['p'][:, 0], F['p'][:, 2])), .9995)); boy = float(F['p'][:, 1].max()); tb = 3; ox = min(30.5 / gen, 14); oy = min((192 - tb - 3) / boy, 14); kb.append(dict(gen=32 / ox, alt=-tb / oy, ust=(192 - tb) / oy))
+            if ist and ad not in ist: continue  # 'yaz' gibi olmayan bir ad: yalnız dosyaları yeniden yazar
+            F = al(ad, 0); b = bil['tur'][ti]; mm = F['p'][np.unique(IY)]; gen = float(np.quantile(np.abs(np.hypot(F['p'][:, 0], F['p'][:, 2])), .9995)); boy = float(F['p'][:, 1].max()); tb = 3; ox = min(30.5 / gen, 14); oy = min((192 - tb - 3) / boy, 14); kb[ti] = dict(gen=32 / ox, alt=-tb / oy, ust=(192 - tb) / oy)
             F2 = dict(F); F2['p'] = F['p'] * [ox / oy, 1, ox / oy]  # karo dar: yatay ve dikey ölçek ayrı; yönler gerçek kalır
             for y in range(9):
                 tepe = y == 8
@@ -57,4 +58,6 @@ if __name__ == '__main__':
                 else: k = ti * 8 + y; R = cek(F2, IY, y * math.pi / 4, .10, oy, 64, 192, 8, tb); x0, y0, w, h = k % 16 * 64, k // 16 * 192, 64, 192
                 a = R['A']; z = R['Z'] / (32 / oy if not tepe else 32.); s = np.s_[y0:y0 + h, x0:x0 + w]; A[s] = a; C[s] = doldur(a, R['C'] * (.45 + .55 * np.clip(R['O'] / np.maximum(.42 + .58 * R['IC'] ** .8, .2), 0, 1.15))[..., None]); n = brm(doldur(a, R['N'])); E[s] = np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(doldur(a, z[..., None])[..., 0], -1, 1) * .5 + .5, doldur(a, R['G'][..., None])[..., 0]], -1)
             print(ad, 'en', round(64 / ox, 2), 'm, dolu', round(float(A[:, :][ti // 2 * 192:ti // 2 * 192 + 192].mean()), 2), flush=True)
-        u = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype('u1'); yaz8(KOK + 'veri/bitki_uzak_renk.png', srgb(C)); kkv.yaz(KOK + 'veri/bitki_uzak_ek.kkv', dict(tur=kb), fark=('a', 'e'), a=u(A)[..., None], e=u(E)); g = A[..., None]; yaz8(KARALAMA + 'uzak_bak.png', srgb(C * g * 2 + (1 - g) * .3)); yaz8(KARALAMA + 'uzak_n.png', E[..., :3]); import os; print('bayt', os.path.getsize(KOK + 'veri/bitki_uzak_renk.png'), os.path.getsize(KOK + 'veri/bitki_uzak_ek.kkv'))
+        np.savez(yl, A=A, C=C, E=E, kb=json.dumps(kb))
+        if None in kb: print('eksik türler:', [t for t, k in zip(TUR, kb) if k is None]); sys.exit()
+        u = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype('u1'); yaz8(KOK + 'veri/bitki_uzak_renk.png', srgb(C)); kaba = lambda a, k: np.minimum((a.astype('i4') + k // 2) // k * k, 255).astype('u1'); Eu = u(E); kkv.yaz(KOK + 'veri/bitki_uzak_ek.kkv', dict(tur=kb), fark=('a', 'e'), a=kaba(u(A), 5)[..., None], e=np.dstack([kaba(Eu[..., 0], 6), kaba(Eu[..., 1], 6), kaba(Eu[..., 2], 6), kaba(Eu[..., 3], 8)])); g = A[..., None]; yaz8(KARALAMA + 'uzak_bak.png', srgb(C * g * 2 + (1 - g) * .3)); yaz8(KARALAMA + 'uzak_n.png', E[..., :3]); print('bayt', os.path.getsize(KOK + 'veri/bitki_uzak_renk.png'), os.path.getsize(KOK + 'veri/bitki_uzak_ek.kkv'))

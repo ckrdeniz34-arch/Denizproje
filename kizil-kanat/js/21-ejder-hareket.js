@@ -37,7 +37,7 @@
     // duran pozlar (kanal sırasıyla)
     poz: {
       suzul: [9, 3, 2, -2, 1, -2, -12, -2, -4, 0], hizli: [7, -10, -2, 25, -1, 21, -13, -2, 15, 0], dalis: [11, -22, -6, 62, -2, 54, -8, 0, 54, -2], takla: [-4, -46, -26, 108, 12, 58, -4, 2, 82, 4], fren: [20, 9, 18, -5, 4, -6, 5, 0, -8, 0],
-      uzan: [21, -9, 10, 8, 3, 5, 2, 0, 0, 0], kon: [-10, -54, -34, 114, 14, 56, -5, 4, 81, 2], olum: [46, -16, 8, 38, 6, 32, 12, 0, 36, 2], kukre: [16, 8, 6, -4, 4, -5, 6, 0, -8, 3], arma: [44, 4, 2, 10, 5, 8, -8, 0, -4, 5], esneme: [-20, -30, -14, 30, -4, 14, -12, 0, 8, -8]
+      uzan: [21, -9, 10, 8, 3, 5, 2, 0, 0, 0], kon: [-10, -54, -34, 114, 14, 56, -5, 4, 81, 2], olum: [46, -16, 8, 38, 6, 32, 12, 0, 36, 2], kukre: [30, 13, 14, -6, 5, -8, 3, 0, -10, 5], arma: [44, 4, 2, 10, 5, 8, -8, 0, -4, 5], esneme: [-20, -30, -14, 30, -4, 14, -12, 0, 8, -8]
     },
     // poza eklenenler (kanal sırasıyla): ic / dis = yatışta iç ve dış kanat, yatHiz = yatma hızı (yatHizIc: yalnız alçalan kanat), yuk = taşınan yük, darbe, silkin = tünekte kanat düzeltme, ruzgar (ruzgarIc: yalnız kırılan kanat)
     ek: {
@@ -52,7 +52,7 @@
     boyun: {
       pay: [.09, .12, .15, .17, .17, .15], hz: [.95, 1.1, 1.3, 1.55, 1.85, 2.2], denge: .95,
       seyir: [3, 3, 1, -1, -2, -2], hizli: [-7, -6, -4, -2, 1, 3], dalis: [-9, -8, -5, -3, 0, 2], fren: [-2, 0, -4, -10, -14, -14], kon: [10, 13, 8, -2, -9, -13], uzan: [-4, -3, -3, -4, -5, -4], olum: [6, 8, 8, 5, 1, -3],
-      nefes: [11, 13, 5, -9, -15, -12], vur: [-9, -9, -4, 5, 9, 8], alev: [10, 11, 5, -5, -11, -10], kukreCek: [10, 12, 5, -8, -13, -10], kukreAt: [3, 2, -2, 0, 2, 3]
+      nefes: [11, 13, 5, -9, -15, -12], vur: [-9, -9, -4, 5, 9, 8], alev: [10, 11, 5, -5, -11, -10], kukreCek: [10, 12, 5, -8, -13, -10], kukreAt: [9, 8, 4, 0, -2, -3]
     },
     // kuyruk1..kuyruk9 (+ aşağı); hz = kas yayı dipte ve uçta, geri = arkadaki halkanın öne tepkisi, hava = akıma uyma, surt = hava direnci, savrul = kabarmaya tepki, yukari = yukarı kıvrılmaya karşı ek sertlik (kamera arkada: kuyruk görüşü kapatmasın)
     kuyruk: {
@@ -62,15 +62,15 @@
     // bacaklar: kalça (omuz) ileri, yana açılma, diz (dirsek), bilek, parmak kapanma, parmak açılma
     on: { seyir: [-36, 2, 80, -98, 42, 0], hizli: [-44, 0, 100, -106, 48, -4], fren: [8, 9, 20, -34, -4, 10], uzan: [28, 6, -26, -8, -28, 18], tut: [-12, 2, 44, -60, 30, 0], su: [-22, 4, 54, -78, 30, 0], olum: [30, 16, 20, -30, 22, 6] },
     ar: { seyir: [-59, 3, 35, -68, 38, 0], hizli: [-73, 0, 33, -74, 42, -4], fren: [15, 11, -10, 6, -8, 12], uzan: [27, 8, 10, -16, -30, 20], tut: [-14, 2, 10, -14, 50, 4], su: [-6, 6, 18, -30, -4, 12], olum: [20, 18, -6, -10, 26, 6] },
-    // gövde: kaldir = vuruşun kaldırma ivmesi, tepki = kanat ağırlığının tepkisi, yunus = vuruşta burun oynaması, dik = fren duruşu, ileri = vuruşta öne atılma (m), kon = tünekte burun ve çömelme (m)
-    govde: { kaldir: 10.5, tepki: .06, yunus: 6.75, dik: 50, ileri: .16, kon: 7.5, comel: .12 },
+    // gövde: kaldir = vuruşun kaldırma ivmesi, tepki = kanat ağırlığının tepkisi, yunus = vuruşta burun oynaması, dik = fren duruşu, ileri = vuruşta öne atılma (m), kon = tünekte burun, comel = çömelme (m), kukre = kükrerken şahlanma
+    govde: { kaldir: 10.5, tepki: .06, yunus: 6.75, dik: 50, ileri: .16, kon: 7.5, comel: .12, kukre: 19 },
     bakis: { don: .62, yat: .42, duz: .74 }, // baş: dönüş hızına bakış, yatma hızına erken bakış, yatışta ufka uyma payı
     ceneAci: 37, kapakAci: 58,
     // yaylar: [hız Hz, sönüm]
     yay: {
       girdi: [2.2, 1], tavir: [3, 1], agir: [.95, 1], dik: [1.2, 1], kon: [.55, 1], kalkis: [1.5, 1], hizliAc: [3.6, .85], takla: [6.5, .9], omuz: [6.2, .9], dirsek: [5, .82], bilek: [4.2, .72], parmak: [3.6, .68], yuk1: [3.4, .46], yuk2: [2.7, .4], yuk3: [2.1, .34],
       kalk: [.42, .55], yunus: [.62, .5], yatis: [.7, .5], artik: [1.3, .85], bas: [1.8, .88], basHizli: [3.4, .8], goz: [6, 1], cene: [4.6, .72], ceneKapa: [7.5, .9], kapak: [9, 1], irkil: [1.5, .42], vur: [2.3, .5], esne: [1.4, .5],
-      but: [1.45, .5], diz: [1.8, .42], ayak: [2.2, .36], tirnak: [3.2, .55], isi: [1.1, 1], ruzgar: [.8, .6], yavas: [.35, 1]
+      but: [1.45, .5], diz: [1.8, .42], ayak: [2.2, .36], tirnak: [3.2, .55], isi: [1.1, 1], nefesAl: [6, .95], kap: [3, .95], sahlan: [2, .95], butH: [2.8, .75], dizH: [3.2, .7], ayakH: [3.6, .65], ruzgar: [.8, .6], yavas: [.35, 1]
     }
   };
 
@@ -117,7 +117,7 @@
     // ---- yaylar: x'' = w²(hedef - x) - 2zw x'. Kesin çözüm: her adım boyunda kararlı. X yer, V hız, H hedef, TY tür ----
     const YT = Object.keys(A.yay), Y = {}, YW = [], YZ = [], tur = []; YT.forEach((a, i) => { Y[a] = i; YW.push(A.yay[a][0] * TAU); YZ.push(A.yay[a][1]); }); A.boyun.hz.forEach((f, i) => { Y['boy' + i] = YW.length; YW.push(f * TAU); YZ.push(.82); });
     const NT = YW.length, C = new Float64Array(NT * 4), KC = new Float64Array([-1, 0]), yer = (a, m) => { const o = tur.length; for (let i = 0; i < (m || 1); i++) tur.push(Y[a]); return o; }, son = () => tur.length;
-    const HIZ = yer('girdi'), YUN = yer('tavir'), YAT = yer('tavir'), DON = yer('girdi'), TIR = yer('girdi'), ITK = yer('girdi'), DAL = yer('agir'), ALE = yer('hizliAc'), NEF = yer('girdi'), UZA = yer('agir'), TUT = yer('girdi'), KON = yer('kon'), SUY = yer('agir'), OLU = yer('agir'),
+    const HIZ = yer('girdi'), YUN = yer('tavir'), YAT = yer('tavir'), DON = yer('girdi'), TIR = yer('girdi'), ITK = yer('girdi'), DAL = yer('agir'), ALE = yer('hizliAc'), NEF = yer('girdi'), UZA = yer('kap'), TUT = yer('girdi'), KON = yer('kon'), SUY = yer('agir'), OLU = yer('agir'),
       TAK = yer('takla'), ART = yer('artik'), IRK = yer('irkil'), VUR = yer('vur'), DIK = yer('dik'), KUK1 = yer('hizliAc'), KUK2 = yer('hizliAc'), YOL = yer('girdi'), Y1 = son();
     const VW = yer('agir'), HAM = yer('girdi'), GEN = yer('girdi'), ASI = yer('girdi'), Y2 = son(), KN = son(); for (let s = 0; s < 2; s++) ['omuz', 'omuz', 'omuz', 'dirsek', 'dirsek', 'bilek', 'bilek', 'bilek', 'parmak', 'parmak'].forEach(a => yer(a)); const Y3 = son();
     const KALK = yer('kalk'), GP = yer('yunus'), GR = yer('yatis'), GPD = yer('agir'), KAY = yer('girdi'), ESN = yer('esne'), INIS = yer('esne'), Y4 = son(), PRM = son(); for (let i = 0; i < 24; i++) yer('yuk' + (i % 3 + 1)); const Y5 = son();
@@ -128,7 +128,7 @@
     // ---- durum, girdi ve ara adımın ortak değerleri (sıra numaraları) ----
     let s0 = 0; const S = new Float64Array(80), sy1 = () => s0++;
     const sDT = sy1(), sZAMAN = sy1(), sGT = sy1(), sFAZ = sy1(), sDUR = sy1(), sKALAN = sy1(), sSURE = sy1(), sTEMPO = sy1(), sGEN = sy1(), sASIM = sy1(), sGUC = sy1(), sFO = sy1(), sKOLO = sy1(), sKOL = sy1(), sTAKA = sy1(), sTAKH = sy1(), sBAKT = sy1(), sBAKY = sy1(), sBAKP = sy1(), sKIRP = sy1(), sKIRPT = sy1(), sTOP = sy1(), sTOPT = sy1(), sKAYT = sy1(), sKAYH = sy1(),
-      sNEFES = sy1(), sIVME = sy1(), sACIK = sy1(), sISTEK = sy1(), sKONO = sy1(), sTUTO = sy1(), sSARS = sy1(), sOLUO = sy1(), sKUYF = sy1(), sKAFAR = sy1(), sKAFAO = sy1(), sKAFAV = sy1(), sBIS = sy1(), sHAMLE = sy1(), sHAMB = sy1(), sOYUN = sy1(), sYAN = sy1(), sYUNO = sy1(), sYATO = sy1();
+      sNEFES = sy1(), sIVME = sy1(), sACIK = sy1(), sISTEK = sy1(), sKONO = sy1(), sTUTO = sy1(), sSARS = sy1(), sOLUO = sy1(), sKUYF = sy1(), sKAFAR = sy1(), sKAFAO = sy1(), sKAFAV = sy1(), sBIS = sy1(), sHAMLE = sy1(), sHAMB = sy1(), sOYUN = sy1(), sYAN = sy1(), sKAPT = sy1(), sYUNO = sy1(), sYATO = sy1();
     const dKON = sy1(), dHAVA = sy1(), dOLU = sy1(), dTAK = sy1(), dDL = sy1(), dHS = sy1(), dTA = sy1(), dSG = sy1(), dYG = sy1(), dAKIM = sy1(), dVX = sy1(), dVY = sy1(), dCY = sy1(), dSY = sy1(), dCR = sy1(), dSR = sy1(), dYATT = sy1(), dVR = sy1(), dVL = sy1(), dTI = sy1(), OM = s0; s0 += 3; // OM: gövdenin dönme hızı
     const G = new Float64Array(24), gHIZ = 0, gYUN = 1, gYAT = 2, gDON = 3, gTIR = 4, gITK = 5, gFRE = 6, gDAL = 7, gALE = 8, gNEF = 9, gKUK = 10, gBX = 11, gBY = 12, gBZ = 13, gUZA = 14, gTUT = 15, gKON = 16, gTAK = 17, gOLU = 18, gSU = 19;
     const AY = new Float64Array([1, 1, 0, 1, 1]), aTEMPO = 0, aGENLIK = 1, aYAVRU = 2, aYAYT = 3, aVURT = 4; let ilk = true; // küçük ejderha ayarları
@@ -204,7 +204,7 @@
     }
     function olaylar(d) {
       const s = d.sars, dt = S[sDT]; let x = 0, y = 0, z = 0; if (s) { x = al(s.x, -3, 3, 0); y = al(s.y, -3, 3, 0); z = al(s.z, -3, 3, 0); } const b = sqrt(x * x + y * y + z * z), k = b > S[sSARS] + .02 ? (b - S[sSARS]) / b : 0; S[sSARS] = b; T[90] = x * k; T[91] = y * k; T[92] = z * k; T[93] = b * k; if (k > 0 && !ilk) darbe(); // yalnız yükselen kenar
-      if (d.at && !ilk) { V[VUR] += 17; V[AGZ] += 13; X[ISI] = max(X[ISI], .9); V[GP] -= 5; S[sACIK] = .3; }
+      if (d.at && !ilk) { V[VUR] += 23; V[AGZ] += 13; X[ISI] = max(X[ISI], .9); V[GP] -= 5; S[sACIK] = .3; }
       // takla: ilerleme -> dönüş açısı (uçlarda yavaş, ortada hızlı); ani kesilirse kalan açı yayla söner
       const p = abs(G[gTAK]), a = (G[gTAK] < 0 ? -1 : 1) * (TAU * p - .86 * sin(TAU * p)), f = sar(a - S[sTAKA]), en = 45 * dt + .05, g = kis(f, -en, en); X[ART] += g - f; S[sTAKH] = dt > 0 ? g / dt : 0; S[sTAKA] = a;
       if (!ilk) { if (G[gTUT] > .5 && S[sTUTO] <= .5) olay('pence', 1); if (G[gKON] > .92 && S[sKONO] <= .92) { V[INIS] -= 1.5; V[GP] -= 16; S[sTOP] = aralik(1.6, 3); } if (G[gOLU] > .03 && S[sOLUO] <= .03) { V[IRK] += 9; V[GP] += 30; } }
@@ -223,14 +223,14 @@
     function girdiler() {
       const kr = G[gKUK], tp = abs(G[gTAK]);
       H[HIZ] = G[gHIZ]; H[YUN] = G[gYUN]; H[YAT] = G[gYAT]; H[DON] = G[gDON]; H[TIR] = G[gTIR]; H[ITK] = G[gITK]; H[DAL] = G[gDAL]; H[ALE] = G[gALE]; H[NEF] = G[gNEF]; H[UZA] = G[gUZA]; H[TUT] = G[gTUT]; H[KON] = G[gKON]; H[SUY] = G[gSU]; H[OLU] = G[gOLU];
-      TY[NEF] = G[gNEF] < X[NEF] ? Y.hizliAc : Y.girdi; TY[KON] = G[gKON] < X[KON] ? Y.kalkis : Y.kon; // nefes çabuk boşalır, kalkış inişten çabuktur
+      TY[NEF] = G[gNEF] < X[NEF] ? Y.hizliAc : Y.nefesAl; TY[KON] = G[gKON] < X[KON] ? Y.kalkis : Y.kon; // nefes çabuk boşalır, kalkış inişten çabuktur
       H[TAK] = yum(0, .12, tp) * (1 - yum(.72, .95, tp)); H[DIK] = max(G[gFRE], yum(15, 5, G[gHIZ])) * (G[gKON] > .5 ? 0 : 1) * (1 - G[gDAL]); H[KUK1] = yum(.01, .16, kr) * (1 - yum(.2, .3, kr)); H[KUK2] = yum(.2, .32, kr) * (1 - yum(.8, .98, kr)); H[YOL] = asin(kis(G[gTIR] / max(G[gHIZ], 5), -1, 1));
       yaylar(HIZ, Y1);
     }
 
     // çırpış beyni: ne zaman vurur, ne zaman süzülür
     function ritim() {
-      const R = A.ritim, dt = S[sDT], hz = X[HIZ], fr = X[DIK], yv = AY[aYAVRU], kalkar = G[gKON] < .75 && X[KON] > .06, ser = (1 - X[DAL]) * (1 - kis(kalkar ? (X[KON] - .3) * 2.2 : X[KON] * 2.2, 0, 1)) * (1 - kis(X[OLU] * 3, 0, 1)) * (1 - X[TAK]) * (1 - .8 * X[UZA]);
+      const R = A.ritim, dt = S[sDT], hz = X[HIZ], fr = X[DIK], yv = AY[aYAVRU], kalkar = G[gKON] < .75 && X[KON] > .06, ser = (1 - X[DAL]) * (1 - kis(kalkar ? (X[KON] - .3) * 2.2 : X[KON] * 2.2, 0, 1)) * (1 - kis(X[OLU] * 3, 0, 1)) * (1 - X[TAK]) * (1 - .8 * X[UZA]) * (1 - .85 * X[KUK2]);
       let is = X[ITK] * .8 + kis(X[TIR] / 14, 0, 1) * .42 + yum(23, 5, hz) * .7 + X[TUT] * .16 + yv * .3;
       is *= (1 - .7 * yum(.35, .85, abs(sin(X[YAT]))) * (1 - yum(.6, .9, X[ITK]))) * (1 - .55 * yum(34, 56, hz) * (1 - yum(.6, .9, X[ITK]))); is = max(is, fr) * ser; // dik dönüşte ve hızda kanat açık süzülür
       if (is > .56 && S[sISTEK] <= .56) S[sSURE] = 0; S[sISTEK] = is;
@@ -263,7 +263,7 @@
       const a = w * S[sGUC] * (1 + y * X[ASI]) * (1 - (ic > 0 ? .2 : .14) * ic) * (1 - .28 * X[SUY]), a1 = ic > 0 ? ic : 0, a2 = ic < 0 ? -ic : 0;
       for (let k = 0; k < NK; k++) {
         const j = k * (NF + 1) + fi, z = kar(kar(VS[j], VG[j], sg), VA[j], ta) * (1 - fu) + kar(kar(VS[j + 1], VG[j + 1], sg), VA[j + 1], ta) * fu; // vuruş eğrisi: seyir, güç, asılı karışımı
-        let v = kar(poz.suzul[k], poz.hizli[k], hs); v += (poz.fren[k] - v) * dik; v += (poz.uzan[k] - v) * uza; v += (z - v) * a; v += (poz.dalis[k] - v) * dl; v += (poz.kukre[k] - v) * k2 * .55 * hava; v += (poz.takla[k] - v) * tak; v += (kar(poz.kon[k], poz.arma[k], k2 * .86) - v) * WK[k]; v += (poz.esneme[k] - v) * ge; v += (poz.olum[k] - v) * olu;
+        let v = kar(poz.suzul[k], poz.hizli[k], hs); v += (poz.fren[k] - v) * dik; v += (poz.uzan[k] - v) * uza; v += (z - v) * a; v += (poz.dalis[k] - v) * dl; v += (poz.kukre[k] - v) * k2 * .9 * hava; v += (poz.takla[k] - v) * tak; v += (kar(poz.kon[k], poz.arma[k], k2 * .86) - v) * WK[k]; v += (poz.esneme[k] - v) * ge; v += (poz.olum[k] - v) * olu;
         v += ek.ic[k] * a1 + ek.dis[k] * a2 + ek.yatHiz[k] * ro + ek.yatHizIc[k] * rop + ek.yuk[k] * yf + ek.darbe[k] * irk + ek.silkin[k] * ye + ek.ruzgar[k] * ru + ek.ruzgarIc[k] * rup + gG.kanat[k] * GN[nKAN + g + k] * sak + gG.tit[k] * GN[nTIT + g + k] * tit + gG.olum[k] * GN[nOLK + g + k] * olu;
         H[o + k] = v;
       }
@@ -275,7 +275,7 @@
       S[sFO] += (F - S[sFO]) * eo; const Fd = (F - S[sFO]) * hava, kol = 1.65 * (sin((X[KN + KAL] + 9) * DR) + sin((X[KN + NK + KAL] + 9) * DR)) + 1.4 * sin((X[KN + BIY] + X[KN + NK + BIY]) * .5 * DR), w0 = YW[Y.kalk] * AY[aYAYT]; S[sKOLO] += (kol - S[sKOLO]) * eo; S[sKOL] = kol - S[sKOLO]; S[dVR] = vr; S[dVL] = vl;
       H[KALK] = GV.kaldir * Fd / (w0 * w0); S[sIVME] = kis(-w0 * w0 * (X[KALK] - H[KALK]) - 2 * YZ[Y.kalk] * w0 * V[KALK], -14, 14); // kabarma ivmesi: kuyruk ve bacaklar buna uyar
       H[GP] = GV.yunus * Fd + olu * 14 * GN[nYUNO]; H[GR] = (fl - fr) * 9 + hava * (1.6 * GN[nYAT] + 5 * X[YSL] * (1 - .6 * X[VW])) * (1 + 1.6 * AY[aYAVRU]) + olu * (30 * sin(S[sGT] * 1.15) + 34 * GN[nYATO]);
-      const dik = X[DIK]; H[GPD] = dik * kis(GV.dik - 12 * yum(8, 30, X[HIZ]) - X[YUN] / DR, -10, 65) * (1 - olu) + (6 * X[SUY] + 9 * X[UZA]) * (1 - dik) + GV.kon * kon * (1 - dik) + 2 * X[ALE] * hava - olu * hava * kis(62 + X[YUN] / DR, 0, 34); H[KAY] = -GV.ileri * Fd; H[ESN] = Fd; H[INIS] = 0;
+      const dik = X[DIK]; H[GPD] = dik * kis(GV.dik - 12 * yum(8, 30, X[HIZ]) - X[YUN] / DR, -10, 65) * (1 - olu) + (6 * X[SUY] + 9 * X[UZA]) * (1 - dik) + GV.kon * kon * (1 - dik) + (2 * X[ALE] + GV.kukre * X[KUK2] - 5 * X[KUK1]) * hava - olu * hava * kis(62 + X[YUN] / DR, 0, 34); H[KAY] = -GV.ileri * Fd; H[ESN] = Fd; H[INIS] = 0; TY[GPD] = G[gKUK] > 0 ? Y.sahlan : Y.agir;
     }
 
     function parmaklar() { // hava yükü parmakları yukarı büker, uçlar geriden gelir
@@ -331,9 +331,10 @@
     function etrafaBak() { const m = rast(); if (S[dKON] > .5) { S[sBAKY] = m < .22 ? 0 : aralik(-1.35, 1.35); S[sBAKP] = aralik(-.34, .16); S[sBAKT] = aralik(1.3, 4.2); } else { const duz = m < .62; S[sBAKY] = duz ? 0 : aralik(-.5, .5); S[sBAKP] = duz ? 0 : aralik(-.26, .08); S[sBAKT] = duz ? aralik(2.5, 6) : aralik(.8, 1.8); } }
 
     function bacaklar() { // poz + atalet: hızlanınca geride kalır, kabarmada sallanır, yatışta savrulur
-      const hava = S[dHAVA], olu = S[dOLU], dik = X[DIK], uza = X[UZA], suy = X[SUY], irk = X[IRK], iv = kis(-V[HIZ] * .85, -15, 15) * hava, ay = S[sIVME], ht = max(S[dHS] * .85, S[dDL]), rz = kis(-S[OM + 2], -4, 4) * 5;
+      const hava = S[dHAVA], olu = S[dOLU], dik = X[DIK], uza = X[UZA], suy = X[SUY], irk = X[IRK], iv = kis(-V[HIZ] * .85, -15, 15) * hava, ay = S[sIVME], ht = max(S[dHS] * .85, S[dDL]), rz = kis(-S[OM + 2], -4, 4) * 5, cab = G[gUZA] > .5 || S[sKAPT] > 0; S[sKAPT] = G[gUZA] > .5 ? .5 : max(0, S[sKAPT] - S[sDT]); // kapma çabuktur
       for (let i = 0; i < 4; i++) {
         const on = i < 2, y = i & 1 ? -1 : 1, D = bacD[on ? 0 : 1], o = BAC + i * 6, g = nBAC + i * 8, tu = X[TUT] * (on ? .35 : 1), sv = V[o];
+        TY[o] = TY[o + 1] = cab ? Y.butH : Y.but; TY[o + 2] = cab ? Y.dizH : Y.diz; TY[o + 3] = cab ? Y.ayakH : Y.ayak;
         for (let k = 0; k < 6; k++) { let v = kar(D.seyir[k], D.hizli[k], ht); v += (D.fren[k] - v) * dik; v += (D.su[k] - v) * suy; v += (D.uzan[k] - v) * uza; v += (D.tut[k] - v) * tu; v += (D.olum[k] - v) * olu; H[o + k] = v; }
         H[o] += iv + ay * (on ? .5 : 1) - S[OM] * 7 + 3 * GN[g] + (on ? 0 : y * 2.4) + 9 * olu * GN[g + 5] + irk * 14; H[o + 1] += y * rz + 1.6 * GN[g + 1] + 7 * olu * GN[g + 6]; H[o + 2] += 3 * GN[g + 2] - ay * .9 - sv * .035 + (on ? y * 3 : 0); H[o + 3] += ay * 1.1 - sv * .05 + 3.4 * GN[g + 3] + suy * 5 * GN[g + 7] - irk * 12; H[o + 4] += 5 * GN[g + 4] + irk * 20;
       }

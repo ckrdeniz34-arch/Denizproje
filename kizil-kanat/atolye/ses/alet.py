@@ -8,7 +8,7 @@ from scipy import signal as sg
 from scipy.fft import rfft, irfft, next_fast_len
 SR = 44100
 IS = '/tmp/claude-0/s/783266936784/scratchpad/ej/ses/'   # geçici iş klasörü
-HAM = IS + 'ham/'                                          # indirilen çekimler
+HAM = os.path.dirname(os.path.abspath(__file__)) + '/ham/'  # ElevenLabs çekimleri (LISTE.md)
 db = lambda x: 10 ** (x / 20)
 DB = lambda x: 20 * np.log10(np.maximum(np.abs(x), 1e-9))
 ns = lambda sn: int(round(sn * SR))

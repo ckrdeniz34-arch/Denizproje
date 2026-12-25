@@ -1,9 +1,9 @@
 """Ağaç biçimleri: gövde + kalın dallar + katlanmış dal kartları. Bütün türlerin köşe düzeni aynıdır, oyunda hepsi tek çizimde çıkar (köşeler dokudan okunur).
 Ağaç uzayı: Y yukarı, metre, dip (0,0,0). Çıkan: veri/bitki_model.kkv ve scratch/agac.npz
-YAKIN: gövde 7x7 köşe + 12 dal (4x3 köşe) + 60 kol kartı (3x3 köşe) + 130 dolgu kartı (3x2 köşe) = 1513 köşe, 1216 üçgen.  ORTA: gövde 4x4 + 58 kart (3x2 köşe) = 364 köşe, 250 üçgen
+YAKIN: gövde 7x7 köşe + 12 dal (4x3 köşe) + 60 kol kartı (3x3 köşe) + 170 dolgu kartı (3x2 köşe) = 1753 köşe, 1376 üçgen.  ORTA: gövde 4x4 + 68 kart (3x2 köşe) = 424 köşe, 290 üçgen
 ÇALI: 9 kart (3x2 köşe) = 54 köşe, 36 üçgen"""
 import sys, json; sys.path.insert(0, __file__.rsplit('/', 1)[0]); from ortak import *; from dal import YER, KABUK, AW, AH
-EN = json.load(open(KARALAMA + 'en.json')); GS, GH, DS, DH, DN, KN, FN = 7, 7, 4, 3, 12, 60, 130; OS, OH, ON = 4, 4, 58; CN = 9
+EN = json.load(open(KARALAMA + 'en.json')); GS, GH, DS, DH, DN, KN, FN = 7, 7, 4, 3, 12, 60, 170; OS, OH, ON = 4, 4, 68; CN = 9
 YK = GS * GH + DN * DS * DH + KN * 9 + FN * 6; OK_ = OS * OH + ON * 6; CK = CN * 6
 TUR = ['goknar', 'duglas', 'ladin', 'cam', 'melez', 'hus', 'mese', 'kuru', 'kuru2']; CALI = ['bodur', 'sogut', 'ardic', 'ot', 'kamis']
 def rot(v, eks, a): eks = brm(eks); c, s = math.cos(a), math.sin(a); v = np.asarray(v, 'f8'); return v * c + np.cross(eks, v) * s + eks * np.dot(eks, v) * (1 - c)
@@ -61,7 +61,7 @@ class Agac:
 def tac_dik(A, hucre, boy, k=2):  # tepe sürgünü: dik duran çapraz kartlar
     for j in range(k): a = A.r.uniform(0, 3) + j * math.pi / k; A.koy(0, a, math.pi / 2 - .02, 0, boy, hucre, k0=0, k1=0, W=boy * .42, p=A.yer(A.H - boy * .93), dik=(-math.sin(a), 0, math.cos(a)), ice=.8, esn=.5, lod=1)
 def goknar(ad='goknar', tohum=3, H=26., R=2.0, y0=.7, us=.84, hucre=('gok1', 'gok2'), e_alt=-.50, e_ust=.50, de=.34, kat=(.35, .55), duz=.18, r0=.23, en=.74, sark=.62, dalga=.16, bos=.0, dolboy=.95):
-    """iğneli ağaç: 58 ışınsal kol (kıvrık) + 130 dolgu (dik sarkan, dışa bakan). Yer altın açıyla döner, boy tacın yarıçapından"""
+    """iğneli ağaç: 58 ışınsal kol (kıvrık) + 170 dolgu (dik sarkan, dışa bakan). Yer altın açıyla döner, boy tacın yarıçapından"""
     A = Agac(ad, tohum, H, y0, R, us, 'k_gok'); r = A.r; A.govde(r0, .012, .16); nk, nd = KN - 2, FN; kx = np.linspace(0, 1, 40); kaba = 1 + dalga * np.convolve(r.normal(0, 1, 44), [.25, .5, .5, .25], 'valid')[:40] / .8
     tt = lambda u: 1 - (1 - u) ** .88  # aşağısı geniş: oraya biraz daha çok kol
     for i in range(nk):
@@ -75,7 +75,7 @@ def goknar(ad='goknar', tohum=3, H=26., R=2.0, y0=.7, us=.84, hucre=('gok1', 'go
     tac_dik(A, hucre[0], 1.5); return A
 def duglas():
     """ulu göknar: alt çeyreği çıplak, tacı seyrek ve düzensiz, kollar yatay çıkıp ucu kalkar"""
-    A = goknar('duglas', 17, 31., 3.35, 5.4, .70, ('gok2', 'gok1'), -.36, .60, .46, (.35, .50), .22, .34, .70, .50, .24, .05); r = A.r
+    A = goknar('duglas', 17, 31., 3.35, 5.4, .70, ('gok2', 'gok1'), -.36, .60, .46, (.38, .58), .22, .34, .62, .52, .24, .03); r = A.r
     for k in range(12): h = r.uniform(2.2, 7.6); a = r.uniform(0, 6.28); L = r.uniform(.7, 1.9); c = A.yer(h); d = np.array([math.cos(a), r.uniform(-.35, .05), math.sin(a)]); A.dal.append((np.array([c, c + d * L * .5, c + d * L + [0, -.12, 0]]), (.032, .02, .006)))
     return A
 def ladin(): return goknar('ladin', 41, 25., 3.2, 1.2, .78, ('lad1', 'lad2'), -.66, .40, .66, (.75, 1.05), .10, .27, .66, .78, .17)
@@ -84,21 +84,29 @@ def cam():
     A = Agac('cam', 23, 25., 10.4, 3.5, -.72, 'k_cam'); r = A.r; A.govde(.30, .05, .42, 1.45, 24.); hs = np.sort(r.uniform(0, 1, 12) * .25 + np.linspace(0, 1, 12) * .75) * 12.2 + 10.8; a = r.uniform(0, 6.28)
     for i, h in enumerate(hs):
         a += 2.4 + r.normal(0, .5); t = (h - 10.8) / 12.2; Lb = (3.1 - 1.7 * t) * r.uniform(.72, 1.12); e = .10 + .62 * t + r.normal(0, .12); c = A.yer(h); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); q1 = c + d * Lb * .5 + [0, -.06, 0]; q2 = c + d * Lb + [0, .30 + .2 * t, 0]; A.dal.append((np.array([c, q1, q2]), (.085 * (1 - .4 * t), .055, .018)))
-        for j in range(14):
-            s = [.30, .38, .46, .54, .61, .68, .75, .82, .88, .93, .98, 1., 1., 1.][j]; p = c + (q1 - c) * min(s * 2, 1) + (q2 - q1) * max(s * 2 - 1, 0); az = a + (r.uniform(.5, 1.15) * (1 if j % 2 else -1) if j < 11 else r.normal(0, .5)); A.koy(0, az, .22 + r.normal(0, .30) + (.35 if j == 12 else 0), .34, r.uniform(1.25, 1.95) * (1.1 - .25 * t), ('cam1', 'cam2')[r.integers(0, 2)], k0=.30, k1=.42, yuv=r.normal(0, .42), W=None, p=p, don=int(r.random() < .5), v0=.16, esn=.8, ice=.35, dol=j % 3 != 0)
+        for j in range(16):
+            s = [.28, .35, .42, .49, .56, .63, .69, .75, .81, .87, .92, .97, 1., 1., 1., 1.][j]; p = c + (q1 - c) * min(s * 2, 1) + (q2 - q1) * max(s * 2 - 1, 0); az = a + (r.uniform(.5, 1.15) * (1 if j % 2 else -1) if j < 12 else r.normal(0, .5)); A.koy(0, az, .22 + r.normal(0, .30) + (.35 if j == 13 else 0), .34, r.uniform(1.25, 1.95) * (1.1 - .25 * t), ('cam1', 'cam2')[r.integers(0, 2)], k0=.30, k1=.42, yuv=r.normal(0, .42), W=None, p=p, don=int(r.random() < .5), v0=.16, esn=.8, ice=.35, dol=j % 3 != 0)
     for j in range(18): az = j * 2.4 + r.normal(0, .3); h = r.uniform(21.8, 24.); A.koy(h, az, r.uniform(.35, 1.0), .2, r.uniform(1.2, 1.8), ('cam1', 'cam2')[j % 2], k0=.3, k1=.4, yuv=r.normal(0, .3), v0=.16, esn=.7, ice=.3, dol=j > 5)
     r.shuffle(A.kart); return A
 def melez(): return goknar('melez', 57, 23., 2.8, 2.4, .74, ('mel1', 'mel2'), -.20, .55, .10, (.55, .75), .28, .22, .64, .50, .22, .10)
-def yaprakli(ad, tohum, H, y0, R, kabuk, hucre, r0, limb_e, sark, boy, n=188, us=-.62):
-    """geniş yapraklı: çatallanan kalın dallar, kümeler tacın kabuğuna yakın"""
-    A = Agac(ad, tohum, H, y0, R, us, kabuk); r = A.r; A.govde(r0, .02, .30, 1.35, H * .93); a = r.uniform(0, 6.28); U = []
-    for i in range(12): t = i / 11; h = y0 * .72 + (H * .70 - y0 * .72) * t; a += 2.4 + r.normal(0, .35); e = limb_e * (.75 + .5 * t) + r.normal(0, .1); hx_ = float(A.Ry(min(h + 1.6, H * .8))) * r.uniform(.72, .95); Lb = max(hx_ / max(math.cos(e), .35), 1.0); c = A.yer(h); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); q1 = c + d * Lb * .5 + [0, .08, 0]; q2 = c + d * Lb; k = r0 * (.42 - .22 * t); A.dal.append((np.array([c, q1, q2]), (k, k * .6, k * .18))); U.append((c, q1, q2, a))
+def yaprakli(ad, tohum, H, y0, R, kabuk, hucre, r0, limb_e, sark, boy, kume=7, kr=.52, us=-.62, dik=.5):
+    """geniş yapraklı: taç, kalın dalların ucundaki yuvarlak kümelerden oluşur; yaprak kartları kümelerin yüzeyine yatık durur, karnabahar gibi girintili bir dış çizgi verir"""
+    A = Agac(ad, tohum, H, y0, R, us, kabuk); r = A.r; A.govde(r0, .02, .30, 1.35, H * .90); a = r.uniform(0, 6.28); n = KN + FN - 4; KU = []; yc, hy = (y0 + H) / 2, (H - y0) / 2
+    for i in range(kume):  # küme merkezleri: altın açıyla dönen sarmal, tepede bir tane
+        t = i / (kume - 1); a += 2.4 + r.normal(0, .3); z = -.62 + 1.30 * t; q = math.sqrt(max(1 - z * z, .04)) * R * r.uniform(.46, .64) * (0.25 if i == kume - 1 else 1); c = A.yer(yc + z * hy) + np.array([math.cos(a) * q, 0, math.sin(a) * q]); KU.append((c, min(R, hy) * kr * r.uniform(.82, 1.18) * (1.1 - .28 * abs(z)), a))
+    for i in range(12):
+        c, kg, ka = KU[i % kume]; h = max(y0 * .55, min(c[1] - r.uniform(.8, 2.0) * (1 + .5 * (i // kume)), H * .82)); b = A.yer(h); u = c + r.normal(0, .25, 3) * kg; m = (b + u) / 2 + np.array([0, -.10 * np.linalg.norm(u - b), 0]); k = r0 * (.46 - .24 * h / H) * (1 if i < kume else .6); A.dal.append((np.array([b, m, u]), (k, k * .62, k * .2)))
+    w = np.array([k[1] ** 2 for k in KU]); w = np.cumsum(w / w.sum())
     for i in range(n):
-        # tacın içinde kabuğa yakın bir yer; en yakın dalın üstünden çıkar
-        z = r.uniform(-1, 1); az = r.uniform(0, 6.28); k = r.uniform(.42, .92) ** .6; yy = y0 + (H - y0) * (z * k * .92 * .5 + .5); rr = float(A.Ry(yy)) * r.uniform(.30, .82) ** .7; p = A.yer(yy) + np.array([math.cos(az), 0, math.sin(az)]) * rr; dy, _ = A.dis_yon(p); e = math.asin(np.clip(dy[1], -1, 1)) * .7 + r.normal(0, .25) - sark * .6; az2 = math.atan2(dy[2], dy[0]) + r.normal(0, .45); L = boy * r.uniform(.8, 1.2); p = p - np.array([math.cos(az2) * math.cos(e), math.sin(e), math.sin(az2) * math.cos(e)]) * L * .45; A.koy(0, az2, e, -sark + r.normal(0, .15), L, hucre, k0=.35, k1=.55, W=L * .74, yuv=r.uniform(-.9, .9), p=p, don=int(r.random() < .5), v0=.06, esn=1.1, ice=.25, dol=i >= KN)
-    r.shuffle(A.kart); return A
-def hus(): return yaprakli('hus', 61, 16., 3.0, 2.3, 'k_hus', 'hus', .13, .92, .95, 1.55, us=-.90)
-def mese(): return yaprakli('mese', 73, 12.5, 2.6, 4.1, 'k_gok', 'mese', .26, .62, .15, 1.95, us=-.55)
+        c, kg, _ = KU[int(np.searchsorted(w, (i + .5) / n))]; z = r.uniform(-.75, 1); f = i * 2.39996 + r.normal(0, .3); q = math.sqrt(max(1 - z * z, 0)); nn = np.array([math.cos(f) * q, z, math.sin(f) * q]); dis = brm(np.array([c[0], (c[1] - yc) * .8, c[2]]) + 1e-6)
+        if np.dot(nn, dis) < -.35 and r.random() < .7: nn = -nn
+        t0 = r.normal(0, 1, 3) + np.array([0, -sark * 1.6, 0]); t0 = brm(t0 - nn * np.dot(t0, nn)); ek = brm(t0 * .86 + nn * dik * r.uniform(.4, 1.5)); S = brm(np.cross(nn, ek)); L = boy * r.uniform(.78, 1.2); kk = r.uniform(.55, 1.) if i % 3 else r.uniform(.25, .6); p = c + nn * kg * kk - ek * L * .42
+        A.koy(0, math.atan2(ek[2], ek[0]), math.asin(np.clip(ek[1], -1, 1)), -sark * r.uniform(.2, .6), L, hucre, k0=.22, k1=.40, W=L * .80, p=p, dik=S, don=int(r.random() < .5), v0=.05, esn=1.1, ice=.30 + .3 * kk, dol=i >= KN)
+    al = r.permutation(len(A.kart)); A.kart = [A.kart[i] for i in al]
+    for i, k in enumerate(A.kart): k['dol'] = i >= KN
+    return A
+def hus(): return yaprakli('hus', 61, 16.5, 3.2, 2.35, 'k_hus', 'hus', .125, .92, .75, 1.22, 16, .42, -.90, .5)
+def mese(): return yaprakli('mese', 73, 12.5, 2.4, 4.0, 'k_gok', 'mese', .27, .62, .15, 1.75, 8, .50, -.55, .5)
 def kuru(ad='kuru', tohum=81, H=18.5, r0=.24, dal=12, kart=46, ust=None):
     A = Agac(ad, tohum, H, H * .22, 2.4, .6, 'k_kuru'); r = A.r; ust = ust or H; A.govde(r0, .045 if ust == H else r0 * .62, .35, 1.5, ust); a = 0
     for i in range(dal): a += 2.4 + r.normal(0, .5); h = ust * (.26 + .70 * (i + r.random()) / dal); L = r.uniform(.9, 2.9) * (1.25 - .75 * h / ust); e = r.uniform(-.45, .35); c = A.yer(h); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); k = A.gr(h) * r.uniform(.30, .46); A.dal.append((np.array([c, c + d * L * .55 + [0, r.uniform(-.1, .1), 0], c + d * L + [0, r.uniform(-.3, .2), 0]]), (k, k * .7, k * .25)))
@@ -111,11 +119,13 @@ def calilar():
     """9 kartlık küçük bitkiler: dipten çıkan çapraz kartlar"""
     O = []
     for ci, ad in enumerate(CALI):
-        r = np.random.default_rng(300 + ci); F = dict(p=np.zeros((CK, 3)), n=np.zeros((CK, 3)), t=np.zeros((CK, 3)), b=np.zeros((CK, 3)), uv=np.zeros((CK, 2)), ao=np.ones(CK), ic=np.ones(CK), esn=np.zeros(CK), faz=np.zeros(CK), uc=np.zeros(CK), tur=np.ones(CK)); A = Agac(ad, 7 + ci, 1.6, -.2, 1.0, -.7, 'k_gok'); A.govde(.01, .01); H = dict(bodur=1.25, sogut=2.3, ardic=1.7, ot=.95, kamis=2.25)[ad]; hc = dict(bodur='cali', sogut='cali', ardic='lad1', ot='kamis', kamis='kamis')[ad]
+        r = np.random.default_rng(300 + ci); F = dict(p=np.zeros((CK, 3)), n=np.zeros((CK, 3)), t=np.zeros((CK, 3)), b=np.zeros((CK, 3)), uv=np.zeros((CK, 2)), ao=np.ones(CK), ic=np.ones(CK), esn=np.zeros(CK), faz=np.zeros(CK), uc=np.zeros(CK), tur=np.ones(CK)); A = Agac(ad, 7 + ci, 1.6, -.2, 1.0, -.7, 'k_gok'); A.govde(.01, .01); H = dict(bodur=1.25, sogut=2.3, ardic=3.4, ot=.95, kamis=2.25)[ad]; hc = dict(bodur='cali', sogut='cali', ardic='lad1', ot='ot', kamis='kamis')[ad]
         for i in range(CN):
             az = i * 2.4 + r.normal(0, .25)
-            if ad in ('ot', 'kamis'): rr = r.uniform(0, .75 if ad == 'kamis' else .42); p = [math.cos(az) * rr, -.12, math.sin(az) * rr]; L = H * r.uniform(.78, 1.12); W = L * (.56 if ad == 'kamis' else .95); k = A.koy(0, az, math.pi / 2 - r.uniform(0, .16), -r.uniform(0, .25), L, hc, k0=.12, k1=.18, W=W, p=p, dik=(-math.sin(az), 0, math.cos(az)), don=i % 2, v0=0 if ad == 'kamis' else .16, v1=1)
-            elif ad == 'ardic': p = [math.cos(az) * .12, r.uniform(0, .3), math.sin(az) * .12]; k = A.koy(0, az, r.uniform(.25, 1.25), .15, H * r.uniform(.62, .95), hc if i % 2 else 'gok1', k0=.5, k1=.6, p=p, don=i % 2, v0=.12)
+            if ad in ('ot', 'kamis'): rr = math.sqrt(r.random()) * (1.7 if ad == 'kamis' else .62); p = [math.cos(az) * rr, -.12, math.sin(az) * rr]; L = H * r.uniform(.50, 1.12); W = L * (.62 if ad == 'kamis' else 1.05); az += r.uniform(-1.2, 1.2); k = A.koy(0, az, math.pi / 2 - r.uniform(0, .24), -r.uniform(0, .25), L, hc, k0=.12, k1=.18, W=W, p=p, dik=(-math.sin(az), 0, math.cos(az)), don=i % 2, v0=0, v1=1)
+            elif ad == 'ardic':  # genç göknar: ortada çapraz iki dik kart, çevresinde üç kat kol
+                if i < 2: az = i * math.pi / 2 + .4; k = A.koy(0, az, math.pi / 2 - .01, 0, H, 'gok1', k0=.1, k1=.1, W=H * .52, p=[0, -.1, 0], dik=(-math.sin(az), 0, math.cos(az)), don=i, v0=0)
+                else: y = H * (.07 + .17 * ((i - 2) // 3)); k = A.koy(0, az, -.10 + .12 * ((i - 2) // 3), .25, (H - y) * r.uniform(.40, .52), 'gok1' if i % 2 else 'gok2', k0=.45, k1=.55, W=(H - y) * .46, p=[0, y, 0], don=i % 2, v0=.06)
             else: p = [math.cos(az) * .14, -.08, math.sin(az) * .14]; k = A.koy(0, az, r.uniform(.70, 1.35) if ad == 'sogut' else r.uniform(.45, 1.2), -.35, H * r.uniform(.8, 1.1), hc, k0=.25, k1=.35, W=H * .82, p=p, don=i % 2, yuv=r.normal(0, .4))
             for j, (q, ng, yn, T, uv, t, sg) in enumerate(A.kose_kart(k, (0, 1))): m = i * 6 + j; F['p'][m] = q; d = brm(np.array([q[0], .55 * H * t + .35, q[2]])); F['n'][m] = brm(d * .8 + ng * .35 * np.sign(np.dot(ng, d) + 1e-6)); F['t'][m] = yn; F['b'][m] = T; F['uv'][m] = uv; F['ao'][m] = .40 + .60 * t; F['esn'][m] = t; F['faz'][m] = k['faz']; F['uc'][m] = .3 + .7 * t
         F['esn'] *= .9 if ad in ('ot', 'kamis') else .45; O.append((ad, F, H))
@@ -128,10 +138,11 @@ def paketle(F):
     o[:, 0] = u16(p[:, 0] / PXB * .5 + .5) | u16((p[:, 1] - PY0) / PYB) << 16; o[:, 1] = u16(p[:, 2] / PXB * .5 + .5) | u16(F['uv'][:, 0]) << 16; o[:, 2] = u16(F['uv'][:, 1]) | N[:, 0] << 16 | N[:, 1] << 24; o[:, 3] = T[:, 0] | T[:, 1] << 8 | B[:, 0] << 16 | B[:, 1] << 24
     o[:, 4] = u8(F['ao']) | u8(F['ic']) << 8 | u8(F['esn'] / 1.6) << 16 | u8(F['faz']) << 24; o[:, 5] = u8(F['uc']) | u8(F['tur']) << 8; return o
 if __name__ == '__main__':
-    import os; sys.path.insert(0, KOK + 'atolye'); import kkv, uzak as UZ; Y, O, bil, S = [], [], [], {}
+    import os; sys.path.insert(0, KOK + 'atolye'); import kkv, uzak as UZ; Y, O, bil, S = [], [], [], {}; fy = KARALAMA + 'f.json'; FO = json.load(open(fy)) if os.path.exists(fy) and '--ara' not in sys.argv else {}  # orta sürümün genişleme payı saklanır; biçimler çok değişince: agac.py --ara
     for ad in TUR:
-        A = URET[ad](); F0 = A.dizi(True); IY, IO = UZ.ucgenler(True), UZ.ucgenler(False); kap = lambda F, I: np.mean([UZ.cek(F, I, az, .15, 7, 110, 240, 2, 14)['A'].sum() for az in (.3, 1.4, 2.5)]); hedef = kap(F0, IY); lo, hi = .9, 1.85 if ad in ('hus', 'mese') else 2.4
-        for _ in range(7): f = (lo + hi) / 2; A.orta(f); F1 = A.dizi(False); lo, hi = (f, hi) if kap(F1, IO) < hedef else (lo, f)
+        A = URET[ad](); F0 = A.dizi(True); IY, IO = UZ.ucgenler(True), UZ.ucgenler(False); kap = lambda F, I: np.mean([UZ.cek(F, I, az, .15, 7, 110, 240, 2, 14)['A'].sum() for az in (.3, 1.4, 2.5)]); hedef = 0 if ad in FO else kap(F0, IY); lo, hi = .9, 1.85 if ad in ('hus', 'mese') else 2.4
+        for _ in range(0 if ad in FO else 7): f = (lo + hi) / 2; A.orta(f); F1 = A.dizi(False); lo, hi = (f, hi) if kap(F1, IO) < hedef else (lo, f)
+        f = FO.setdefault(ad, (lo + hi) / 2); A.orta(f); F1 = A.dizi(False); json.dump(FO, open(fy, 'w'))
         S[ad] = (F0, F1); Y.append(paketle(F0)); O.append(paketle(F1)); m = F0['p'][F0['tur'] > 0]; print(ad, 'f', round(f, 2), 'kart', len(A.kart), len(A.kart1), 'dal', len(A.dal), 'boy', round(float(F0['p'][:, 1].max()), 1), 'yarıçap', round(float(np.quantile(np.hypot(m[:, 0], m[:, 2]), .995)), 2)); bil.append(dict(ad=ad, H=A.H, y0=A.y0, R=float(np.quantile(np.hypot(m[:, 0], m[:, 2]), .97)), us=A.us, ust=float(F0['p'][:, 1].max())))
     C = calilar(); np.savez(KARALAMA + 'agac.npz', **{f'{a}_{i}_{k}': v for a, t in S.items() for i, F in enumerate(t) for k, v in F.items()}, **{f'{a}_c_{k}': v for a, F, _ in C for k, v in F.items()}); json.dump(dict(tur=bil, cali=[dict(ad=a, H=h) for a, _, h in C]), open(KARALAMA + 'agac.json', 'w'))
     kkv.yaz(KOK + 'veri/bitki_model.kkv', dict(tur=bil, cali=[dict(ad=a, H=h) for a, _, h in C], yk=YK, ok=OK_, ck=CK), yakin=np.stack(Y), orta=np.stack(O), cali=np.stack([paketle(F) for _, F, _ in C])); print('bayt', os.path.getsize(KOK + 'veri/bitki_model.kkv'))

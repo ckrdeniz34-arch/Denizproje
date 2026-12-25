@@ -14,7 +14,7 @@ def kirp(x, a, b=None): return x[..., ns(a):ns(b) if b is not None else None].co
 def bastan(x, esik=-42):  # baştaki sessizliği at
     e = cerceve(x, .002); k = np.where(e > e.max() + esik)[0]; return x[max(0, (k[0] - 1) * ns(.002)):]
 R = np.random.default_rng(7)
-def tohum(s): global R; R = np.random.default_rng(s); return R
+def tohum(s): R.bit_generator.state = np.random.default_rng(s).bit_generator.state; return R  # aynı nesne: bütün modüller aynı üreteci kullanır, sonuç tekrarlanabilir
 def r_(a, b): return R.uniform(a, b)
 def beyaz(n): return R.standard_normal(n)
 def renkli(n, us=1., lo=20):  # 1/f^us güçlü gürültü, sapması 1

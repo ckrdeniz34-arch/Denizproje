@@ -3,7 +3,7 @@ Bütün uzunluklar metre. Kart uzayı: x enine, y dal boyunca (0 dip, L uç), z 
 import os
 os.environ.setdefault('NUMBA_NUM_THREADS', '3'); os.environ.setdefault('NUMBA_CACHE_DIR', '/tmp/claude-0/s/783266936784/scratchpad/ej/bitki/nb')
 import numpy as np, numba as nb, math
-KARALAMA = '/tmp/claude-0/s/783266936784/scratchpad/ej/bitki/'
+KARALAMA = os.environ.get('BITKI_KARALAMA', '/tmp/claude-0/s/783266936784/scratchpad/ej/bitki/'); os.makedirs(KARALAMA, exist_ok=True)
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) + '/'
 
 @nb.njit(parallel=True, fastmath=True, cache=True)

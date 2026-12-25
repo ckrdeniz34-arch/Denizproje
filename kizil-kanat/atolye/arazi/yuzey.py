@@ -93,7 +93,7 @@ def _kayma(x, y, z, ny, KIR, kemer, kbas, ksay, kadim, o):
     w = _ss(o[0], o[1], ny)
     # çarpıtma: eklemler cetvelle çizilmiş gibi durmasın
     wx = 5.5 * fbm3(x / 60, y / 90, z / 60, 2, 11); wy = 7. * fbm3(x / 70, y / 60, z / 70, 2, 12); wz = 5.5 * fbm3(x / 60, y / 90, z / 60, 2, 13)
-    kir = min(max(.42 + 1.5 * fbm3(x / 170, y / 130, z / 170, 3, 21) + _oku(KIR, x, z), 0.), 1.)  # 0 düz levha, 1 çok kırıklı
+    kir = min(max(.54 + 1.4 * fbm3(x / 170, y / 130, z / 170, 3, 21) + _oku(KIR, x, z), 0.), 1.)  # 0 düz levha, 1 çok kırıklı
     d = 0.
     if w > .003:
         f = .6 * fbm3(x / 105, y / 230, z / 105, 2, 31) + .4 * fbm3(x / 60, y / 70, z / 60, 3, 36); d += w * o[2] * f  # iri şişkinlik ve girinti
@@ -137,7 +137,7 @@ def yer_degis(P, N, KORU, KIR, kemer, kbas, ksay, kadim, o):
     return D
 
 #        diklik (ny) iri  blok1: en boy genlik  blok2            blok3          raf: ara çıkma  eklem yönü  kabuk arası  yumuşatma  kabuk kalınlığı
-AYAR = np.array([.76, .50, 9.0, 33., 74., 3.4, 11., 27., 1.35, 4.2, 9., .55, 46., 4.2, .42, 17., .55, 1.9], np.float64)
+AYAR = np.array([.80, .52, 8.5, 33., 74., 3.6, 11., 24., 1.75, 4.2, 8., .80, 46., 4.2, .42, 17., .55, 1.9], np.float64)
 
 def kemer_yap(H, Hs, tohum, sayi=760, enaz_ny=.5):
     """dik duvarlara soyulma kemerleri serp: x, y, z, teğet x z, yarı en, yükseklik, sönme boyu, derinlik, eğim"""

@@ -1,5 +1,5 @@
 """Suyun hazır dokuları. Çalıştır: $PY atolye/su/doku.py   (numba'lı python)
-Çıktı: veri/su_doku.png 1024x1024, karo olarak döşenir (oyunda 8 m): R köpük dantelası (eşik haritası: R > 1 - k olan yer, alanın k kadarıdır), G ince kabarcık, B suyun dibindeki ışık ağı (değer / 4)
+Çıktı: veri/su_doku.png 1024x1024, karo olarak döşenir (oyunda 8 m): R köpük dantelası (eşik haritası: R > 1 - k olan yer, alanın k kadarıdır), G boş, B suyun dibindeki ışık ağı (değer / 4)
 veri/su_lav.png 1024x1024 (oyunda 48 m): R kabuk yüksekliği, G çatlağa uzaklık, B ince pürüz"""
 import os, sys, math, numpy as np, numba as nb, cv2
 K = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); nb.set_num_threads(3); N = 1024
@@ -28,10 +28,7 @@ def kopuk():
     for g, a, w, sd in ((8, 1.0, .7, 11), (17, .86, .6, 12), (37, .66, .5, 13), (83, .40, .4, 14)):
         x, y, W = tohum(g, sd, w); f1, f2, _ = hucre(wx, wy, x, y, None, g, W); e = np.exp(-np.maximum(f2 - f1, 0) / (.22 * np.clip(kal, .4, 2))); t = np.maximum(t, a * e) + .22 * a * e
     t += .13 * gurultu(2, 9, 1.4, 5) + .035 * gurultu(80, 420, .8, 6); R = esitle(cv2.GaussianBlur(np.tile(t, (3, 3)), (0, 0), .7)[N:2 * N, N:2 * N])
-    k = np.zeros((N, N), np.float32)  # kabarcıklar: iki boy, parlak kenar
-    for g, a, sd in ((130, .6, 21), (230, .4, 22)):
-        x, y, W = tohum(g, sd, .35); f1, f2, _ = hucre(X, Y, x, y, None, g, W); k += a * (1 - np.clip(np.abs(f1 - .28) / .22, 0, 1)) + a * .5 * (1 - np.clip((f2 - f1) / .3, 0, 1))
-    return R, np.clip(k / np.percentile(k, 99.5), 0, 1)
+    return R
 @nb.njit(cache=True)
 def sac(gx, gy, d, n, us):  # ışınları yüzeyden dibe kır, düştükleri yeri say
     o = np.zeros((n, n), np.float32); m = gx.shape[0]
@@ -50,6 +47,6 @@ def lav():
     x, y, W = tohum(7, 51, .55); f1, f2, kim = hucre(wx, wy, x, y, None, 7, W); e1 = (f2 - f1); x, y, W2 = tohum(19, 52, .5); g1, g2, k2 = hucre(wx, wy, x, y, None, 19, W2); e2 = (g2 - g1); r = np.random.default_rng(6); lv = r.random(49)[kim]; l2 = r.random(361)[k2]
     acik = np.minimum(e1 * 1.0, e2 * (.55 + 1.3 * lv) + .10 + .5 * yum(.45, .9, lv)); G = np.clip(acik / .9, 0, 1)
     ha = gurultu(2, 10, 1.6, 45); fz = (ha * 5 + e1 * 9 + gurultu(12, 90, 1.5, 46) * .8); halat = .5 + .5 * np.sin(fz * 2.2); R = np.clip(.15 + .45 * yum(.02, .5, acik) + .22 * (lv - .5) + .16 * l2 * yum(.05, .3, e2) + .16 * halat * yum(.05, .5, acik) + .05 * gurultu(30, 300, 1.2, 47), 0, 1)
-    B = np.clip(.5 + .17 * gurultu(20, 420, .95, 48), 0, 1); return R, G, B
+    B = np.clip(.5 + .17 * gurultu(10, 150, .9, 48), 0, 1); return R, G, B
 if __name__ == '__main__':
-    R, G = kopuk(); B = isikagi(); w = lambda ad, k: cv2.imwrite(f'{K}/veri/{ad}.png', (np.clip(np.stack(k[::-1], -1), 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); w('su_doku', (R, G, B)); print('ışık ağı ort', B.mean() * 4, 'en', B.max() * 4); w('su_lav', lav())
+    R = kopuk(); B = isikagi(); G = np.zeros_like(R); w = lambda ad, k: cv2.imwrite(f'{K}/veri/{ad}.png', (np.clip(np.stack(k[::-1], -1), 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 9]); w('su_doku', (R, G, B)); print('ışık ağı ort', B.mean() * 4, 'en', B.max() * 4); w('su_lav', lav())

@@ -97,8 +97,22 @@ def sadelestir(V, F, hedef, agirlik=None, saldir=5):
     """QEM ile üçgen sayısını hedefe indir. agirlik: (N,) 1 = olağan, büyük = ayrıntı korunur (uzayı şişirerek)"""
     import fast_simplification as fs
     if len(F) <= hedef: return V, F
-    if agirlik is None: v, f = fs.simplify(np.ascontiguousarray(V, np.float32), np.ascontiguousarray(F, np.int32), target_count=int(hedef), agg=saldir); return np.asarray(v, float), np.asarray(f, np.int64)
-    raise NotImplementedError
+    v, f = np.ascontiguousarray(V, np.float32), np.ascontiguousarray(F, np.int32)
+    for a in (saldir, 7, 9, 11):
+        v, f = fs.simplify(v, f, target_count=int(hedef), agg=a); v, f = np.ascontiguousarray(v, np.float32), np.ascontiguousarray(f, np.int32)
+        if len(f) <= hedef * 1.06: break
+    return np.asarray(v, float), np.asarray(f, np.int64)
+def taubin(V, F, n=10, l=.5, m=-.53):
+    """büzmeden yumuşat"""
+    for _ in range(n): V = yumusat(V, F, 1, l); V = yumusat(V, F, 1, m)
+    return V
+def izdusum_renk(v, f, hv, hn, hc):
+    """köşe rengi: yüksek ağın her köşesini en yakın üçgene düşür, rengini üç köşesine pay et (alan ortalaması)"""
+    n = birim(yuzN(v, f)); c = v[f].mean(1); r = np.linalg.norm(v[f] - c[:, None], axis=2).max(1); t = cKDTree(c); d, i = t.query(hv, k=min(10, len(f))); i = i.reshape(len(hv), -1); a = v[f[i, 0]]; e0, e1 = v[f[i, 1]] - a, v[f[i, 2]] - a; p = hv[:, None] - a; d00, d01, d11, d20, d21 = [(x * y).sum(-1) for x, y in ((e0, e0), (e0, e1), (e1, e1), (p, e0), (p, e1))]; den = np.maximum(d00 * d11 - d01 ** 2, 1e-14); b1 = (d11 * d20 - d01 * d21) / den; b2 = (d00 * d21 - d01 * d20) / den; B = np.stack([1 - b1 - b2, b1, b2], -1); B = np.clip(B, 0, 1); B /= B.sum(-1, keepdims=True); q = (np.stack([a, a + e0, a + e1], 2) * B[..., None]).sum(2); uz = np.linalg.norm(hv[:, None] - q, axis=-1) + .06 * (1 - np.clip((n[i] * hn[:, None]).sum(-1), -1, 1)); k = uz.argmin(1); s_ = np.arange(len(hv)); T = f[i[s_, k]]; W = B[s_, k] ** 1.5; O = np.zeros((len(v), hc.shape[1])); g = np.zeros(len(v))
+    for j in range(3): np.add.at(O, T[:, j], hc * W[:, j:j + 1]); np.add.at(g, T[:, j], W[:, j])
+    bos = g < 1e-6; O /= np.maximum(g, 1e-9)[:, None]
+    if bos.any(): O[bos] = hc[cKDTree(hv).query(v[bos])[1]]
+    return O
 def bilesen(F, n):
     """bağlı bileşen numarası (köşe başına)"""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
@@ -138,19 +152,56 @@ def bak(yol, V, F, renk=None, acilar=(0, 40, 90, 180), boy=640, en=None, merkez=
         C[m] = dif * (g[:, None] * A3(2.5, 2.2, 1.8) + s_[:, None] * A3(.62, .70, .85)) + f0 * (np.minimum(sp, 6) * g)[:, None] * 3 + f0 * (.35 + .5 * np.maximum((2 * n * (n @ f)[:, None] - f)[:, 1:2], 0)) * 1.2; R.append(np.clip(srgb(1 - np.exp(-C * 1.15)), 0, 1).reshape(boy, en, 3))
     Image.fromarray((np.concatenate(R, 1) * 255).astype('u1')).save(yol); return yol
 # ---------------------------------------------------------------- açılım ve pişirme
-def ac(V, F, en, boy, onem=None, pay=3, dene=(1.0,), kaba=False):
-    """xatlas ile aç: -> (köşe eşlemesi, F, uv 0..1). onem: (yüz grubu -> ölçek) köşe başına çarpan (parça parça sabit olmalı)"""
+def ac(V, F, en, boy, onem=None, pay=2, maliyet=9.0, kaba=False):
+    """xatlas ile parçalara aç, parçaları en x boy alana kendimiz diz: -> (köşe eşlemesi, F, uv 0..1, piksel/metre)"""
     import xatlas
-    P = np.asarray(V, float); P = P * onem[:, None] if onem is not None else P; at = xatlas.Atlas(); at.add_mesh(np.ascontiguousarray(P, np.float32), np.ascontiguousarray(F, np.uint32)); co = xatlas.ChartOptions(); co.max_iterations = 4; co.normal_deviation_weight = 1.2; co.max_cost = 3.0 if not kaba else 6.0; po = xatlas.PackOptions(); po.padding = pay; po.bruteForce = True; po.resolution = 0; po.create_image = False; po.rotate_charts = True
-    al = math.sqrt(sum(np.linalg.norm(yuzN(P, F), axis=1)) / 2); po.texels_per_unit = math.sqrt(en * boy * .60) / al
-    lo_, hi_, iyi = .55, 1.25, None  # sığan en büyük texel yoğunluğu ikiye bölerek aranır
-    base = po.texels_per_unit
-    for _ in range(9):
-        k = (lo_ + hi_) / 2 if iyi is not None or _ else .80; po.texels_per_unit = base * k; a2 = xatlas.Atlas(); a2.add_mesh(np.ascontiguousarray(P, np.float32), np.ascontiguousarray(F, np.uint32)); po.resolution = max(en, boy); a2.generate(co, po)
-        m, f, uv = a2[0]; sg = uv * [a2.width, a2.height]; tek = a2.atlas_count == 1; W, H = sg.max(0); dik = tek and W <= en - 1 and H <= boy - 1; yat = tek and H <= en - 1 and W <= boy - 1
-        if dik or yat: iyi = (m, f, sg if dik else sg[:, ::-1] * [1, 1]); lo_ = k
-        else: hi_ = k
-    assert iyi, 'açılım sığmadı'; m, f, uv = iyi; return m.astype(np.int64), f.astype(np.int64), uv / [en, boy], lo_
+    P = np.asarray(V, float); P = P * onem[:, None] if onem is not None else P; at = xatlas.Atlas(); at.add_mesh(np.ascontiguousarray(P, np.float32), np.ascontiguousarray(F, np.uint32)); co = xatlas.ChartOptions(); co.max_iterations = 6; co.normal_deviation_weight = 1.0; co.roundness_weight = .01; co.straightness_weight = 3.0; co.normal_seam_weight = .5; co.max_cost = maliyet; po = xatlas.PackOptions(); po.create_image = False; po.texels_per_unit = 200; at.generate(co, po); m, f, uv = at[0]; m, f = m.astype(np.int64), f.astype(np.int64); uv = uv * [at.width, at.height] / at.texels_per_unit if uv.max() <= 1.5 else uv / at.texels_per_unit
+    c = bilesen(f, len(m)); n = c.max() + 1; L = []
+    for k in range(n): # her parçayı en dar kutusuna çevir
+        ix = np.where(c == k)[0]; q = uv[ix]; q = q - q.mean(0); iyi = min((np.ptp(q @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]), axis=0).prod(), a) for a in np.arange(0, 90, 6) * math.pi / 180); a = iyi[1]; q = q @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]); q = q - q.min(0); L.append((ix, q))
+    fc = c[f[:, 0]]; alan = np.linalg.norm(np.cross(np.pad(uv[f[:, 1]] - uv[f[:, 0]], ((0, 0), (0, 1))), np.pad(uv[f[:, 2]] - uv[f[:, 0]], ((0, 0), (0, 1)))), axis=1).sum() / 2; yer = np.zeros((len(m), 2)); K0 = math.sqrt(en * boy / alan); lo, hi, sonuc = .35 * K0, 1.0 * K0, None; tersle = np.zeros(len(m), int)
+    for ix, q in L: tersle[ix] = np.arange(len(ix))
+    for tur in range(9):
+        k = (lo + hi) / 2; dolu = np.zeros((boy // 2, en // 2), np.uint8); ok = True; U = np.zeros((len(m), 2)); sira = np.argsort([-(np.ptp(q[:, 0]) * np.ptp(q[:, 1])) for _, q in L])
+        for z in sira:
+            ix, q = L[z]; ff = tersle[f[fc == z]]; en_iyi = None
+            for r in range(2):
+                qq = (q if r == 0 else np.stack([q[:, 1], q[:, 0].max() - q[:, 0]], 1)) * k + pay; w, h = (np.ptp(qq, axis=0) + 2 * pay + 1).astype(int) // 2 + 1
+                if h >= dolu.shape[0] or w >= dolu.shape[1]: continue
+                M = np.zeros((h, w), np.uint8); _maske(qq / 2, ff, M, pay / 2 + .3); y, x = _yerles(dolu, M)
+                if y >= 0 and (en_iyi is None or y + h < en_iyi[0]): en_iyi = (y + h, y, x, M, qq)
+            if en_iyi is None: ok = False; break
+            _, y, x, M, qq = en_iyi; dolu[y:y + M.shape[0], x:x + M.shape[1]] |= M; U[ix] = qq + [x * 2, y * 2]
+        if ok: sonuc = (U.copy(), k); lo = k
+        else: hi = k
+    assert sonuc, 'açılım sığmadı'; return m, f, sonuc[0] / [en, boy], sonuc[1]
+@nb.njit(cache=True)
+def _maske(P, F, M, pay):
+    H, W = M.shape
+    for t in range(len(F)):
+        a, b, c = P[F[t, 0]], P[F[t, 1]], P[F[t, 2]]; x0 = max(int(min(a[0], b[0], c[0]) - pay - 1), 0); x1 = min(int(max(a[0], b[0], c[0]) + pay + 1), W - 1); y0 = max(int(min(a[1], b[1], c[1]) - pay - 1), 0); y1 = min(int(max(a[1], b[1], c[1]) + pay + 1), H - 1); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); sg = 1. if d > 0 else -1.
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px, py = x + .5, y + .5; ic = True
+                for (p, q) in ((a, b), (b, c), (c, a)):
+                    ex, ey = q[0] - p[0], q[1] - p[1]; l = math.sqrt(ex * ex + ey * ey) + 1e-9
+                    if ((ex * (py - p[1]) - ey * (px - p[0])) / l) * sg < -(pay + .5): ic = False; break
+                if ic: M[y, x] = 1
+@nb.njit(cache=True)
+def _yerles(D, M):
+    H, W = D.shape; h, w = M.shape; ys = np.empty(h * w, np.int64); xs = np.empty(h * w, np.int64); n = 0
+    for y in range(h):
+        for x in range(w):
+            if M[y, x] and (y == 0 or x == 0 or y == h - 1 or x == w - 1 or not (M[y - 1, x] and M[y + 1, x] and M[y, x - 1] and M[y, x + 1]) or (x % 3 == 0 and y % 3 == 0)): ys[n] = y; xs[n] = x; n += 1
+    for y in range(H - h + 1):
+        x = 0
+        while x <= W - w:
+            c = True
+            for i in range(n):
+                if D[y + ys[i], x + xs[i]]: c = False; break
+            if c: return y, x
+            x += 1
+    return -1, -1
 def tara(uv, F, en, boy):
     """uv üçgenlerini piksele dök -> (yüz no (boy, en), bary (boy, en, 2))"""
     Y = np.full((boy, en), -1, np.int64); B = np.zeros((boy, en, 2)); _tara(uv * [en, boy], F.astype(np.int64), Y, B); return Y, B

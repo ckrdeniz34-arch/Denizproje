@@ -5,7 +5,7 @@
    KK.Gorev.don() ölünce son kontrol noktasına   .yenile() serbest uçuşta her şeyi yeniden kurar   .dusmanlar(açık) serbest uçuşta düşman ateşi
    HUD OKUR
      .durum { asama (ad), no, yazi, etiket, hedef {x,y,z} | null, uzaklik, patron { ad, can 0-1 } | null, kalan, toplam, ilerleme 0-1, sure, serbest, film }
-     .isaret null | { p:{x,y,z}, ad }      .patron null | { ad, can, azami }
+     .isaret null | { p:{x,y,z}, ad, m, sayi } (m: uzaklık yerine yazılacak sayı, sayi: dünyada işaret çizme)      .patron null | { ad, can, azami }
    OLAYLAR  'asama' {no, ad, yazi, etiket}  'kontrol' {bolum, veri}  'madalya' {ad, yazi, alt}  'isaretAtesi' {x,y,z}  'filmBasla' / 'filmBitti' {ad}
             'bitti' ve 'gorevBitti' { bolum, sure (sn), yildiz 1-3, madalya: { ad: 1 }, kor, dusme } */
 (function (KK) {
@@ -13,7 +13,7 @@
   const M = KK.M, S = KK.Savas, D = KK.Dusman, P = KK.Patron, O = KK.Oyuncu, uz3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
   const DU = { asama: null, no: -1, yazi: '', etiket: '', hedef: null, uzaklik: 0, patron: null, kalan: 0, toplam: 0, ilerleme: 0, sure: 0, serbest: false, film: null };
   const G = KK.Gorev = { durum: DU, isaret: null, patron: null, hazir: false, aktif: false, serbest: false, id: null, B: null, Y: null, K: null, liste: null, no: -1, sure: 0, mad: {}, dusmeAsama: 0, dogum: null, yumurta: null, kafes: -1, kirli: false };
-  const HE = { x: 0, y: 0, z: 0 }, IS = { p: HE, ad: '' }, PA = { ad: '', can: 0, azami: 1 }, PB = { ad: '', can: 0 }, AS = { no: 0, ad: '', yazi: '', etiket: '' }; let as = null, sayac = 0, film = null, filmT = 0, sistemVar = false, damga = -1, kalanT = 0, balikT = 0, isaretT = 0, uyari = 0;
+  const HE = { x: 0, y: 0, z: 0 }, IS = { p: HE, ad: '', m: undefined, sayi: false }, PA = { ad: '', can: 0, azami: 1 }, PB = { ad: '', can: 0 }, AS = { no: 0, ad: '', yazi: '', etiket: '' }; let as = null, sayac = 0, film = null, filmT = 0, sistemVar = false, damga = -1, kalanT = 0, balikT = 0, isaretT = 0;
 
   /* ==================== yükleme ve yerleşim ==================== */
   const dene = async (f, ad) => { try { return await f(); } catch (e) { KK.HATA('görev yüklemesi: ' + ad, e); return null; } };
@@ -21,44 +21,58 @@
   G.yukle = async (id, ilerle) => {
     const b = KK.Bolumler[id]; if (!b || !b.hazir) throw new Error('bölüm hazır değil: ' + id); if (G.hazir) G.temizle(); const t = b.tur || {}, H = await jsonAl('harita_' + id + '.json'); G.id = id; G.B = b; G.K = await jsonAl('kale_' + id + '.json');
     // [iş, ağırlık, ad]: ilerleme çubuğu ağırlıkla dolar
-    const I = [[() => KK.Arazi.yukle(id), 24, 'arazi'], [() => b.gok && KK.Gok && KK.Gok.yukle(b.gok[0], b.gok[1]), 8, 'gök'], [() => KK.Su.yukle(b.su || {}), 6, 'su'], [() => KK.Bitki.yukle(id), 14, 'bitki'], [() => KK.Yapi.yukle(t.yapi || undefined, G.K), 18, 'yapı'], [() => KK.Arac.yukle(t.arac), 8, 'araç'], [() => KK.Kal.yukle(t.kal), 8, 'kalabalık'], [() => KK.Efekt.yukle(), 6, 'efekt'], [() => KK.Yangin.kur(), 2, 'yangın'], [() => KK.SavasCiz.kur(), 1, 'çizgiler']];
+    const I = [[() => KK.Arazi.yukle(id), 24, 'arazi'], [() => b.gok && KK.Gok && KK.Gok.yukle(b.gok[0], b.gok[1]), 8, 'gök'], [() => KK.Su.yukle(b.su || {}), 6, 'su'], [() => KK.Bitki.yukle(id), 14, 'bitki'], [() => KK.Yapi.yukle(t.yapi || [], G.K), 18, 'yapı'], [() => KK.Arac.yukle(t.arac), 8, 'araç'], [() => KK.Kal.yukle(t.kal), 8, 'kalabalık'], [() => KK.Efekt.yukle(), 6, 'efekt'], [() => KK.Yangin.kur(), 2, 'yangın'], [() => KK.SavasCiz.kur(), 1, 'çizgiler']];
     let top = 0, k = 0; for (const i of I) top += i[1]; for (const i of I) { await dene(i[0], i[2]); k += i[1]; if (ilerle) ilerle(k / top * .97); }
     G.Y = yerler(H, b); if (b.yuva && G.Y.yuva) Object.assign(b.yuva, G.Y.yuva); G.hazir = true; kurDunya(); G.temiz = true; sistem(); if (ilerle) ilerle(1);
   };
   // harita dosyasındaki yerler; dosya yoksa bölümün kendi yedeği. y yoksa araziden
   const yerler = (H, b) => { const Y = {}, q = H && H.yer || {}; for (const a in b.yerler || {}) Y[a] = Object.assign({}, b.yerler[a]); for (const a in q) Y[a] = Object.assign(Y[a] || {}, q[a]); if (!Y.yuva) Y.yuva = Object.assign({}, b.yuva); if (!Y.basla) Y.basla = Object.assign({}, b.basla); for (const a in Y) if (Y[a].y === undefined) Y[a].y = Math.max(0, KK.Arazi.yuk(Y[a].x, Y[a].z)); return Y; };
   const kurDunya = () => {
-    bosalt(); if (G.kirli) { KK.Yapi.temizle(); KK.Arac.temizle(); KK.Kal.temizle(); KK.Yangin.temizle(); KK.Efekt.temizle(); if (KK.Bitki.yenile) KK.Bitki.yenile(); } G.kirli = true; const L = G.liste = G.B.yerlesim(G.Y, G.K), kim = D.kur(L); if (D.kusKur) for (const k of L.kuslar || []) D.kusKur(k);
-    if (L.patron) P.kur(Object.assign({}, L.patron, { ust: kim[L.patron.ust] || null })); if (KK.C) KK.C.golgeKirli = true; D.baris = true;
+    bosalt(); if (G.kirli) { KK.Yapi.temizle(); KK.Arac.temizle(); KK.Kal.temizle(); KK.Yangin.temizle(); KK.Efekt.temizle(); if (KK.Bitki.yenile) KK.Bitki.yenile(); } G.kirli = true; const L = G.liste = G.B.yerlesim(G.Y, G.K), kim = D.kur(L);
+    if (L.patron) { P.kur(Object.assign({}, L.patron, { ust: kim[L.patron.ust] || null })); if (L.patron.destek) D.uyut(L.patron.destek); } // destek makineleri ikinci evreye kadar susar
+    if (L.kafes) { const k = L.kafes, q = KK.Arac.koy('kafes', k.x, k.y, k.z, k.yon, { renk: 0 }); G.kafes = q >= 0 ? q : -1; } atesleriKur(L); // yumurta baştan beri kafesinde, iç kalenin damında
+    if (KK.C) KK.C.golgeKirli = true; D.baris = true;
   };
-  const bosalt = () => { P.temizle(); if (G.kafes >= 0) KK.Arac.sil(G.kafes); G.kafes = -1; G.yumurta = null; S.temizle(); D.temizle(); };
+  const bosalt = () => { sesKes(.3); for (const m of YA.L) if (m.id >= 0) KK.Efekt.alevSil(m.id); YA.L.length = 0; YA.yak = false; P.temizle(); if (G.kafes >= 0) KK.Arac.sil(G.kafes); G.kafes = -1; G.yumurta = null; S.temizle(); D.temizle(); };
   const sistem = () => { if (sistemVar || !KK.Ana) return; sistemVar = true; KK.Ana.sistem({ ad: 'gorev', sira: 30, adim: G.adim, ciz: () => KK.SavasCiz.ciz() }); };
 
   /* ==================== başlatma ==================== */
   G.basla = (id, o) => {
-    o = o || {}; if (!G.hazir || G.id !== id) throw new Error('önce KK.Gorev.yukle(' + id + ')'); if (!G.temiz) kurDunya(); G.temiz = false; sistem(); const b = G.B, v = o.devam || null; G.aktif = true; G.serbest = DU.serbest = !!o.serbest; G.filmsiz = !!o.filmsiz; G.sure = v && v.sn || 0; G.mad = {}; G.dusme = v && v.dusme || 0; G.no = -1; G.dusmeAsama = 0; as = null; film = null; DU.film = null; isaretT = 0; uyari = 0;
+    o = o || {}; if (!G.hazir || G.id !== id) throw new Error('önce KK.Gorev.yukle(' + id + ')'); if (!G.temiz) kurDunya(); G.temiz = false; sistem(); const b = G.B, v = o.devam || null; G.aktif = true; G.serbest = DU.serbest = !!o.serbest; G.filmsiz = !!o.filmsiz; G.sure = v && v.sn || 0; G.mad = {}; G.dusme = v && v.dusme || 0; G.no = -1; G.dusmeAsama = 0; as = null; film = null; DU.film = null; isaretT = 0;
     S.basla({ kukre: b.kukre || KK.yavru && KK.yavru('gol') || o.kukre }); D.baris = false; if (KK.Kamera.takip) KK.Kamera.takip(0);
     if (G.serbest) { const y = G.Y.basla; G.dogum = y; S.yerlestir(y.x, y.y, y.z, y.yon, 30); temizDurum(); KK.Muzik.durum('sakin', 2); return; }
-    let i = 0; if (v && v.a > 0 && v.a < b.asamalar.length) { i = v.a; S.kor = v.kor || 0; if (KK.Oyun) KK.Oyun.kor = Math.round(S.kor); for (const a of v.mad || []) G.mad[a] = 1; D.say.kayik = 0; for (let j = 0; j < i; j++) atla(b.asamalar[j]); for (const g of v.yok || []) D.grupOldur(g); S.sustur(); }
+    let i = 0; if (v && v.a > 0 && v.a < b.asamalar.length) { // yarım kalan görev: geçilmiş aşamaların yıktıkları yıkık başlar
+      i = v.a; S.kor = v.kor || 0; if (KK.Oyun) KK.Oyun.kor = Math.round(S.kor); for (const a of v.mad || []) G.mad[a] = 1; S.sayma = false; try { for (let j = 0; j < i; j++) atla(b.asamalar[j]); for (const g of v.yok || []) D.grupOldur(g); } finally { S.sayma = true; } S.sustur(); }
     const d = dogumYeri(b.asamalar[i], i); G.dogum = d; S.yerlestir(d.x, d.y, d.z, d.yon, 30); asamaGec(i, !!v);
   };
   const temizDurum = () => { DU.asama = null; DU.no = -1; DU.yazi = DU.etiket = ''; DU.hedef = null; DU.patron = null; DU.kalan = DU.toplam = 0; DU.ilerleme = 0; G.isaret = G.patron = null; };
   // geçilmiş aşama: grubu sessizce yıkılmış sayılır (yarım kalan göreve dönüş)
-  const atla = a => { const q = a.bitis || {}; if (q.yok) D.grupOldur(q.yok); if (q.patron) { const b = P.b; if (b) { b.durum = 7; S.hedefSil(b); if (b.id >= 0) KK.Arac.kir(b.id, b.x, b.y, b.z, 1); } yumurtaKoy(); } if (q.tut === 'yumurta') { yumurtaKoy(); S.ver(G.yumurta); } };
-  // doğuş yeri: aşamanın hedefine bakan, açık ve yüksek bir yer. İlk aşamada bölümün başlangıcı
+  const atla = a => { const q = a.bitis || {}; if (a.isaret) alarm(); if (q.yok) D.grupOldur(q.yok); if (q.patron) { const b = P.b; if (b) { b.durum = 7; S.hedefSil(b); if (b.id >= 0) KK.Arac.kir(b.id, b.x, b.y, b.z, 1); P.damYik(b); } yumurtaKoy(); } if (q.tut === 'yumurta') { yumurtaKoy(); S.ver(G.yumurta); } };
+  // uçulacak yol: kanat açıklığı kadar geniş koridor (arkada kamera payı) dağa, kemere, yapıya değiyor mu; 0 bomboş
+  const YN = { x: 0, y: 0, z: 0 }, YI = { x: 0, y: 0, z: 0 }, koridor = (x, y, z, h) => { const dx = h.x - x, dy = h.y + 12 - y, dz = h.z - z, L = uz3(dx, dy, dz) || 1, son = Math.min(180, L - 34); let n = 0, k = 0; for (let u = -28; u <= son; u += 16) { k++; YN.x = x + dx / L * u; YN.y = y + dy / L * Math.max(u, 0); YN.z = z + dz / L * u; YI.x = YI.y = YI.z = 0; if (KK.Arazi.carp && KK.Arazi.carp(YN, 14, YI) || KK.Yapi.carp && KK.Yapi.carp(YN, 14, YI)) n += u < 70 ? 2 : 1; } return n / (k || 1); };
+  // doğuş yeri: aşamanın hedefine bakan, açık, yüksek ve hiçbir balistanın dibinde olmayan bir yer. İlk aşamada bölümün başlangıcı
   const dogumYeri = (a, i) => {
-    if (!i || !a) return G.Y.basla; if (a.dogum && G.Y[a.dogum]) return G.Y[a.dogum]; const h = hedefBul(a) ? HE : null, o = G.dogum || G.Y.basla; if (!h) return o; const e = G.Y.basla; let en = null, ep = -1e9;
-    for (let k = 0; k < 16; k++) { const c = k / 16 * 6.2832; for (const r of [190, 270]) { const x = h.x + Math.sin(c) * r, z = h.z + Math.cos(c) * r, ye = KK.Arazi.yuk(x, z); if (Math.sqrt(x * x + z * z) > 1780) continue; const y = Math.max(ye, 0) + 34, acik = S.gorur(x, y, z, h.x, h.y + 12, h.z, -1); let p = (acik ? 60 : 0) - Math.max(0, ye) * .5 - uz3(x - e.x, 0, z - e.z) * .02 - (ye > h.y + 60 ? 80 : 0); if (p > ep) { ep = p; en = en || { x: 0, y: 0, z: 0, yon: 0 }; en.x = x; en.y = Math.max(y, h.y + 10); en.z = z; en.yon = Math.atan2(h.x - x, -(h.z - z)); } } }
+    if (!i || !a) return G.Y.basla; const h = hedefBul(a) ? HE : null, sb = a.dogum && G.Y[a.dogum.yer || a.dogum]; if (sb) return { x: sb.x, y: Math.max(sb.y, 0) + (a.dogum.y || 0), z: sb.z, yon: h ? Math.atan2(h.x - sb.x, -(h.z - sb.z)) : sb.yon || 0 }; const o = G.dogum || G.Y.basla; if (!h) return o; const e = G.Y.basla; let en = null, ep = -1e9;
+    for (let k = 0; k < 16; k++) { const c = k / 16 * 6.2832; for (const r of [190, 250, 320]) { const x = h.x + Math.sin(c) * r, z = h.z + Math.cos(c) * r, ye = KK.Arazi.yuk(x, z); if (Math.sqrt(x * x + z * z) > 1780) continue; const y = Math.max(ye, 0) + 34, acik = S.gorur(x, y, z, h.x, h.y + 12, h.z, -1); let p = (acik ? 60 : 0) - Math.max(0, ye) * .5 - uz3(x - e.x, 0, z - e.z) * .02 - (ye > h.y + 60 ? 80 : 0); p -= 90 * koridor(x, Math.max(y, h.y + 10), z, h); for (const k of D.makineler) { const q = k.sag && !k.uyku ? uz3(k.x - x, 0, k.z - z) : 999; if (q < 230) p -= (230 - q) * (k.tas ? .3 : .6); } if (a.on && G.Y[a.on]) p += 70 * Math.cos(Math.atan2(x - h.x, -(z - h.z)) - G.Y[a.on].yon); // kapı gibi yüzü olan hedefin önünden başla
+        if (p > ep) { ep = p; en = en || { x: 0, y: 0, z: 0, yon: 0 }; en.x = x; en.y = Math.max(y, h.y + 10); en.z = z; en.yon = Math.atan2(h.x - x, -(h.z - z)); } } }
     return en || o;
   };
 
   /* ==================== aşamalar ==================== */
   const muzik = (ad, sn) => { if (KK.Muzik && KK.Muzik.durum) KK.Muzik.durum(ad, sn); };
   const asamaGec = (i, devam) => {
-    const L = G.B.asamalar, on = as; if (on && on.cikis) on.cikis(G); if (i >= L.length) { bitir(); return; } G.no = i; as = L[i]; sayac = 0; kalanT = 0; G.dusmeAsama = 0; S.kolay = 1; D.yavas = 1; DU.asama = as.ad; DU.no = i; DU.yazi = as.yazi; DU.etiket = as.etiket; DU.ilerleme = 0; const q = as.bitis || {}; S.onemGrup = q.yok || (as.hedef && as.hedef.grup) || null; DU.toplam = q.yok ? D.sag(q.yok) : 0; DU.kalan = DU.toplam;
-    if (as.kontrol) kontrol(i, devam); if (q.patron) P.basla(); if (as.giris) as.giris(G); AS.no = i; AS.ad = as.ad; AS.yazi = as.yazi; AS.etiket = as.etiket; KK.yay('asama', AS); if (as.muzik) muzik(as.muzik, 2.5);
-    const goster = () => { if (KK.Hud.amac) KK.Hud.amac(as.yazi, as.etiket); if (as.ipucu && KK.Hud.ipucu) KK.Hud.ipucu(as.ipucu[0], as.ipucu[1], as.ipucu[2]); }; if (as.film && !devam) filmOynat(as.film, goster); else goster();
+    const L = G.B.asamalar, on = as; if (on && on.cikis) on.cikis(G); while (!devam && i < L.length - 1 && L[i].bitis.yok && D.toplam(L[i].bitis.yok) && !D.sag(L[i].bitis.yok)) i++; // işi önceden bitmiş aşama (yan patlamayla düşen kapı) hiç gösterilmez
+    if (i >= L.length) { bitir(); return; } G.no = i; as = L[i]; sayac = 0; kalanT = 0; G.dusmeAsama = 0; S.kolay = 1; D.yavas = 1; DU.asama = as.ad; DU.no = i; DU.yazi = as.yazi; DU.etiket = as.etiket; DU.ilerleme = 0; const q = as.bitis || {}; S.onemGrup = q.yok || (as.hedef && as.hedef.grup) || null; DU.toplam = q.yok ? D.sag(q.yok) : 0; DU.kalan = DU.toplam;
+    D.baris = !!as.baris; if (as.baris) { S.sustur(); D.bozgun(); } if (as.kontrol) kontrol(i, devam); if (q.patron) P.basla(); if (as.giris) as.giris(G); sesAc(as.sesler); as._ip = false; topB = S.say.top; AS.no = i; AS.ad = as.ad; AS.yazi = as.yazi; AS.etiket = as.etiket; KK.yay('asama', AS); if (as.muzik) muzik(as.muzik, 2.5);
+    const goster = () => { if (as.baslik && KK.Hud.baslik) KK.Hud.baslik(as.baslik[0], as.baslik[1], 3.2); if (KK.Hud.amac) KK.Hud.amac(as.yazi, as.etiket); if (as.ipucu && KK.Hud.ipucu) KK.Hud.ipucu(as.ipucu[0], as.ipucu[1], as.ipucu[2]); }; if (as.film && !devam) filmOynat(as.film, goster); else goster();
   };
+  // aşamanın sürekli sesleri: kalenin çanı, yumurtanın kalbi. yer 'ejder' ya da 'yumurta' ise onunla gider
+  const SL = [], SP = { x: 0, y: 0, z: 0, guc: 1, perde: 1 }; const sesKes = sn => { while (SL.length) KK.Ses.donguSil(SL.pop().id, sn); };
+  const sesAc = L => { sesKes(1.6); for (const q of L || []) { const o = { yer: q.yer, guc: q.guc || 1, id: -1 }; sesYer(o); o.id = S.dongu(q.ad, SP.x, SP.y, SP.z, o.guc); if (o.id !== -1) SL.push(o); } };
+  const sesYer = o => { const e = o.yer === 'yumurta' && G.yumurta && G.yumurta.yer ? G.yumurta : null, y = e || G.Y[o.yer]; if (y) { SP.x = y.x; SP.y = y.y + (e ? 0 : 20); SP.z = y.z; } else { SP.x = O.p.x; SP.y = O.p.y; SP.z = O.p.z; } SP.guc = o.guc; };
+  const sesAdim = () => { for (let i = 0; i < SL.length; i++) { const o = SL[i]; if (G.Y[o.yer]) continue; sesYer(o); KK.Ses.donguAyar(o.id, SP); } };
+  // ipucu işi yapılınca silinir
+  const YAPILDI = { cubuk: () => sayac > .4, alev: () => S.nefes.acik, top: () => S.say.top > topB, hiz: () => !!O.takla, pence: () => !!O.tut }; let topB = 0; const ipucuAdim = () => { const q = as.ipucu; if (!q || as._ip || !YAPILDI[q[0]] || !YAPILDI[q[0]]()) return; as._ip = true; if (KK.Hud.ipucuBitti) KK.Hud.ipucuBitti(q[0]); };
   const kontrol = (i, sessiz) => { G.dogum = i && !sessiz ? dogumYeri(as, i) : G.dogum || G.Y.basla; if (sessiz || !i) return; const mad = []; for (const a in G.mad) mad.push(a); if (KK.Hud.kontrol) KK.Hud.kontrol(); KK.yay('kontrol', { bolum: G.id, veri: { a: i, sn: Math.round(G.sure), dusme: G.dusme, kor: Math.round(S.kor), mad, yok: D.sag('liman') ? [] : ['liman'] } }); };
   G.asamaya = i => asamaGec(i, true); // deneme: doğrudan aşamaya geç
 
@@ -83,24 +97,32 @@
   const filmOynat = (ad, sonra) => {
     if (G.filmsiz || !KK.Film || !KK.Film.oynat) { if (sonra) sonra(); return; } film = { ad, sonra, bitti: false }; filmT = 0; DU.film = ad; S.acik = false; S.sustur(); D.baris = true; KK.yay('filmBasla', film); const f = film, tamam = () => { f.bitti = true; }; try { const s = KK.Film.oynat(G.id + '_' + ad, { G, yer: G.Y }); if (s && s.then) s.then(tamam, tamam); else tamam(); } catch (e) { KK.HATA('film ' + ad, e); tamam(); } if (KK.Film.oynuyor === undefined || KK.Film.oynuyor === false) f.bitti = true;
   };
-  const filmAdim = dt => { filmT += dt; const f = film; if (!f.bitti && KK.Film.oynuyor !== false && filmT < 26) return; film = null; DU.film = null; S.acik = !O.olu; D.baris = false; KK.yay('filmBitti', f); if (f.sonra) f.sonra(); };
+  const filmAdim = dt => { filmT += dt; const f = film; if (!f.bitti && KK.Film.oynuyor !== false && filmT < 26) return; film = null; DU.film = null; S.acik = !O.olu; D.baris = !!(as && as.baris); KK.yay('filmBitti', f); if (f.sonra) f.sonra(); };
 
   /* ==================== olaylar ==================== */
   const madalya = G.madalyaVer = ad => { if (G.serbest || !G.aktif || G.mad[ad] || !G.B.madalya[ad]) return; G.mad[ad] = 1; const m = G.B.madalya[ad]; if (KK.Hud.madalya) KK.Hud.madalya(ad, m[0]); S.ses('yildiz', O.p.x, O.p.y, O.p.z, 1); KK.yay('madalya', { ad, yazi: m[0], alt: m[1] }); };
   // taş kemerden geçiş: kapının düzlemini genişliği ve boyu içinde kesmek
   let kemerY = 0; const kemerAdim = () => { const k = G.Y.kemer; if (!k || G.mad.kemer) return; const s = Math.sin(k.yon), c = Math.cos(k.yon), dx = O.p.x - k.x, dz = O.p.z - k.z, il = dx * s - dz * c, ya = dx * c + dz * s, y = O.p.y - (k.y || 0); if (Math.abs(il) < 30 && kemerY && Math.sign(il) !== kemerY && Math.abs(ya) < (k.en || 48) * .5 && y < (k.boy || 34) + 2 && y > -1) { if (!G.serbest) madalya('kemer'); else if (KK.Hud.altyazi && !G.kemerS) { G.kemerS = true; KK.Hud.altyazi('Kemerden geçtin!', 2); } } kemerY = Math.abs(il) < 30 ? Math.sign(il) || kemerY : 0; };
   // işaret ateşi: kulelerden biri yara alınca ya da yaklaşınca öteki kule ateşi yakar, kale borularla karşılık verir
-  const isaretAdim = dt => { const q = as.isaret; if (!q || isaretT < 0) return; let a = null, v = false; for (const h of D.yapilar) if (h.grup === q.grup) { if (h.can < h.azami * .97) v = true; else if (h.sag) a = h; } if (!v) { const e = D.yakin(q.grup, O.p.x, O.p.y, O.p.z); isaretT = e && uz3(e.p.x - O.p.x, 0, e.p.z - O.p.z) < 150 ? isaretT + dt : 0; if (isaretT < 6) return; } isaretT = -1; const h = a || D.yakin(q.grup, O.p.x, O.p.y, O.p.z); if (h) { const y = h.y + h.boy; h.atesler = [KK.Efekt.alev(h.x, y + 1, h.z, 2.4, 1)]; HA.x = h.x; HA.y = y; HA.z = h.z; KK.yay('isaretAtesi', HA); } const k = G.Y[q.yer]; S.ses('boru', k.x, k.y + 20, k.z, 1.4); if (q.film) filmOynat(q.film, () => { if (KK.Hud.altyazi) KK.Hud.altyazi(q.yazi, 3.5); }); }, HA = { x: 0, y: 0, z: 0 };
-  // kafes dumanın içinde asılı kalır, kapağı açık; yumurta içinde
-  const yumurtaKoy = () => { if (G.yumurta) return; const b = P.b, y = b ? { x: b.x, y: b.y, z: b.z, yon: b.yon } : G.Y.kale, q = KK.Arac.koy('kafes', y.x, y.y, y.z, y.yon, { renk: -1 }); G.kafes = q >= 0 ? q : -1; if (G.kafes >= 0) KK.Arac.ayar(G.kafes, { ac: 1 }); G.yumurta = S.esyaKoy('yumurta', y.x, y.y + .5, y.z, { renk: 0, yon: y.yon }); };
-  KK.on('patronOldu', () => { if (G.aktif) yumurtaKoy(); });
+  const isaretAdim = dt => { const q = as.isaret; if (!q || isaretT < 0) return; let a = null, v = false; for (const h of D.yapilar) if (h.grup === q.grup) { if (h.can < h.azami * .97) v = true; else if (h.sag) a = h; } if (!v) { const e = D.yakin(q.grup, O.p.x, O.p.y, O.p.z); isaretT = e && uz3(e.p.x - O.p.x, 0, e.p.z - O.p.z) < 150 ? isaretT + dt : 0; if (isaretT < 6) return; } isaretT = -1; const h = a || D.yakin(q.grup, O.p.x, O.p.y, O.p.z); if (h) { D.isaretYeri(h, HA); h.atesler = [KK.Efekt.alev(HA.x, HA.y, HA.z, 1.7, 1)]; KK.yay('isaretAtesi', HA); } const k = G.Y[q.yer]; alarm(); S.ses('boru', k.x, k.y + 20, k.z, 1.4); if (q.film) filmOynat(q.film, () => { if (KK.Hud.altyazi) KK.Hud.altyazi(q.yazi, 3.5); }); }, HA = { x: 0, y: 0, z: 0 };
+  // mangallar: kamptakiler ve köydeki hep yanar; kaleninkiler haber gelince birer birer tutuşur. Alev havuzu 40 kişiliktir: yalnız kameraya yakın olanlar yer tutar
+  const YA = { L: [], t: 0, bak: 0, yak: false }, atesleriKur = L => { YA.L = (L.mangallar || []).map(m => ({ x: m.x, y: m.y, z: m.z, r: m.r || .6, acik: !m.alarm, id: -1 })); YA.yak = false; YA.bak = 0; }, alarm = () => { YA.yak = true; YA.t = .6; };
+  const atesAdim = w => {
+    const L = YA.L; if (YA.yak && (YA.t -= w) <= 0) { YA.t = .42; let i = 0; while (i < L.length && L[i].acik) i++; if (i < L.length) { L[i].acik = true; YA.bak = 0; } else YA.yak = false; }
+    if ((YA.bak -= w) > 0) return; YA.bak = .25; const g = KK.U && KK.U.uGoz ? KK.U.uGoz.value : O.p; for (let i = 0; i < L.length; i++) { const m = L[i], d = (m.x - g.x) * (m.x - g.x) + (m.z - g.z) * (m.z - g.z); if (m.id < 0) { if (m.acik && d < 230400) m.id = sayiAl(KK.Efekt.alev(m.x, m.y, m.z, m.r, 1)); } else if (d > 313600) { KK.Efekt.alevSil(m.id); m.id = -1; } }
+  }, sayiAl = v => typeof v === 'number' ? v : -1;
+  // patron ölünce kafesin kapağı açılır, içindeki yumurta pençeye hazırdır
+  const YR = { x: 0, y: 0, z: 0, yon: 0, yx: 0, yy: 0, yz: 0, yyon: 0 }, KP = { ac: 0 }; const yumurtaKoy = () => {
+    if (G.yumurta) return; const b = P.b, y = G.liste && G.liste.kafes || (b ? { x: b.x, y: b.y, z: b.z, yon: b.yon } : G.Y.kale); if (G.kafes >= 0) KK.Arac.sil(G.kafes); const q = KK.Arac.koy('kafes', y.x, y.y, y.z, y.yon || 0, { renk: -1 }); G.kafes = q >= 0 ? q : -1; KP.ac = 0; let ey = y.y + .5; if (G.kafes >= 0 && KK.Arac.yer(G.kafes, 'yuk', 0, YR)) ey = YR.y; G.yumurta = S.esyaKoy('yumurta', y.x, ey, y.z, { renk: 0, yon: y.yon || 0 }); };
+  const kafesAdim = w => { if (G.kafes < 0 || !G.yumurta || KP.ac >= 1) return; KP.ac = Math.min(1, KP.ac + w / 1.2); KK.Arac.ayar(G.kafes, KP); };
+  KK.on('patronOldu', () => { if (G.aktif && !G.serbest) yumurtaKoy(); });
   KK.on('oldu', () => { if (!G.aktif) return; G.dusme++; G.dusmeAsama++; });
   // ölünce: son kontrol noktası. Aynı aşamada çok düşene düşman yumuşar (sessizce)
-  G.don = () => { const n = G.dusmeAsama, d = G.serbest ? KK.Ucus.guvenli ? KK.Ucus.guvenli() : G.dogum : as && !as.kontrol ? dogumYeri(as, G.no) : G.dogum || G.Y.basla; S.kolay = n > 3 ? .5 : n > 1 ? .72 : 1; D.yavas = n > 3 ? 1.6 : n > 1 ? 1.25 : 1; D.jetonlar.bal[0] = D.jetonlar.bal[1] = D.jetonlar.man[0] = D.jetonlar.man[1] = D.t + 2.5; if (O.tut === 'yumurta') { /* yumurta pençede kalır */ } S.dogur(d.x, Math.max(d.y, 20), d.z, d.yon); };
+  G.don = () => { const n = G.dusmeAsama, d = G.serbest ? KK.Ucus.guvenli ? KK.Ucus.guvenli() : G.dogum : as && !as.kontrol ? dogumYeri(as, G.no) : G.dogum || G.Y.basla; S.kolay = n > 3 ? .5 : n > 1 ? .72 : 1; D.yavas = n > 3 ? 1.6 : n > 1 ? 1.25 : 1; D.jetonlar.bal[0] = D.jetonlar.bal[1] = D.jetonlar.man[0] = D.jetonlar.man[1] = D.t + 2.5; S.dogur(d.x, Math.max(d.y, 20), d.z, d.yon); };
 
   /* ==================== bitiş ==================== */
   const bitir = () => { const f = G.B.asamalar[G.B.asamalar.length - 1]; as = null; if (f.sonFilm) filmOynat(f.sonFilm, sonuc); else sonuc(); };
-  const sonuc = () => { const b = G.B; if (G.sure < b.hizli) madalya('hizli'); if (!G.dusme) madalya('dusmeden'); if (D.toplam('devriye') + D.toplam('liman') > 0 && D.sag('devriye') + D.sag('liman') === 0) madalya('filo'); if (D.say.sivil + D.say.ev === 0 || kulMu()) madalya('koy'); let n = 0; for (const a in G.mad) n++; const s = { bolum: G.id, sure: Math.round(G.sure), yildiz: n >= 4 ? 3 : n >= 2 ? 2 : 1, madalya: Object.assign({}, G.mad), kor: Math.round(S.kor), dusme: G.dusme }; G.sonuc = s; G.aktif = false; S.acik = false; S.birak(); D.baris = true; temizDurum(); muzik('zafer', 1); KK.yay('bitti', s); KK.yay('gorevBitti', s); };
+  const sonuc = () => { const b = G.B; sesKes(2); if (G.sure < b.hizli) madalya('hizli'); if (!G.dusme) madalya('dusmeden'); if (D.toplam('devriye') + D.toplam('liman') > 0 && D.sag('devriye') + D.sag('liman') === 0) madalya('filo'); if (D.say.sivil + D.say.ev === 0 || kulMu()) madalya('koy'); let n = 0; for (const a in G.mad) n++; const s = { bolum: G.id, sure: Math.round(G.sure), yildiz: n >= 4 ? 3 : n >= 2 ? 2 : 1, madalya: Object.assign({}, G.mad), kor: Math.round(S.kor), dusme: G.dusme }; G.sonuc = s; G.aktif = false; S.acik = false; S.birak(); D.baris = true; temizDurum(); muzik('zafer', 1); KK.yay('bitti', s); KK.yay('gorevBitti', s); };
   // taş üstünde taş kalmadı mı: köy ve kampın bütün yapıları
   const kulMu = () => { let n = 0, k = 0; for (const h of D.yapilar) if (h.say === 'ev' || h.tur === 'cadir') { n++; if (!h.sag) k++; } return n > 0 && k === n; };
 
@@ -109,13 +131,15 @@
   G.dusmanlar = ac => { D.baris = !ac; };
 
   /* ==================== adım ==================== */
-  const isaretYaz = () => { if (as && !film && hedefBul(as)) { DU.hedef = HE; DU.uzaklik = uz3(HE.x - O.p.x, HE.y - O.p.y, HE.z - O.p.z); IS.ad = DU.etiket; G.isaret = IS; } else { DU.hedef = null; DU.uzaklik = 0; G.isaret = null; } const d = P.durum; if (d) { PA.ad = PB.ad = d.ad; PA.can = d.can; PA.azami = d.azami; PB.can = d.can / d.azami; G.patron = PA; DU.patron = PB; } else { G.patron = null; DU.patron = null; } };
+  const isaretYaz = () => { if (as && !film && hedefBul(as)) { DU.hedef = HE; DU.uzaklik = uz3(HE.x - O.p.x, HE.y - O.p.y, HE.z - O.p.z); IS.ad = DU.etiket; if (as.olcu === 'su') { IS.m = Math.max(0, Math.round(O.p.y - KK.Su.yuk(O.p.x, O.p.z) - 2)); IS.sayi = true; } else { IS.m = undefined; IS.sayi = false; } G.isaret = IS; } else { DU.hedef = null; DU.uzaklik = 0; G.isaret = null; } const d = P.durum; if (d) { PA.ad = PB.ad = d.ad; PA.can = d.can; PA.azami = d.azami; PB.can = d.can / d.azami; G.patron = PA; DU.patron = PB; } else { G.patron = null; DU.patron = null; } };
   // suyu sıyırırken yanı başında balıklar sıçrar
   const balik = w => { if (O.siyir < .5) return; balikT -= w; if (balikT > 0) return; balikT = .35 + S.rast() * .5; const s = Math.sin(O.yon), c = Math.cos(O.yon), u = 18 + S.rast() * 22, v = (S.rast() < .5 ? -1 : 1) * (5 + S.rast() * 9), x = O.p.x + s * u + c * v, z = O.p.z - c * u + s * v; if (KK.Arazi.yuk(x, z) < -1) KK.Efekt.sicrat(x, z, .7, s * 3, -c * 3); };
   G.adim = (dt, w) => {
     if (!G.hazir) return; if (w === undefined) w = dt; const z = KK.U ? KK.U.uZaman.value.y : NaN; if (z === damga) return; damga = z; // aynı adımda ikinci çağrı
-    S.adim(dt, w); D.adim(dt, w); P.adim(dt, w); balik(w); if (!G.aktif) return; if (film) { filmAdim(dt); isaretYaz(); return; } if (!O.olu) { G.sure += w; DU.sure = G.sure; kemerAdim(); }
-    if (as && !O.olu) { if (bittiMi(as, w)) asamaGec(G.no + 1); else if (as.isaret) isaretAdim(w); } isaretYaz();
+    S.adim(dt, w); D.adim(dt, w); P.adim(dt, w); balik(w); atesAdim(w); kafesAdim(w); if (!G.aktif) { if (SL.length) sesKes(.6); return; } if (SL.length) sesAdim(); // görev dışarıdan bırakıldı (mola menüsü, başlığa dönüş): çan ve kalp susar
+    if (film) { filmAdim(dt); isaretYaz(); return; } if (!O.olu) { G.sure += w; DU.sure = G.sure; kemerAdim(); }
+    if (G.serbest && P.b && P.b.durum === 0 && !D.baris && uz3(P.b.x - O.p.x, 0, P.b.z - O.p.z) < 330) P.basla(); // serbest uçuşta patron yaklaşınca uyanır
+    if (as && !O.olu) { if (bittiMi(as, w)) asamaGec(G.no + 1); else { if (as.isaret) isaretAdim(w); ipucuAdim(); } } isaretYaz();
   };
   G.temizle = () => { G.aktif = G.hazir = G.temiz = false; as = null; film = null; DU.film = null; bosalt(); temizDurum(); if (G.kirli) { KK.Yapi.temizle(); KK.Arac.temizle(); KK.Kal.temizle(); KK.Yangin.temizle(); KK.Efekt.temizle(); } G.kirli = false; for (const a of ['Arazi', 'Su', 'Bitki']) if (KK[a].birak) KK[a].birak(); };
 })(window.KK);

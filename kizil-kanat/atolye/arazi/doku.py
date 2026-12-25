@@ -40,6 +40,21 @@ def hucre(n, fx, fy, s, wx, wy, oyna=.9):
                     elif d < f2: f2 = d
             A[i, j] = f1; B[i, j] = f2 - f1; C[i, j] = c; X[i, j] = dx1; Y[i, j] = dy1
     return A, B, C, X, Y
+@nb.njit(cache=True, parallel=True)
+def yuzler(n, fx, fy, s, wx, wy, eg=1.):
+    """kırık kaya yüzleri: her hücrede rastgele eğik bir düzlem, komşu düzlemlerin en alçağı (keskin sırtlı, düz yüzlü). Birim: hücre boyu. İkinci çıktı: kazanan düzlemin kimliği"""
+    A = np.empty((n, n), np.float32); C = np.empty((n, n), np.float32)
+    for i in nb.prange(n):
+        for j in range(n):
+            x = ((j + .5) / n + wx[i, j]) * fx; y = ((i + .5) / n + wy[i, j]) * fy; ix = math.floor(x); iy = math.floor(y); m = 1e9; c = 0.
+            for b in range(-2, 3):
+                for a in range(-2, 3):
+                    p = int((ix + a) % fx); q = int((iy + b) % fy); dx = x - (ix + a + .5 + (_h(p, q, s) - .5) * .95); dy = y - (iy + b + .5 + (_h(p, q, s + 1) - .5) * .95); d = math.sqrt(dx * dx + dy * dy)
+                    if d > 1.9: continue
+                    t = _h(p, q, s + 3) * 6.2831853; e = eg * (.25 + .75 * _h(p, q, s + 4)); z = (_h(p, q, s + 2) - .5) * .5 + (dx * math.cos(t) + dy * math.sin(t)) * e + 1.1 * max(d - .75, 0.) ** 2
+                    if z < m: m = z; c = _h(p, q, s + 5)
+            A[i, j] = m; C[i, j] = c
+    return A, C
 def bul(a, s): return gaussian_filter(a, s, mode='wrap')
 def kay(a, u, v):
     """a'yı (u, v) karo payı kadar çarpıtarak oku"""
@@ -71,7 +86,7 @@ def tas_dok(h, renk, kim, px, liste, duzlem, s, gom, ton):
         x0, y0, r, bas, uz, ac = liste[t]; R = int(r * uz / px * 1.5) + 2; ca = math.cos(ac); sa = math.sin(ac)
         for k in range(duzlem):
             a = _h(t, k, s) * 6.2831853; e = .10 + .95 * _h(t, k, s + 1) ** .8 if k > 0 else 1.35; pl[k, 0] = math.cos(a) * math.cos(e); pl[k, 1] = math.sin(a) * math.cos(e); pl[k, 2] = math.sin(e); pl[k, 3] = r * (.72 + .28 * _h(t, k, s + 2)) * (bas if k == 0 else 1.) * (.62 + .38 * math.cos(e))
-        top = 0.; say = 0; mx = -1e9
+        top = 0.; say = 0; taban = 0.
         for pas in range(2):
             for i in range(-R, R + 1):
                 for j in range(-R, R + 1):
@@ -113,7 +128,7 @@ def yaz(ad, h, luma, L, n=1024, egim=1., oyuk=None, oyuk_k=1., bilgi=''):
     kuc = lambda q: q.reshape(n, k, n, k).mean((1, 3)) if k > 1 else q
     p = [np.clip(kuc(luma), 0, 1) ** (1 / 2.2), kuc(nx) * .5 + .5, kuc(ny) * .5 + .5, kuc(a)]; im = np.concatenate([np.concatenate(p[:2], 1), np.concatenate(p[2:], 1)], 0); Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype('u1')).save(f'{VERI}/arazi_doku_{ad}.png')
     # göz denetimi: güneşli önizleme, 2 x 2 döşenmiş
-    g = np.array([.55, -.45, .55]); g /= np.linalg.norm(g); l = np.clip(kuc(nx) * g[0] + kuc(ny) * g[1] + kuc(z) * g[2], 0, 1); c = kuc(luma) * (l * 2.2 + .5 * kuc(a)); c = c / (1 + .35 * c); o = (np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype('u1'); Image.fromarray(np.tile(o, (2, 2))).resize((1024, 1024), Image.LANCZOS).save(f'{CALISMA}/doku_{ad}.png'); Image.fromarray(o).save(f'{CALISMA}/doku_{ad}_1.png'); print(ad, 'luma', round(float(luma.mean()), 3), 'eğim', round(float(np.hypot(gx, gy).mean()), 3), 'oyuk', round(float(a.mean()), 3), bilgi, flush=True)
+    g = np.array([.62, -.52, .42]); g /= np.linalg.norm(g); l = np.clip(kuc(nx) * g[0] + kuc(ny) * g[1] + kuc(z) * g[2], 0, 1); c = kuc(luma) * (l * 2.6 + .55 * kuc(a) ** 1.5); c = c / (1 + .35 * c); o = (np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype('u1'); Image.fromarray(np.tile(o, (2, 2))).resize((1024, 1024), Image.LANCZOS).save(f'{CALISMA}/doku_{ad}.png'); Image.fromarray(o).save(f'{CALISMA}/doku_{ad}_1.png'); print(ad, 'luma', round(float(luma.mean()), 3), 'eğim', round(float(np.hypot(gx, gy).mean()), 3), 'oyuk', round(float(a.mean()), 3), bilgi, flush=True)
 
 # ---------------- katmanlar: her biri (h [m], luma, L [m], ek) döndürür ----------------
 def kabuklar(n, h, L, s, adet, boy, kalin, r, sert=1.):
@@ -136,32 +151,34 @@ pn_k = []
 def _pnk(n): 
     if not pn_k or pn_k[0].shape[0] != n: pn_k[:] = [pn(n, 7, 7, 900 + i, 4) for i in range(5)]
 
+def levhalar(n, fx, fy, s, wx, wy, kal, mask=1.):
+    """eklemlerin böldüğü çokgen levhalar: hücre başına derinlik ve eğiklik; kenarları düz, köşeleri kırık. Döner: yükseklik, taze yüz payı"""
+    F1, F2, C, X, Y = hucre(n, fx, fy, s, wx, wy, .85); e = smooth(0, .035, F2); q = (C * 37.7) % 1; p = (C * 91.3) % 1; h = (C - .5) * .8 + (X * (q - .5) + Y * (p - .5)) * .9; return h * kal * mask, ((q > .72) * e).astype('f4'), np.exp(-(F2 / .028) ** 2)
 def k_duvar(n):
-    L = 44.; px = L / n; r = np.random.default_rng(4); _pnk(n); wx = pn(n, 3, 3, 1, 4) * .02; wy = pn(n, 3, 3, 2, 4) * .02
-    h = pn(n, 2, 2, 3, 3) * .30 + pn(n, 9, 5, 4, 3) * .07
-    d1, k1 = catlak(n, L, 10, 5, 1, 0, r, .035); of = r.uniform(-.28, .28, 5); h += gaussian_filter(of[k1], .8, mode='wrap')  # dihedral basamaklar
-    d2, k2 = catlak(n, L, 20, 11, 1, 0, r, .05); m2 = smooth(-.1, .3, pn(n, 2, 3, 22, 2)); h += gaussian_filter(r.uniform(-.08, .08, 11)[k2], .8, mode='wrap') * m2
-    iz = kabuklar(n, h, L, 5, 34, (2.2, 6.5), (.10, .38), r); iz = np.maximum(iz, kabuklar(n, h, L, 6, 90, (.7, 2.2), (.03, .14), r) * .7)
-    # kısa eğik ve yatay çatlaklar
-    F1, F2, C, _, _ = hucre(n, 7, 5, 31, wx * 2.2, wy * 2.2); m3 = smooth(.02, .3, pn(n, 3, 4, 33, 3)); h += (C - .5) * .16 * m3; yat = np.exp(-(F2 * L / 7 / .10) ** 2) * m3
-    G1, G2, D, _, _ = hucre(n, 26, 17, 41, wx, wy); m4 = smooth(.1, .42, pn(n, 4, 5, 43, 3)); h += (D - .5) * .055 * m4; ince = np.exp(-(G2 * L / 26 / .045) ** 2) * m4
-    c1 = np.exp(-(d1 / .13) ** 2) * (.45 + .55 * smooth(-.3, .3, pn(n, 2, 6, 24, 2))); c2 = np.exp(-(d2 / .07) ** 2) * m2; h -= c1 * .42 + c2 * .2 + yat * .14 + ince * .05
-    h += pn(n, 40, 40, 50, 5, .6) * .022 + pn(n, 150, 150, 51, 3, .6) * .006 - np.maximum(pn(n, 90, 90, 52, 2), 0) ** 2 * .02
-    # parlaklık: iri lekeler, taze sökük yerler açık, su izleri koyu, liken benekleri
-    sut = pn(n, 46, 1, 60, 3, .6, pn(n, 4, 6, 61, 2) * .006, None if False else np.zeros((n, n), 'f4')); us = smooth(.05, .55, sut + .55 * pn(n, 5, 2, 62, 2)); lek = pn(n, 3, 3, 63, 4); bn = smooth(.35, .75, pn(n, 60, 60, 64, 3, .7) + .4 * lek)
-    l = .33 + .055 * lek + .03 * pn(n, 14, 14, 65, 4) + .022 * pn(n, 200, 200, 66, 2, .8); l *= 1 + .16 * iz; l *= 1 - .50 * us * (1 - .5 * iz); l *= 1 - .22 * bn; l *= 1 - .5 * np.clip(c1 + c2 * .8 + yat * .7 + ince * .5, 0, 1); return h, l, L, dict(egim=1.)
+    L = 44.; px = L / n; r = np.random.default_rng(4); _pnk(n); wx = pn(n, 3, 2, 1, 4) * .022; wy = pn(n, 3, 3, 2, 4) * .022; wi = pn(n, 24, 24, 5, 4) * .005; h = pn(n, 2, 2, 3, 3) * .34
+    # dik eklemler: şeritler farklı derinlikte durur (dihedral köşeler); çatlak yer yer kapanır
+    d1, k1 = catlak(n, L, 10, 3, 1, 0, r, .028); of = np.array([-.42, .50, -.05]); h += gaussian_filter(of[k1], 1.1, mode='wrap'); a1 = smooth(-.15, .30, pn(n, 2, 4, 24, 3)); d2, k2 = catlak(n, L, 20, 5, 1, 0, r, .035); m2 = smooth(.08, .42, pn(n, 2, 3, 22, 3)); h += gaussian_filter(r.uniform(-.22, .22, 5)[k2], 1., mode='wrap') * m2
+    kir = smooth(-.15, .45, pn(n, 3, 2, 71, 4) + .25 * pn(n, 7, 7, 72, 2))  # kırıklı bölgeler
+    P1, z1, e1 = levhalar(n, 6, 4, 91, wx * 1.2 + wi, wy * 1.2 + wi, .60); P2, z2, e2 = levhalar(n, 14, 10, 92, wx + wi, wy - wi, .34, .30 + .70 * kir); P3, z3, e3 = levhalar(n, 40, 26, 93, wx - wi, wy + wi, .11, .08 + .92 * kir); h += P1 + P2 + P3
+    A, C1 = yuzler(n, 11, 7, 81, wx * 1.4 + wi, wy * 1.4 + wi); h += A * (.16 + .50 * kir); B, C2 = yuzler(n, 27, 17, 82, wx + wi, wy - wi); h += B * (.03 + .30 * kir); D, C3 = yuzler(n, 71, 53, 83, wx - wi, wy + wi); h += D * (.012 + .085 * kir)
+    c1 = np.exp(-(d1 / (.05 + .16 * a1)) ** 2) * a1; c2 = np.exp(-(d2 / .09) ** 2) * m2; c3 = e1 * smooth(-.2, .3, pn(n, 4, 4, 94, 3)) * .5 + e2 * kir * .5 + e3 * kir * .35; h -= c1 * .55 + c2 * .22 + c3 * .07; iz = np.maximum(z1 * .8, np.maximum(z2 * kir * .8, z3 * kir * .6))
+    h += pn(n, 34, 34, 50, 5, .62) * .030 + pn(n, 150, 150, 51, 3, .6) * .008 - np.maximum(pn(n, 80, 80, 52, 2) - .1, 0) ** 2 * .05
+    # parlaklık: iri lekeler, taze sökük yerler açık, su izleri koyu, liken lekeleri
+    sf = np.zeros((n, n), 'f4'); sut = pn(n, 17, 1, 60, 3, .55, pn(n, 3, 4, 61, 3) * .012, sf); us = smooth(.0, .85, sut + .85 * pn(n, 4, 2, 62, 4)); lek = pn(n, 3, 3, 63, 5, .6); bn = smooth(.25, .8, pn(n, 50, 50, 64, 4, .7) + .7 * lek)
+    l = .33 + .060 * lek + .035 * pn(n, 17, 17, 65, 5, .65) + .020 * pn(n, 220, 220, 66, 2, .8) + .05 * (C1 - .5) + .05 * (C2 - .5) * kir + .035 * (C3 - .5) * kir; l *= 1 + .18 * iz; l *= 1 - .40 * us * (1 - .45 * iz); l *= 1 - .20 * bn; l *= 1 - .55 * np.clip(c1 + c2 * .8 + c3 * .5, 0, 1); return h, l, L, dict(egim=1.)
 def k_kaya(n):
-    L = 9.; r = np.random.default_rng(7); _pnk(n); wx = pn(n, 4, 4, 101, 4) * .025; wy = pn(n, 4, 4, 102, 4) * .025; h = pn(n, 3, 3, 103, 4) * .10 + pn(n, 11, 11, 104, 3) * .018
-    iz = kabuklar(n, h, L, 5, 26, (.45, 1.5), (.008, .045), r); iz = np.maximum(iz, kabuklar(n, h, L, 6, 80, (.12, .5), (.004, .016), r) * .6); F1, F2, C, _, _ = hucre(n, 4, 3, 111, wx * 2, wy * 2); m = smooth(-.25, .15, pn(n, 2, 2, 113, 2)); c1 = np.exp(-(F2 * L / 4 / .016) ** 2) * m; h += (C - .5) * .05 * m - c1 * .05
-    G1, G2, D, _, _ = hucre(n, 17, 13, 121, wx, wy); m4 = smooth(.0, .35, pn(n, 3, 3, 123, 3)); c2 = np.exp(-(G2 * L / 17 / .010) ** 2) * m4; h += (D - .5) * .012 * m4 - c2 * .014
-    kum = pn(n, 256, 256, 130, 3, .8); h += kum * .0026 + pn(n, 70, 70, 131, 4, .65) * .0062 - np.maximum(pn(n, 46, 46, 132, 3) - .25, 0) * .02
-    A1, A2, E, _, _ = hucre(n, 13, 13, 141, wx, wy); lik = smooth(.30, .22, A1 + pn(n, 60, 60, 142, 3) * .12) * (E > .62); B1, _, E2, _, _ = hucre(n, 37, 37, 143, wx, wy); lik2 = smooth(.34, .22, B1 + pn(n, 120, 120, 144, 2) * .14) * (E2 > .72)
-    tane = r.random((n // 2, n // 2)).repeat(2, 0).repeat(2, 1); tane = gaussian_filter(tane, .7, mode='wrap'); l = .34 + .05 * pn(n, 3, 3, 150, 4) + .03 * pn(n, 20, 20, 151, 4) + (tane - .5) * .16 + .02 * kum; l *= 1 + .14 * iz; l *= 1 - .55 * c1 - .4 * c2; l = l * (1 - .38 * lik) + lik2 * .05 * (1 - lik); h += lik * .0015 * (1 + kum); return h, l, L, dict(egim=1.)
+    L = 9.; r = np.random.default_rng(7); _pnk(n); wx = pn(n, 4, 4, 101, 4) * .02; wy = pn(n, 4, 4, 102, 4) * .02; wi = pn(n, 30, 30, 105, 3) * .004; h = pn(n, 3, 3, 103, 4) * .10; kir = smooth(-.1, .5, pn(n, 3, 3, 107, 4) + .3 * pn(n, 9, 9, 108, 2))
+    A, C1 = yuzler(n, 6, 5, 111, wx * 1.5 + wi, wy * 1.5 + wi); h += A * (.045 + .13 * kir); B, C2 = yuzler(n, 17, 14, 112, wx + wi, wy - wi); h += B * (.010 + .055 * kir); D, C3 = yuzler(n, 47, 41, 113, wx - wi, wy + wi); h += D * (.002 + .016 * kir)
+    iz = kabuklar(n, h, L, 5, 16, (.45, 1.6), (.012, .05), r); iz = np.maximum(iz, kabuklar(n, h, L, 6, 34, (.12, .5), (.004, .018), r) * .6); d1, k1 = catlak(n, L, 110, 2, 1, 0, r, .16); a1 = smooth(-.3, .35, pn(n, 2, 4, 114, 3)); c1 = np.exp(-(d1 / (.006 + .022 * a1)) ** 2) * a1; h -= c1 * .06; h += gaussian_filter(np.array([-.02, .025])[k1], 1., mode='wrap')
+    kum = pn(n, 256, 256, 130, 3, .8); h += kum * .0030 + pn(n, 64, 64, 131, 5, .66) * .0085 - np.maximum(pn(n, 46, 46, 132, 3) - .2, 0) * .024
+    lm = pn(n, 4, 4, 140, 3); lik = np.zeros((n, n), 'f4')
+    for i, (f, es, si) in enumerate(((9, .80, .34), (21, .74, .30), (48, .72, .30), (110, .70, .30))): A1, _, E, _, _ = hucre(n, f, f, 141 + i * 5, wx + wi * 2, wy - wi * 2); lik = np.maximum(lik, smooth(si, si * .55, A1 + .22 * pn(n, 90, 90, 142 + i * 5, 3)) * (E + .35 * lm > es) * (.5 + .5 * E))
+    tane = gaussian_filter(r.random((n // 2, n // 2)).repeat(2, 0).repeat(2, 1), .7, mode='wrap'); l = .34 + .055 * pn(n, 3, 3, 150, 5, .6) + .035 * pn(n, 20, 20, 151, 4) + (tane - .5) * .15 + .02 * kum + .05 * (C1 - .5) + .05 * (C2 - .5) * kir; l *= 1 + .16 * iz; l *= 1 - .6 * c1; l *= 1 - .34 * lik; h += lik * .0015 * (1 + kum); return h, l, L, dict(egim=1.)
 def k_moloz(n):
     L = 11.; px = L / n; r = np.random.default_rng(11); h = (pn(n, 3, 3, 201, 3) * .16).astype('f8'); renk = np.full((n, n), .30); kim = np.zeros((n, n))
-    for i, (ad, a, b, dz) in enumerate(((26, .55, .95, 11), (110, .26, .55, 10), (520, .12, .27, 9), (2600, .05, .12, 8), (9000, .022, .05, 7))):
-        q = np.stack([r.random(ad) * n, r.random(ad) * n, r.uniform(a, b, ad), r.uniform(.45, .95, ad), r.uniform(1, 1.7, ad), r.random(ad) * 6.283], 1); tas_dok(h, renk, kim, px, q, dz, 300 + i * 17, .34 if i < 2 else .2, .28)
-    h += pn(n, 60, 60, 210, 4, .6) * .008 + pn(n, 200, 200, 211, 2) * .003; l = .30 * (.62 + .76 * renk) + .02 * pn(n, 180, 180, 212, 3) + .018 * pn(n, 25, 25, 213, 3); return h.astype('f4'), l.astype('f4'), L, dict(egim=.85)
+    for i, (ad, a, b, dz) in enumerate(((5200, .03, .07, 7), (2300, .06, .14, 8), (620, .13, .28, 9), (150, .27, .52, 10), (30, .5, .92, 11), (900, .03, .08, 7))):
+        q = np.stack([r.random(ad) * n, r.random(ad) * n, r.uniform(a, b, ad), r.uniform(.45, .95, ad), r.uniform(1, 1.7, ad), r.random(ad) * 6.283], 1); tas_dok(h, renk, kim, px, q, dz, 300 + i * 17, (.06, .1, .22, .32, .40, .06)[i], .08)
+    h += pn(n, 60, 60, 210, 4, .6) * .008 + pn(n, 200, 200, 211, 2) * .003; l = .30 * (.50 + 1.0 * renk) + .022 * pn(n, 180, 180, 212, 3) + .018 * pn(n, 25, 25, 213, 3); return h.astype('f4'), l.astype('f4'), L, dict(egim=.85)
 def k_orman(n):
     L = 7.; px = L / n; r = np.random.default_rng(21); h = (pn(n, 3, 3, 301, 4) * .06 + pn(n, 24, 24, 302, 4, .6) * .010).astype('f8'); renk = .30 + .10 * pn(n, 30, 30, 303, 4).astype('f8'); kim = np.zeros((n, n)); yos = smooth(.1, .45, pn(n, 3, 3, 304, 4)); h += yos * (.02 + .012 * pn(n, 90, 90, 305, 3)); renk = renk * (1 - yos) + yos * (.34 + .12 * pn(n, 110, 110, 306, 2))
     q = np.stack([r.random(60) * n, r.random(60) * n, r.uniform(.04, .16, 60), r.uniform(.5, .9, 60), r.uniform(1, 1.5, 60), r.random(60) * 6.283], 1); tas_dok(h, renk, kim, px, q, 9, 330, .4, .25); taban = gaussian_filter(h, 6, mode='wrap')
@@ -169,7 +186,7 @@ def k_orman(n):
     Lz = np.stack([x, y, r.uniform(.05, .13, M), r.uniform(.0035, .006, M), yon[y.astype(int), x.astype(int)] + r.normal(0, 1.1, M), r.normal(0, .35, M), kot, np.clip(r.normal(.58, .17, M), .15, 1), r.uniform(0, .008, M)], 1)[say]; cizgi(h, renk, px, Lz, 1)
     D = 130; x = r.random(D) * n; y = r.random(D) * n; cizgi(h, renk, px, np.stack([x, y, r.uniform(.15, .7, D), r.uniform(.008, .022, D), r.random(D) * 6.28, r.normal(0, .5, D), taban[y.astype(int), x.astype(int)] + .008, r.uniform(.25, .75, D), r.uniform(0, .015, D)], 1), 2)
     q = np.stack([r.random(46) * n, r.random(46) * n, r.uniform(.022, .034, 46), r.uniform(.8, 1, 46), r.uniform(1.3, 1.8, 46), r.random(46) * 6.283], 1); tas_dok(h, renk, kim, px, q, 12, 350, .1, .35)
-    return h.astype('f4'), (.055 + .30 * np.clip(renk, 0, 1.2)).astype('f4'), L, dict(egim=.8)
+    return h.astype('f4'), (.035 + .36 * np.clip(renk, 0, 1.2) ** 1.25).astype('f4'), L, dict(egim=.8)
 def k_ot(n):
     L = 7.; px = L / n; r = np.random.default_rng(31); h = (pn(n, 3, 3, 401, 4) * .06).astype('f8'); renk = np.full((n, n), .10); top = h.copy(); K = 520; kx, ky = r.random(K) * n, r.random(K) * n; kb = r.uniform(.5, 1.25, K); kt = np.clip(r.normal(.55, .15, K), .2, .95)
     for tur in range(3):
@@ -180,10 +197,11 @@ def k_kum(n):
     L = 8.; px = L / n; r = np.random.default_rng(41); h = (pn(n, 3, 3, 501, 4) * .05 + pn(n, 5, 13, 502, 2, .5, pn(n, 3, 3, 503, 2) * .05, pn(n, 3, 3, 504, 2) * .05) * .006).astype('f8'); renk = np.full((n, n), .5); kim = np.zeros((n, n)); yer = pn(n, 3, 3, 505, 3); kum = pn(n, 256, 256, 506, 2, .8)
     def sec(ad, es): 
         x, y = r.random(ad * 4) * n, r.random(ad * 4) * n; m = yer[y.astype(int), x.astype(int)] + r.normal(0, .18, ad * 4) > es; return x[m][:ad], y[m][:ad]
-    for i, (ad, a, b, es, gm) in enumerate(((46, .10, .24, .1, .62), (420, .045, .10, .02, .55), (3600, .018, .045, -.08, .5), (15000, .008, .018, -.3, .45))):
-        x, y = sec(ad, es); ad = len(x); tas_dok(h, renk, kim, px, np.stack([x, y, r.uniform(a, b, ad), r.uniform(.45, .8, ad), r.uniform(1, 1.6, ad), r.random(ad) * 6.283], 1), 18, 520 + i * 17, gm, .12)
-    h = gaussian_filter(h, 1.1, mode='wrap') + kum * .0016; return h.astype('f4'), (.30 * (.55 + .9 * renk) * (1 + .10 * kum) + .02 * pn(n, 6, 6, 510, 3)).astype('f4'), L, dict(egim=.9)
+    for i, (ad, a, b, es, gm) in enumerate(((60, .09, .22, .12, .22), (620, .04, .09, .05, .18), (5200, .016, .040, -.05, .14), (17000, .007, .016, -.25, .08))):
+        x, y = sec(ad, es); ad = len(x); tas_dok(h, renk, kim, px, np.stack([x, y, r.uniform(a, b, ad), r.uniform(.45, .8, ad), r.uniform(1, 1.6, ad), r.random(ad) * 6.283], 1), 18, 520 + i * 17, gm, .02)
+    h = gaussian_filter(h, .9, mode='wrap') + kum * .0022 + pn(n, 40, 40, 507, 4, .6) * .004; return h.astype('f4'), (.30 * (.42 + 1.16 * renk) * (1 + .16 * kum) + .02 * pn(n, 6, 6, 510, 3)).astype('f4'), L, dict(egim=.9)
+YARI_BOY = {'orman', 'ot', 'kum'}  # üstü otla, iğneyle örtülen katmanlar yarı çözünürlükte iner (tarayıcı büyütür)
 KATMAN = dict(duvar=k_duvar, kaya=k_kaya, moloz=k_moloz, orman=k_orman, ot=k_ot, kum=k_kum)
 if __name__ == '__main__':
     nb.set_num_threads(3); tas = '--taslak' in sys.argv; ad = [a for a in sys.argv[1:] if not a.startswith('-')] or list(KATMAN)
-    for a in ad: t = time.time(); h, l, L, ek = KATMAN[a](1024 if tas else 2048); yaz(a, h, l, L, 512 if tas else 1024, bilgi=f'karo {L} m, {time.time() - t:.0f} s', **ek)
+    for a in ad: t = time.time(); h, l, L, ek = KATMAN[a](1024 if tas else 2048); yaz(a, h, l, L, 512 if tas or a in YARI_BOY else 1024, bilgi=f'karo {L} m, {time.time() - t:.0f} s', **ek)

@@ -1,6 +1,6 @@
 /* Düşmanlar ve canlılar: okçu mangaları, balistalar, mancınıklar, savaş kayıkları, köylüler, hayvanlar ve yapı hedefleri.
    Yerleşim veriden gelir: KK.Dusman.kur(liste) (biçimi 34-bolumler.js'in başında). Çizim KK.Kal / KK.Arac / KK.Yapi işidir; hiçbiri yokken de (id -1) mantık yürür.
-   Görev yürütücüsü grupla konuşur:  sag(grup) kalan   toplam(grup)   yakin(grup, x,y,z) -> en yakın sağ hedef   uyandir(grup)   grupOldur(grup)   baris (true: kimse atmaz)
+   Görev yürütücüsü grupla konuşur:  sag(grup) kalan   toplam(grup)   yakin(grup, x,y,z) -> en yakın sağ hedef   uyandir(grup) / uyut(grup) makineler susar   grupOldur(grup)   baris (true: kimse atmaz)
    Savaş çekirdeği çağırır:  yak(x,y,z,r)  savur(x,y,z,r,güç)  kork(x,y,z,r,sn)  yakinVar(x,y,z,r)  tutulur(x,y,z,r)  yapiHedef(id)
    Adalet: aynı 1,5 saniyede en çok 2 balista ve 2 manga atar (jeton); yeni kavganın ilk atışı yakından ıskalar; manga kameranın arkasından atmaz.
    Olay: yapiDustu (yapı hedefi: { ad, tur, grup, p }) */
@@ -10,11 +10,11 @@
 
   /* ==================== SAYILAR ==================== */
   const A = {
-    okcu: { fark: 240, en: 20, uzak: 170, nisan: .9, yayil: .45, ara: [3, 4], hiz: 62, sapma: [2, .024], korku: 12 },
+    okcu: { fark: 240, en: 20, uzak: 170, nisan: .9, yayil: .45, ara: [3, 4], hiz: 62, sapma: [2.4, .03], korku: 12 },
     // menzil, en yakın, çıkrık, nişan, son kilit (sn), doldurma, mermi hızı, dönüş (rad/sn), sapma [taban m, metre başına], yukarı/aşağı sınır
     balista: { menzil: 420, en: 13, kur: 1.2, nisan: 1, kilit: .2, doldur: 3.5, hiz: 120, don: 1.7, sapma: [.5, .0045], ust: 1.25, alt: -.6, can: 60, r: 2.3, mermi: 'civata' },
     kucuk: { menzil: 250, en: 11, kur: 1.3, nisan: 1.05, kilit: .22, doldur: 4.2, hiz: 105, don: 1.5, sapma: [.8, .007], ust: 1.2, alt: -.3, can: 50, r: 1.8, mermi: 'kucuk' },
-    mancinik: { menzil: 540, en: 85, kur: 2.4, doldur: 5.2, hiz: 54, sapma: 7, can: 80, r: 3 },
+    mancinik: { menzil: 540, en: 85, kur: 2.4, doldur: 5.2, hiz: 54, sapma: 9, can: 80, r: 3 },
     // can, yarıçap, hız, dönüş, kendi kendine yanmaya başladığı hasar payı ve hızı (can/sn), batma süresi
     kayik: { can: 120, r: 5.2, hiz: 5, don: .32, yan: .45, yanHiz: 11, bat: 9 }, gemi: { can: 600, r: 11, hiz: 3.5, don: .12, yan: .4, yanHiz: 14, bat: 16 },
     jeton: 1.5, yeniKavga: 22, yanSure: [1.6, 2.8], yat: 26, kos: 5.2, hayvanKos: 6,
@@ -24,28 +24,30 @@
   const HAYVAN = { koyun: 'Koyun', inek: 'İnek', at: 'At', geyik: 'Geyik' };
   const D = KK.Dusman = { AYAR: A, birimler: [], mangalar: [], makineler: [], kayiklar: [], yapilar: [], baris: false, yavas: 1, say: { asker: 0, sivil: 0, hayvan: 0, ev: 0, kayik: 0, atis: 0 }, sonAtis: -99, t: 0 };
   let t = 0, no = 0; const onu = { x: 0, y: 0, z: 0 }, dizi = [0, 0, 0], yr = { x: 0, y: 0, z: 0, yon: 0, yx: 0, yy: 0, yz: 0, yyon: 0 };
-  const yer = (x, z) => KK.Arazi.yuk(x, z), suY = (x, z) => KK.Su.yuk(x, z), yonu = (dx, dz) => Math.atan2(dx, -dz), sayi = v => v !== undefined && v !== null && v >= 0 ? v : -1;
+  // ayağın bastığı yer: toprak ya da (y verilirse) üstünde durulan yapı (teras, avlu)
+  const yer = (x, z, y) => { const a = KK.Arazi.yuk(x, z); if (y === undefined || !KK.Yapi.zemin) return a; const b = KK.Yapi.zemin(x, z, y); return b > a ? b : a; }, suY = (x, z, y) => y > 9 ? 0 : KK.Su.yuk(x, z), yonu = (dx, dz) => Math.atan2(dx, -dz), sayi = v => v !== undefined && v !== null && v >= 0 ? v : -1;
   const onde = (x, y, z) => (x - B.gx) * B.bx + (y - B.gy) * B.by + (z - B.gz) * B.bz > -8; // kameranın önünde mi
   const jeton = { bal: [-9, -9], man: [-9, -9] };
   const jetonAl = D.jeton = ad => { const L = jeton[ad]; for (let i = 0; i < 2; i++) if (t - L[i] >= A.jeton * D.yavas) { L[i] = t; return true; } return false; }; D.jetonlar = jeton;
   const atisOldu = () => { D.sonAtis = t; D.say.atis++; };
 
   /* ==================== birimler ==================== */
-  // yer: 0 serbest zemin, 1 sur çizgisi, 2 kule başı, 3 kayık güvertesi, 4 makine başı. isci: işini KK.Arac yürütür (tayfa)
+  // yer: 0 serbest zemin, 1 sur çizgisi, 2 kule başı, 3 kayık güvertesi, 4 makine başı. isci: işini KK.Arac yürütür (tayfa). oto: KK.Kal'ın sürüsünde kendi yaşar (hayvan)
   const BR = D.birimler, P1 = { x: 0, y: 0, z: 0, yon: 0 }, P2 = { yon: 0, hedef: { x: 0, y: 0, z: 0 } }, P3 = { hedef: null };
-  for (let i = 0; i < 260; i++) {
-    const b = { no: i, var: false, id: -1, tur: '', ad: '', x: 0, y: 0, z: 0, yon: 0, vx: 0, vy: 0, vz: 0, durum: DUR, t: 0, sure: 0, klip: '', olu: true, gitti: true, yanik: 0, m: null, yer: 0, evx: 0, evz: 0, hx: 0, hz: 0, kos: 0, x0: 0, z0: 0, x1: 0, z1: 0, tas: null, tx: 0, ty: 0, tz: 0, atis: -1, grup: null, sivil: false, hayvan: false, isci: false };
-    b.tutuldu = () => { coz(b); durumla(b, TUT); if (b.m) mangaSay(b.m); }; b.tasindi = () => koy(b); b.birakildi = (vx, vy, vz) => ucur(b, vx, vy, vz); b.yendi = () => { b.olu = true; D.say.hayvan++; birak(b); }; BR.push(b);
+  for (let i = 0; i < 400; i++) {
+    const b = { no: i, var: false, id: -1, tur: '', ad: '', x: 0, y: 0, z: 0, yon: 0, vx: 0, vy: 0, vz: 0, durum: DUR, t: 0, sure: 0, klip: '', olu: true, gitti: true, yanik: 0, m: null, yer: 0, evx: 0, evz: 0, hx: 0, hz: 0, kos: 0, x0: 0, z0: 0, x1: 0, z1: 0, tas: null, tx: 0, ty: 0, tz: 0, atis: -1, grup: null, sivil: false, hayvan: false, isci: false, oto: false };
+    b.tutuldu = () => { coz(b); if (b.oto && b.id >= 0) { KK.Kal.sil(b.id); b.id = sayi(KK.Kal.koy(b.tur, b.x, b.y, b.z, b.yon)); b.oto = false; b.klip = ''; } durumla(b, TUT); if (b.m) mangaSay(b.m); }; b.tasindi = () => { b.y += .35; koy(b); }; // pençedekinin yeri gövdesinin ortasıdır; sürüden alınan artık sürünün değildir
+    b.birakildi = (vx, vy, vz) => ucur(b, vx, vy, vz); b.yendi = () => { b.olu = true; D.say.hayvan++; birak(b); }; BR.push(b);
   }
   const koy = b => { if (b.id < 0) return; P1.x = b.x; P1.y = b.y; P1.z = b.z; P1.yon = b.yon; KK.Kal.ayar(b.id, P1); };
   const klip = (b, ad) => { if (b.klip === ad) return; b.klip = ad; if (b.id >= 0) KK.Kal.klip(b.id, ad); };
-  const durumla = (b, d, sure, ad) => { b.durum = d; b.t = 0; b.sure = sure || 0; if (ad !== null && !(b.isci && d === DUR)) klip(b, ad || KLIP[d]); };
+  const durumla = (b, d, sure, ad) => { b.durum = d; b.t = 0; b.sure = sure || 0; if (ad !== null && !((b.isci || b.oto) && d <= KOS)) klip(b, ad || KLIP[d]); };
   const birak = b => { if (b.id >= 0) KK.Kal.sil(b.id); b.id = -1; b.var = false; b.gitti = true; b.olu = true; b.m = null; b.tas = null; };
   const coz = b => { if (b.tas) { if (b.id >= 0) KK.Kal.bagla(b.id, -1); b.tas = null; } };
   const bosBirim = () => { for (let i = 0; i < BR.length; i++) if (!BR[i].var) return BR[i]; let e = -1, b = null; for (let i = 0; i < BR.length; i++) if (BR[i].durum === OL && BR[i].t > e) { e = BR[i].t; b = BR[i]; } if (b) birak(b); return b; }; // yer kalmadıysa en eski ölü gider
-  const dogur = D.birimKoy = (tur, x, y, z, yon, m, kip, id) => {
-    const b = bosBirim(); if (!b) return null; b.var = true; b.gitti = b.olu = false; b.tur = tur; b.hayvan = tur in HAYVAN; b.sivil = tur === 'koylu'; b.ad = HAYVAN[tur] || (b.sivil ? 'Köylü' : 'Asker'); b.x = b.evx = x; b.y = y; b.z = b.evz = z; b.yon = yon || 0; b.vx = b.vy = b.vz = 0; b.yanik = 0; b.m = m || null; b.yer = kip || 0; b.tas = null; b.atis = -1; b.klip = ''; b.kos = b.hayvan ? A.hayvanKos : A.kos; b.grup = m ? m.grup : null;
-    b.isci = id !== undefined; b.id = sayi(b.isci ? id : KK.Kal.koy(tur, x, y, z, b.yon)); durumla(b, DUR); return b;
+  const dogur = D.birimKoy = (tur, x, y, z, yon, m, kip, id, oto) => {
+    const b = bosBirim(); if (!b) return null; b.var = true; b.gitti = b.olu = false; b.tur = tur; b.hayvan = tur in HAYVAN; b.sivil = tur === 'koylu' || tur === 'kadin'; b.ad = HAYVAN[tur] || (b.sivil ? 'Köylü' : 'Asker'); b.x = b.evx = x; b.y = y; b.z = b.evz = z; b.yon = yon || 0; b.vx = b.vy = b.vz = 0; b.yanik = 0; b.m = m || null; b.yer = kip || 0; b.tas = null; b.atis = -1; b.klip = ''; b.kos = b.hayvan ? A.hayvanKos : A.kos; b.grup = m ? m.grup : null;
+    b.oto = !!oto; b.isci = id !== undefined && !oto; b.id = sayi(id !== undefined ? id : KK.Kal.koy(tur, x, y, z, b.yon)); durumla(b, DUR); return b;
   };
   const olduSay = b => { if (b.olu) return; b.olu = true; if (b.sivil) D.say.sivil++; else if (b.hayvan) D.say.hayvan++; else D.say.asker++; if (b.hayvan || b.sivil) S.ses(b.hayvan ? b.tur === 'geyik' ? 'at' : b.tur : 'ciglik', b.x, b.y, b.z, .7, .9 + R() * .3); else S.oldurdu('insan', b.x, b.y, b.z, b.grup); if (b.m) mangaSay(b.m); };
   const tutustur = b => { if (b.olu || b.durum === TUT) return; const kos = b.yer === 0 || b.yer === 4, a = R() * TAU; if (kos) coz(b); durumla(b, YAN, A.yanSure[0] + R() * (A.yanSure[1] - A.yanSure[0]), b.id >= 0 ? null : undefined); if (b.id >= 0) KK.Kal.yak(b.id, kos); b.hx = kos ? b.x + Math.cos(a) * 14 : b.x; b.hz = kos ? b.z + Math.sin(a) * 14 : b.z; olduSay(b); };
@@ -54,13 +56,13 @@
   D.yak = (x, y, z, r) => { let n = 0; for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu) continue; const dx = b.x - x, dz = b.z - z, dy = b.y + .9 - y; if (dx * dx + dy * dy + dz * dz < r * r) { tutustur(b); n++; } } if (n || no % 4 === 0) korkut(x, y, z, A.okcu.korku + r * .5); return n; };
   D.savur = (x, y, z, r, g) => { for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.durum === TUT) continue; const dx = b.x - x, dz = b.z - z, dy = b.y + .9 - y, d = uz3(dx, dy, dz); if (d > r) continue; const k = g * (1 - d / r * .65), h = Math.sqrt(dx * dx + dz * dz) || 1; if (d < r * .55) b.yanik = .8; ucur(b, dx / h * k * (.7 + R() * .5), k * (.55 + R() * .45) + 2.5, dz / h * k * (.7 + R() * .5)); if (b.hayvan) olduSay(b); } korkut(x, y, z, r + 14); };
   D.kork = (x, y, z, r, sn) => {
-    const r2 = r * r; for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.durum >= YAN) continue; const dx = b.x - x, dy = b.y - y, dz = b.z - z; if (dx * dx + dy * dy + dz * dz < r2) { b.atis = -1; durumla(b, KORK, sn * (.8 + R() * .4)); } }
-    for (let i = 0; i < D.mangalar.length; i++) { const m = D.mangalar[i]; if (uz3(m.x - x, m.y - y, m.z - z) < r) { m.durum = Math.min(m.durum, 1) || 1; m.bekle = Math.max(m.bekle, sn + 1); } } for (let i = 0; i < D.makineler.length; i++) { const k = D.makineler[i]; if (k.sag && uz3(k.x - x, k.y - y, k.z - z) < r) { k.durum = 1; k.t = -sn; k.kur = 0; } }
+    const r2 = r * r; for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.oto || b.durum >= YAN) continue; const dx = b.x - x, dy = b.y - y, dz = b.z - z; if (dx * dx + dy * dy + dz * dz < r2) { b.atis = -1; if (b.isci) { b.durum = KORK; b.t = 0; b.sure = sn; if (b.id >= 0) KK.Kal.klip(b.id, 'kork'); } else durumla(b, KORK, sn * (.8 + R() * .4)); } }
+    for (let i = 0; i < D.mangalar.length; i++) { const m = D.mangalar[i]; if (m.durum !== 5 && uz3(m.x - x, m.y - y, m.z - z) < r) { m.durum = 1; m.bekle = Math.max(m.bekle, sn + 1); } } for (let i = 0; i < D.makineler.length; i++) { const k = D.makineler[i]; if (k.sag && uz3(k.x - x, k.y - y, k.z - z) < r) { k.durum = 1; k.t = -sn; k.kur = 0; } }
   };
   D.yakinVar = (x, y, z, r) => { for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu) continue; const dx = b.x - x, dz = b.z - z, dy = b.y + .9 - y; if (dx * dx + dy * dy + dz * dz < r * r) return true; } return false; };
   D.tutulur = (x, y, z, r) => { let en = null, es = r * r; for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.durum >= YAN || b.yer === 3) continue; const dx = b.x - x, dy = b.y + .8 - y, dz = b.z - z; let d = dx * dx + dy * dy + dz * dz; if (b.hayvan) d *= .5; if (d < es) { es = d; en = b; } } return en; };
   // yakına ateş düştü: kaçış. Surda çizgi boyunca uzağa, köşeye sıkışan ve cesareti kırılan aşağı atlar
-  const korkut = (x, y, z, r) => { const r2 = r * r; for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.durum >= KORK) continue; const dx = b.x - x, dz = b.z - z, dy = b.y - y; if (dx * dx + dy * dy + dz * dz < r2) kac(b, x, z); } };
+  const korkut = (x, y, z, r) => { const r2 = r * r; for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.oto || b.isci || b.durum >= KORK) continue; const dx = b.x - x, dz = b.z - z, dy = b.y - y; if (dx * dx + dy * dy + dz * dz < r2) kac(b, x, z); } };
   const kac = (b, x, z) => {
     let dx = b.x - x, dz = b.z - z; const L = Math.sqrt(dx * dx + dz * dz) || 1; dx /= L; dz /= L; b.atis = -1;
     if (b.yer === 1) { const cx = b.x1 - b.x0, cz = b.z1 - b.z0, cl = Math.sqrt(cx * cx + cz * cz) || 1, s = (dx * cx + dz * cz) / cl, u = ((b.x - b.x0) * cx + (b.z - b.z0) * cz) / cl, kalan = s > 0 ? cl - u : u; if (kalan < 3 || R() < .2) { atla(b, x, z); return; } const git = Math.min(kalan - .5, 9 + R() * 8) * (s > 0 ? 1 : -1); b.hx = b.x + cx / cl * git; b.hz = b.z + cz / cl * git; }
@@ -70,6 +72,9 @@
     durumla(b, KOS, 3 + R() * 2, b.hayvan || b.yer === 1 ? 'kos' : 'kac');
   };
   const atla = (b, x, z) => { let dx = b.x - x, dz = b.z - z; if (b.yer === 1) { const cx = b.x1 - b.x0, cz = b.z1 - b.z0, cl = Math.sqrt(cx * cx + cz * cz) || 1, s = R() < .5 ? 1 : -1; dx = -cz / cl * s; dz = cx / cl * s; } else { const L = Math.sqrt(dx * dx + dz * dz) || 1; dx /= L; dz /= L; } ucur(b, dx * 3.4, 3.2, dz * 3.4); };
+  // duvara girmez: yapıya değen birim dışarı itilir, gideceği yer de duvar boyunca kayar. Değdiyse true
+  const PK = { x: 0, y: 0, z: 0 }, IT = { x: 0, y: 0, z: 0 }, itis = (x, y, z, r) => { if (!KK.Yapi.carp) return 0; PK.x = x; PK.y = y + 1; PK.z = z; IT.x = IT.y = IT.z = 0; return KK.Yapi.carp(PK, r, IT) ? Math.sqrt(IT.x * IT.x + IT.z * IT.z) : 0; };
+  const duvar = b => { const l = itis(b.x, b.y, b.z, .5); if (l < .04) return false; const nx = IT.x / l, nz = IT.z / l, u = (b.hx - b.x) * nx + (b.hz - b.z) * nz; b.x += IT.x; b.z += IT.z; if (u < 0) { b.hx -= nx * u; b.hz -= nz * u; } return true; };
   // gerçek gövdenin yeri: yanan ve uçan birimi KK.Kal yürütür
   const izle = b => { const q = KK.Kal.durum(b.id); if (!q) { b.id = -1; birak(b); return null; } b.x = q.x; b.y = q.y; b.z = q.z; b.yon = q.yon; return q; };
   const birimAdim = (b, w) => {
@@ -81,17 +86,17 @@
       case AT: if (b.t > b.sure) { durumla(b, DUR); if (b.id >= 0) KK.Kal.ayar(b.id, P3); } return;
       case KORK: if (b.t > b.sure) durumla(b, DUR); return;
       case KOS: { const dx = b.hx - b.x, dz = b.hz - b.z, L = Math.sqrt(dx * dx + dz * dz); if (L < .4 || b.t > b.sure) { if (b.yer === 0 && !b.m) { b.evx = b.x; b.evz = b.z; } durumla(b, b.sivil && b.t > 2 ? KORK : DUR, 2); return; }
-        const n = Math.min(b.kos * w, L), x = b.x + dx / L * n, z = b.z + dz / L * n; if (b.yer === 0) { const y = yer(x, z); if (y < suY(x, z) + .2 || Math.abs(y - b.y) > .9) { b.hx = b.x - dx; b.hz = b.z - dz; b.t += .4; return; } b.y = y; } b.x = x; b.z = z; b.yon = M.dampAng(b.yon, yonu(dx, dz), 10, w); koy(b); return; } // suya ve uçuruma koşmaz, geri döner
+        const n = Math.min(b.kos * w, L), x = b.x + dx / L * n, z = b.z + dz / L * n; if (b.yer === 0) { const y = yer(x, z, b.y); if (y < suY(x, z, y) + .2 || Math.abs(y - b.y) > .9) { b.hx = b.x - dx; b.hz = b.z - dz; b.t += .4; return; } b.y = y; } b.x = x; b.z = z; if (b.yer === 0 && (no + b.no) % 8 === 0) duvar(b); b.yon = M.dampAng(b.yon, yonu(dx, dz), 10, w); koy(b); return; } // suya ve uçuruma koşmaz, geri döner
       case YAN:
         if (b.id >= 0) { const q = izle(b); if (q && (!q.canli || b.t > 6)) durumla(b, OL, 0, null); return; }
         { const dx = b.hx - b.x, dz = b.hz - b.z, L = Math.sqrt(dx * dx + dz * dz); if (L > .4) { const n = Math.min(b.kos * .85 * w, L); b.x += dx / L * n; b.z += dz / L * n; if (b.yer === 0 || b.yer === 4) b.y = Math.max(yer(b.x, b.z), b.y - 6 * w); } if (b.t > b.sure) durumla(b, OL); } return;
       case UCUS: {
         if (b.id >= 0) { const q = izle(b); if (!q) return; if (!q.havada && b.t > .15) { if (b.hayvan && !b.olu && q.canli) { b.yer = 0; b.m = null; durumla(b, KORK, 2); } else { olduSay(b); durumla(b, OL, 0, null); } } return; }
-        b.vy -= 9.81 * w; b.x += b.vx * w; b.y += b.vy * w; b.z += b.vz * w; const ye = yer(b.x, b.z), su = suY(b.x, b.z); if (b.y > Math.max(ye, su)) return; if (su > ye + .4) { KK.Efekt.sicrat(b.x, b.z, 1, 0, 0); olduSay(b); birak(b); return; }
+        b.vy -= 9.81 * w; b.x += b.vx * w; b.y += b.vy * w; b.z += b.vz * w; const ye = yer(b.x, b.z), su = suY(b.x, b.z, b.y); if (b.y > Math.max(ye, su)) return; if (su > ye + .4) { KK.Efekt.sicrat(b.x, b.z, 1, 0, 0); olduSay(b); birak(b); return; }
         b.y = ye; if (b.hayvan && !b.olu && b.vy > -9) { b.yer = 0; b.m = null; durumla(b, KORK, 2); } else { olduSay(b); durumla(b, OL); } return; }
       case OL: if ((no + b.no) % 30 === 0 && (b.t > A.yat && !onde(b.x, b.y, b.z) || b.t > A.yat * 3)) birak(b); return;
       case TUT: return;
-      default: if ((no + b.no * 7) % 80 === 0) bosluk(b);
+      default: if (b.oto) { if ((no + b.no) % 10 === 0 && b.id >= 0) izle(b); } else if ((no + b.no * 7) % 80 === 0) bosluk(b);
     }
   };
   const HD = { hedef: P2.hedef };
@@ -107,9 +112,9 @@
   // durum: 0 uyuyor, 1 uyanık, 2 nişanda, 5 bitti
   const mangaSay = m => { let n = 0; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum !== TUT) n++; } m.sag = n; if (!n) m.durum = 5; };
   const mangaKur = D.mangaKur = v => {
-    const n = v.n || 8, m = { ad: 'Okçular', tur: 'insan', madde: 'insan', grup: v.grup || null, onem: v.onem || .6, sayilmaz: !!v.sayilmaz, x: v.x, y: v.y, z: v.z, p: { x: v.x, y: v.y + 1.2, z: v.z }, r: 3, can: n, azami: n, birim: [], sag: 0, durum: 0, t: 0, bekle: 1 + R(), ilk: true, sonAtis: -99, tas: v.tas || null, no: D.mangalar.length, uyanik: false, ust: null };
+    const n = v.n || 8, m = { ad: 'Okçular', tur: 'insan', madde: 'insan', grup: v.grup || null, onem: v.onem || .6, sayilmaz: !!v.sayilmaz, x: v.x, y: v.y, z: v.z, p: { x: v.x, y: v.y + 1.2, z: v.z }, r: 3, can: n, azami: n, birim: [], sag: 0, durum: 0, t: 0, bekle: 1 + R(), ilk: true, sonAtis: -99, tas: v.tas || null, no: D.mangalar.length, uyanik: false, ust: null, engel: v.yapiNo === undefined ? -1 : v.yapiNo };
     for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : .5, yon = v.yon || 0; let x = v.x, y = v.y, z = v.z, kip = 0;
-      if (v.hat) { x = M.lerp(v.hat[0], v.hat[2], k); z = M.lerp(v.hat[1], v.hat[3], k); kip = 1; } else if (v.kule) { x += Math.cos(k * TAU) * v.kule; z += Math.sin(k * TAU) * v.kule; kip = 2; } else if (v.tas) kip = 3; else { const s = (k - .5) * n * 1.7, a = (i % 2) * 1.8; x += s * Math.cos(yon) - a * Math.sin(yon); z += s * Math.sin(yon) + a * Math.cos(yon); y = yer(x, z); }
+      if (v.durak) { const q = v.durak[Math.floor(i * v.durak.length / n) % v.durak.length]; x = q.x + (i >= v.durak.length ? .9 : 0); y = q.y; z = q.z; kip = v.hat ? 1 : 2; } else if (v.hat) { x = M.lerp(v.hat[0], v.hat[2], k); z = M.lerp(v.hat[1], v.hat[3], k); kip = 1; } else if (v.kule) { x += Math.cos(k * TAU) * v.kule; z += Math.sin(k * TAU) * v.kule; kip = 2; } else if (v.tas) kip = 3; else { const s = (k - .5) * n * 1.7, a = (i % 2) * 1.8; x += s * Math.cos(yon) - a * Math.sin(yon); z += s * Math.sin(yon) + a * Math.cos(yon); y = yer(x, z, v.y); if (itis(x, y, z, .55) > .04) { const u = yer(x, z, y + 5); if (u > y + .5) y = u; else { x += IT.x * 1.15; z += IT.z * 1.15; y = yer(x, z, v.y); } } } /* merdivende basamağın üstüne, duvarda dışarı */
       const b = dogur(v.birim || (kip === 0 && i % 4 === 3 ? 'mizrakci' : kip === 1 && n > 6 && i === n >> 1 ? 'yuzbasi' : 'okcu'), x, y, z, yon, m, kip); if (!b) break; if (v.hat) { b.x0 = v.hat[0]; b.z0 = v.hat[1]; b.x1 = v.hat[2]; b.z1 = v.hat[3]; }
       if (v.tas) { const g = v.tas; if (g.id >= 0 && KK.Arac.yer(g.id, 'okcu', i, yr)) { b.tx = yr.yx; b.ty = yr.yy; b.tz = yr.yz; if (b.id >= 0) KK.Kal.bagla(b.id, g.id, yr.yx, yr.yy, yr.yz, yr.yyon); } else { b.tx = (i % 2 ? 1 : -1) * .9; b.ty = 1.1; b.tz = -2.2 + i * 1.3; if (b.id >= 0 && g.id >= 0) KK.Kal.bagla(b.id, g.id, b.tx, b.ty, b.tz, 0); } b.tas = g; }
       m.birim.push(b); }
@@ -117,11 +122,11 @@
     m.nokta = p => { let x = 0, y = 0, z = 0, k = 0, e = null, es = 1e9; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m !== m || !b.var || b.olu || b.durum === TUT) continue; const d = (b.x - p.x) * (b.x - p.x) + (b.z - p.z) * (b.z - p.z); x += b.x; y += b.y; z += b.z; k++; if (d < es) { es = d; e = b; } } if (!k) return; m.x = x / k; m.y = y / k; m.z = z / k; m.can = k; p.x = e.x * .6 + m.x * .4; p.y = e.y + 1; p.z = e.z * .6 + m.z * .4; };
     mangaSay(m); D.mangalar.push(m); S.hedefEkle(m); return m;
   };
-  const atabilir = m => { let k = 0; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') k++; } return k > 0 && onde(m.x, m.y, m.z) && S.gorur(m.x, m.y + 2, m.z, O.p.x, O.p.y, O.p.z, -1); };
+  const atabilir = m => { let k = 0; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') k++; } return k > 0 && onde(m.x, m.y, m.z) && S.gorur(m.x, m.y + 2, m.z, O.p.x, O.p.y, O.p.z, m.engel); };
   const mangaAdim = (m, w) => {
     if (m.durum === 5) return; m.t += w; m.bekle -= w; if ((no + m.no) % 6) return; m.nokta(m.p); if (D.baris || O.olu || !S.acik) { if (m.durum > 1) m.durum = 1; return; }
     const a = A.okcu, d = uz3(O.p.x - m.x, O.p.y - m.y, O.p.z - m.z);
-    if (m.durum === 0) { if ((d < a.fark || m.uyanik) && S.gorur(m.x, m.y + 1.8, m.z, O.p.x, O.p.y, O.p.z, -1)) { m.durum = 1; m.bekle = Math.max(m.bekle, .8 + R()); m.uyanik = true; } return; }
+    if (m.durum === 0) { if ((d < a.fark || m.uyanik) && S.gorur(m.x, m.y + 1.8, m.z, O.p.x, O.p.y, O.p.z, m.engel)) { m.durum = 1; m.bekle = Math.max(m.bekle, .8 + R()); m.uyanik = true; } return; }
     if (m.durum === 2) { if (m.t > a.nisan + a.yayil + .2) { m.durum = 1; m.ilk = false; m.sonAtis = t; m.bekle = (a.ara[0] + R() * (a.ara[1] - a.ara[0])) * D.yavas; atisOldu(); } return; }
     if (m.bekle > 0 || d < a.en || d > a.uzak) return; if (!atabilir(m)) { m.bekle = .5; return; } if (!jetonAl('man')) { m.bekle = .3 + R() * .4; return; }
     if (t - m.sonAtis > A.yeniKavga) m.ilk = true; m.durum = 2; m.t = 0; S.ses('gicirti', m.x, m.y, m.z, .6, 1.3); for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') { durumla(b, NIS); b.atis = a.nisan + R() * a.yayil; } }
@@ -141,7 +146,7 @@
   const tayfaSar = (id, grup, kip, tas, L) => { const q = KK.Arac.durum(id), n = q && q.tayfa ? q.tayfa.length : 0; for (let i = 0; i < n; i++) { const k = KK.Kal.durum(q.tayfa[i]); if (!k) continue; const b = dogur(k.tur, k.x, k.y, k.z, k.yon, null, kip, q.tayfa[i]); if (!b) break; if (tas) { b.tas = tas; const dx = k.x - tas.x, dz = k.z - tas.z, c = Math.cos(tas.yon), s = Math.sin(tas.yon); b.tx = dx * c + dz * s; b.tz = -dx * s + dz * c; b.ty = k.y - tas.y; } L.push(b); } return n; };
   const makineKur = D.makineKur = v => {
     const tur = v.tur || 'balista', a = A[v.ayar || tur] || A.balista, man = tur === 'mancinik', g = v.tas || null;
-    const k = { tur, ad: man ? 'Mancınık' : 'Balista', madde: 'makine', grup: v.grup || null, onem: v.onem || (man ? 1.15 : 1.35), a, id: -1, tas: g, sag: true, x: v.x, y: v.y, z: v.z, yon: v.yon || 0, p: { x: v.x, y: v.y + 1.2, z: v.z }, r: a.r, can: a.can, azami: a.can, ny: v.yon || 0, ne: .15, kur: 0, parla: 0, durum: 0, t: -R() * 2, los: 0, losT: R() * .3, ilk: true, sonAtis: -99, hx: 0, hy: 0, hz: 0, sinir: v.sinir || 0, yan: 0, birik: 0, ty: v.ty || 1.6, tz: v.tz || 0, ekip: [], no: D.makineler.length, engel: v.yapiNo === undefined ? -1 : v.yapiNo, ust: null, menzil: v.menzil || a.menzil };
+    const k = { tur, ad: man ? 'Mancınık' : 'Balista', madde: 'makine', grup: v.grup || null, onem: v.onem || (man ? 1.15 : 1.35), a, id: -1, tas: g, sag: true, x: v.x, y: v.y, z: v.z, yon: v.yon || 0, p: { x: v.x, y: v.y + 1.2, z: v.z }, r: a.r, can: a.can, azami: a.can, ny: v.yon || 0, ne: .15, kur: 0, parla: 0, durum: 0, t: -R() * 2, los: 0, losT: R() * .3, ilk: true, sonAtis: -99, hx: 0, hy: 0, hz: 0, sinir: v.sinir || 0, yan: 0, birik: 0, ty: v.ty || 1.6, tz: v.tz || 0, ekip: [], no: D.makineler.length, engel: v.yapiNo === undefined ? -1 : v.yapiNo, ust: null, menzil: v.menzil || a.menzil, uyku: !!v.uyku };
     if (!g) { k.id = sayi(KK.Arac.koy(tur, v.x, v.y, v.z, k.yon, { grup: v.grup, tayfa: true })); if (k.id < 0 || !tayfaSar(k.id, v.grup, 4, null, k.ekip)) for (let i = 0; i < 2; i++) { const s = i ? 1 : -1, c = Math.cos(k.yon), n = Math.sin(k.yon), x = v.x + s * 1.6 * c - 1.4 * n, z = v.z + s * 1.6 * n + 1.4 * c, b = dogur('tayfa', x, v.y, z, k.yon, null, 4); if (b) k.ekip.push(b); } }
     k.canli = () => k.sag; k.nokta = p => { p.x = k.x; p.y = k.y + 1.2; p.z = k.z; };
     k.vur = (mk, x, y, z, tr) => { if (!k.sag) return; const c = k.id >= 0 ? hasarVer(k.id, mk, x, y, z, tr) : null; k.can = c === null ? k.can - mk : c; if (tr === 'nefes') { if (!k.yan) { k.yan = .01; S.ses('alev_bas', k.x, k.y, k.z, .5, .8); } D.yak(k.x, k.y + 1, k.z, 3.2); } if (k.can <= 0) makineYik(k); };
@@ -178,18 +183,19 @@
   };
   // yeni kavganın ilk civatası burnunun önünden geçer: sapma, atış çizgisi gövdeyi nereden gelirse gelsin kesmeyecek yana verilir
   const ilkIska = D.ilkIska = (k, u, on, yan) => { const L = uz3(O.v.x, 0, O.v.z) || 1, fx = O.v.x / L, fz = O.v.z / L, dx = O.p.x - u.x, dz = O.p.z - u.z, a = dx * fx + dz * fz, b = -dx * fz + dz * fx, y = a * b > 0 ? -yan : yan; k.hx = fx * on - fz * y; k.hz = fz * on + fx * y; k.hy = 2.5 + R() * 1.5; };
-  // nişan çizgisi ve parıltı: önce ince kehribar, kilitlenince kırmızı
-  const nisanCizgi = D.nisanCizgi = (u, yo, eg, d, s, kilit, kalin) => { const C = KK.SavasCiz, ce = Math.cos(eg), x = Math.sin(yo) * ce, y = Math.sin(eg), z = -Math.cos(yo) * ce, L = Math.min(d + 14, 520), g = kilit ? 2.6 : .4 + .9 * s, p = s < .22 ? 1 - s / .22 : kilit ? 1 : 0; C.serit(u.x + x * 2, u.y + y * 2, u.z + z * 2, u.x + x * L, u.y + y * L, u.z + z * L, (kilit ? .16 : .09) * (kalin || 1), g * 1.1, kilit ? g * .12 : g * .5, .03); if (p > 0) C.par(u.x, u.y, u.z, 2.2 + 3.2 * p + d * .006, 9 * p, (kilit ? 2 : 6) * p, 1.2 * p); };
+  // nişan çizgisi ve parıltı: önce ince kehribar, doldukça parlar; kilitlenince kızıl ve uçta metal parıltısı
+  const nisanCizgi = D.nisanCizgi = (u, yo, eg, d, s, kilit, kalin) => { const C = KK.SavasCiz, ce = Math.cos(eg), x = Math.sin(yo) * ce, y = Math.sin(eg), z = -Math.cos(yo) * ce, L = Math.min(d + 14, 520), g = kilit ? 13 : 2.4 + 4.2 * s, p = s < .22 ? 1 - s / .22 : kilit ? 1 : 0; C.serit(u.x + x * 2, u.y + y * 2, u.z + z * 2, u.x + x * L, u.y + y * L, u.z + z * L, (kilit ? .13 : .08) * (kalin || 1), g, g * (kilit ? .11 : .44), g * .05); if (p > 0) C.isilti(u.x, u.y, u.z, 2.6 + 2.6 * p + d * .02, 16 * p, (kilit ? 5 : 11) * p, (kilit ? 2 : 5) * p); };
   const mancinikAdim = (k, w) => {
     const a = k.a, dx = O.p.x - k.x, dy = O.p.y - k.y, dz = O.p.z - k.z, d = uz3(dx, dy, dz); k.t += w; if (D.baris || O.olu || !S.acik) return; if (k.durum === 0) { if (d < k.menzil && d > a.en) { k.durum = 1; k.t = -R() * 1.5; } return; } if (d > k.menzil * 1.1) { k.durum = 0; k.kur = Math.max(0, k.kur - w); return; }
     const f = M.angDiff(k.ny, yonu(dx, dz)); k.ny += M.clamp(f, -.5 * w, .5 * w); if (k.durum === 3) { if (k.t > a.doldur * D.yavas) { k.durum = 1; k.t = -R(); } return; }
-    if (sinmis(k)) { k.t = Math.min(k.t, 0); return; } if (k.t > 0 && k.kur === 0) S.ses('balista_kur', k.x, k.y, k.z, 1, .72); k.kur = k.t > 0 ? M.clamp(k.t / a.kur, .001, 1) : 0; if (k.t < a.kur || Math.abs(f) > .5 || d < a.en) return;
+    if (sinmis(k)) { k.t = Math.min(k.t, 0); return; } if (k.t > 0 && k.kur === 0) S.ses('balista_kur', k.x, k.y, k.z, 1, .72); if (k.t > a.kur * .84 && k.kur < .86 && (Math.abs(f) > .5 || d < a.en)) k.t = a.kur * .84; // hazır değilse kol geride bekler; .86'dan sonrası savuruştur, durmaz
+    k.kur = k.t > 0 ? M.clamp(k.t / a.kur, .001, 1) : 0; if (k.t < a.kur) return;
     const T = M.clamp(d / a.hiz, 1.7, 4.4), s = a.sapma * (k.ilk ? 2.2 : 1), u = ucAl(k); S.onGor(T * .92, onu); const hx = onu.x + (R() + R() - 1) * s, hz = onu.z + (R() + R() - 1) * s, hy = Math.max(onu.y + (R() - .5) * s, Math.max(yer(hx, hz), suY(hx, hz)) + 3), m = S.mermi('fici', u.x, u.y, u.z, (hx - u.x) / T, (hy - u.y) / T + 4.905 * T, (hz - u.z) / T); if (m) { m.sure = T; m.hx = hx; m.hy = hy; m.hz = hz; } S.ses('mancinik', k.x, k.y, k.z, 1, .95 + R() * .1); atesle(k);
   };
   const makineAdim = (k, w) => {
     const g = k.tas; if (g) { const c = Math.cos(g.yon), s = Math.sin(g.yon); k.x = g.x - k.tz * s; k.z = g.z + k.tz * c; k.y = g.y + k.ty; k.sag = g.sag; } if (!k.sag) return;
     if (!tayfaSag(k)) { k.kur = k.parla = 0; k.durum = 1; k.t = -1; if (!g && !k.yan) k.yan = .01; } // başsız kalan makine tutuşup yanar
-    if (k.yan > 0 && !g && (k.can < k.azami * .6 || !tayfaSag(k))) { k.birik += 13 * w; if (k.birik > 3) { const m = k.birik; k.birik = 0; k.vur(m, k.x, k.y + 1, k.z, 'yanma'); if (!k.sag) return; } } if (!tayfaSag(k)) return;
+    if (k.yan > 0 && !g && (k.can < k.azami * .6 || !tayfaSag(k))) { k.birik += 13 * w; if (k.birik > 3) { const m = k.birik; k.birik = 0; k.vur(m, k.x, k.y + 1, k.z, 'yanma'); if (!k.sag) return; } } if (!tayfaSag(k) || k.uyku) return;
     const once = k.ny + k.ne * 7 + k.kur * 31 + k.parla * 3; if (k.tur === 'mancinik') mancinikAdim(k, w); else balistaAdim(k, w); if (g || Math.abs(once - (k.ny + k.ne * 7 + k.kur * 31 + k.parla * 3)) > 1e-4) makineAyar(k);
   };
 
@@ -222,16 +228,20 @@
   // yıkılabilir yapı bir hedeftir; nisan: false olan ekranda halkalanmaz ama vurulunca sayılır
   const YID = [], YAD = { kule: 'Kule', sur: 'Sur', kapi: 'Kapı', ev: 'Ev', cadir: 'Çadır', yapi: 'Yapı' }, YANAN = { ev: 1, cadir: 1, kapi: 1 }; D.yapiHedef = id => YID[id] || null;
   D.yapiKoy = v => {
-    const id = sayi(v.id !== undefined ? v.id : KK.Yapi.koy(v.tur, v.x, v.y, v.z, v.yon || 0, { can: v.can, grup: v.grup })), q = id >= 0 ? KK.Yapi.durum(id) : null, sinif = v.sinif || 'yapi', boy = v.boy || q && q.h || 12, can = v.can || q && q.azami || 200;
-    const h = { ad: v.ad || YAD[sinif] || 'Yapı', tur: sinif, madde: v.madde || (YANAN[sinif] ? 'ahsap' : 'tas'), grup: v.grup || null, onem: v.onem || 1, yapi: id >= 0 ? id : undefined, x: v.x, y: v.y, z: v.z, sag: true, can, azami: can, r: v.r || q && q.r || 5, boy, p: { x: v.x, y: v.y + (v.oy || boy * .6), z: v.z }, say: v.say || null, atesler: null }; h.canli = () => h.sag;
+    const id = sayi(v.id !== undefined ? v.id : KK.Yapi.koy(v.tur, v.x, v.y, v.z, v.yon || 0, v)), q = id >= 0 ? KK.Yapi.durum(id) : null, sinif = v.sinif || 'yapi', boy = v.boy || q && q.h || 12, can = v.can || q && q.azami || 200;
+    const h = { ad: v.ad || YAD[sinif] || 'Yapı', tur: sinif, madde: v.madde || q && q.madde || (YANAN[sinif] ? 'ahsap' : 'tas'), grup: v.grup || null, onem: v.onem || 1, yapi: id >= 0 ? id : undefined, x: v.x, y: v.y, z: v.z, sag: true, can, azami: can, r: v.r || q && q.r || 5, boy, p: { x: v.x, y: v.y + (v.oy || boy * .6), z: v.z }, say: v.say || null, atesler: null, nisansiz: v.nisan === undefined && v.onem < .2 }; // çit, köprü gözü: patlama yıkar ama nişan oraya takılmaz
+    h.canli = () => h.sag;
     h.vur = (mk, x, y, z, tr, dx, dy, dz) => { if (!h.sag) return; if (h.yapi !== undefined) { KK.Yapi.hasar(h.yapi, mk, x, y, z, dx || 0, dy || 0, dz || 0, tr === 'nefes' ? 'ates' : tr); const s = KK.Yapi.durum(h.yapi); h.can = s ? s.yikik ? 0 : s.can : h.can - mk; } else h.can -= mk; if (h.can <= 0) D.yapiYik(h); };
     if (id >= 0) YID[id] = h; if (v.nisan !== false) S.hedefEkle(h); D.yapilar.push(h); return h;
   };
   D.yapiYik = h => {
     if (!h.sag) return; h.sag = false; h.can = 0; const p = h.p; if (h.yapi !== undefined) { const s = KK.Yapi.durum(h.yapi); if (s && !s.yikik) KK.Yapi.hasar(h.yapi, 99999, p.x, p.y, p.z, 0, -1, 0, 'top'); } else { KK.Efekt.patla(p.x, p.y, p.z, 1.1, 'tas'); KK.Efekt.toz(h.x, h.y, h.z, 9); }
-    S.oldurdu(h.tur, p.x, p.y, p.z, h.grup); if (h.say === 'ev') D.say.ev++; for (const k of D.makineler) if (k.sag && k.ust === h) makineYik(k); for (const m of D.mangalar) if (m.ust === h) for (const b of m.birim) if (b.var && !b.olu && b.m === m) ucur(b, (R() - .5) * 8, 3 + R() * 4, (R() - .5) * 8); // üstündekiler düşer
+    S.oldurdu(h.tur, p.x, p.y, p.z, h.grup, h.yapi !== undefined); if (h.say === 'ev') D.say.ev++; for (const k of D.makineler) if (k.sag && k.ust === h) makineYik(k); for (const m of D.mangalar) if (m.ust === h) for (const b of m.birim) if (b.var && !b.olu && b.m === m) ucur(b, (R() - .5) * 8, 3 + R() * 4, (R() - .5) * 8); // üstündekiler düşer
     if (h.atesler) { for (const a of h.atesler) KK.Efekt.alevSil(a); h.atesler = null; } KK.yay('yapiDustu', h);
+    if (h.tur !== 'kapi') for (const o of D.yapilar) if (o.sag && o.tur === 'kapi' && uz3(o.x - h.x, 0, o.z - h.z) < h.r * .6) D.yapiYik(o); // kapı evi çökerse kapı kanatları havada kalmaz
   };
+  // kulenin işaret ateşi sepeti (yapının kendi verisinde varsa), yoksa damın ortası
+  D.isaretYeri = (h, o) => { const q = h.yapi !== undefined ? KK.Yapi.durum(h.yapi) : null, T = q && KK.Yapi.turler && KK.Yapi.turler[q.tur], a = T && T.b && T.b.isaret; if (a) { const c = Math.cos(q.yon), s = Math.sin(q.yon); o.x = q.x + a[0] * c - a[2] * s; o.y = q.y + a[1]; o.z = q.z + a[0] * s + a[2] * c; } else { o.x = h.x; o.y = h.y + h.boy + 1; o.z = h.z; } return o; };
   KK.on('yikildi', d => { const h = d && YID[d.id]; if (h && h.sag) D.yapiYik(h); });
 
   /* ==================== gruplar ==================== */
@@ -240,16 +250,26 @@
   D.sag = grup => { let n = 0; for (let j = 0; j < 4; j++) { const L = LISTE[j]; for (let i = 0; i < L.length; i++) if (uye(L[i], grup) && L[i].canli()) n++; } return n; };
   D.toplam = grup => { let n = 0; for (let j = 0; j < 4; j++) { const L = LISTE[j]; for (let i = 0; i < L.length; i++) if (uye(L[i], grup)) n++; } return n; };
   D.yakin = (grup, x, y, z) => { let en = null, es = 1e12; for (let j = 0; j < 4; j++) { const L = LISTE[j]; if (j === 3 && en) break; for (let i = 0; i < L.length; i++) { const h = L[i]; if (!uye(h, grup) || !h.canli()) continue; if (h.nokta) h.nokta(h.p); const p = h.p, d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) + (p.z - z) * (p.z - z); if (d < es) { es = d; en = h; } } } return en; };
-  D.uyandir = grup => D.gez(grup, h => { h.uyanik = true; });
+  D.uyandir = grup => D.gez(grup, h => { h.uyanik = true; h.uyku = false; }); D.uyut = grup => D.gez(grup, h => { h.uyku = true; });
   const oldur = h => { if (h.birim) { for (const b of h.birim) if (b.var && b.m === h) birak(b); h.sag = 0; h.durum = 5; } else if (h.manga) kayikYik(h); else if (h.ekip) makineYik(h); else D.yapiYik(h); }; D.grupOldur = grup => D.gez(grup, h => { if (h.canli()) oldur(h); });
 
   /* ==================== kurma ==================== */
   D.kur = l => {
     const kim = {}, ust = v => v.ust !== undefined && kim[v.ust] || null; for (const v of l.yapilar || []) { const h = D.yapiKoy(v); if (v.kimlik !== undefined) kim[v.kimlik] = h; }
-    for (const v of l.makineler || []) { const h = ust(v), k = makineKur(Object.assign({}, v, { yapiNo: h && h.yapi !== undefined ? h.yapi : undefined })); k.ust = h; } for (const v of l.mangalar || []) mangaKur(v).ust = ust(v); for (const v of l.kayiklar || []) kayikKur(v);
-    for (const v of l.canlilar || []) for (let i = 0; i < (v.n || 1); i++) { const a = R() * TAU, r = Math.sqrt(R()) * (v.r || 12), x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r, y = yer(x, z); if (y > suY(x, z) + .3) { const b = dogur(v.tur, x, y, z, R() * TAU, null, 0); if (b) b.grup = v.grup || null; } }
+    // kapı kapı evinin içindedir: nişan yandan da kapıda kalsın, ev engel sayılmasın (eve değen top kapıyı da sarsar)
+    for (const k of D.yapilar) if (k.tur === 'kapi') for (const e of D.yapilar) if (e !== k && e.yapi !== undefined && e.r > k.r && uz3(e.x - k.x, 0, e.z - k.z) < e.r * .6) k.ev = e.yapi;
+    // üstüne konulan yapının kendi yuvaları varsa oraya: balista yeri, askerlerin durakları
+    const yuva = (h, ad) => { const L = h && h.yapi !== undefined && KK.Yapi[ad] ? KK.Yapi[ad](h.yapi) : null; return L && L.length ? L : null; }, sira = {};
+    for (const v of l.makineler || []) { const h = ust(v), o = Object.assign({}, v, { yapiNo: h && h.yapi !== undefined ? h.yapi : undefined }), Y = v.yuva === false ? null : yuva(h, 'balista'); if (Y) { const n = sira[v.ust] = (sira[v.ust] || 0) + 1, q = Y[(n - 1) % Y.length]; o.x = q.x; o.y = q.y; o.z = q.z; if (v.don === undefined) o.yon = q.yon; } makineKur(o).ust = h; } for (const v of l.mangalar || []) { const h = ust(v), Y = v.yuva === false ? null : yuva(h, 'durak'), m = mangaKur(Y ? Object.assign({}, v, { durak: Y }) : v); m.ust = h; if (h && h.yapi !== undefined) m.engel = h.yapi; } for (const v of l.kayiklar || []) kayikKur(v);
+    for (const v of l.canlilar || []) { // hayvanlar KK.Kal'ın sürüsünde yaşar; köylüleri biz yürütürüz
+      if (v.tur in HAYVAN && KK.Kal.suru) { const L = KK.Kal.suru(v.tur, v.x, yer(v.x, v.z), v.z, v.r || 12, v.n || 1); for (const id of L || []) { const q = KK.Kal.durum(id); if (!q) continue; let x = q.x, z = q.z; if (itis(x, q.y, z, .9) > .04) { x += IT.x * 1.1; z += IT.z * 1.1; KK.Kal.ayar(id, { x, y: yer(x, z), z }); } const b = dogur(v.tur, x, q.y, z, q.yon, null, 0, id, true); if (b) b.grup = v.grup || null; else KK.Kal.sil(id); } continue; }
+      for (let i = 0; i < (v.n || 1); i++) { let x = 0, y = 0, z = 0, tamam = false; for (let k = 0; k < 14 && !tamam; k++) { const a = R() * TAU, r = Math.sqrt(R()) * (v.r || 12); x = v.x + Math.cos(a) * r; z = v.z + Math.sin(a) * r; y = yer(x, z); tamam = y > suY(x, z) + .3 && itis(x, y, z, .6) < .04; } if (!tamam) continue; // evin içinde ve suda doğmaz
+        const b = dogur(v.tur === 'koylu' && i % 2 ? 'kadin' : v.tur, x, y, z, R() * TAU, null, 0); if (b) b.grup = v.grup || null; } }
+    for (const v of l.kuslar || []) if (KK.Kal.suru) KK.Kal.suru(v.tur, v.x, v.y || 26, v.z, v.r || 20, v.n || 6);
     for (const v of l.esyalar || []) S.esyaKoy(v.tur, v.x, v.y === undefined ? yer(v.x, v.z) : v.y, v.z, v); return kim;
   };
+  // bozgun: patron ölünce kaledekiler silahı bırakır, kaçışır
+  D.bozgun = () => { for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.olu || b.hayvan || b.sivil || b.isci || b.tas || b.durum >= KORK || R() < .35) continue; b.atis = -1; if (b.yer === 0 || b.yer === 1) kac(b, O.p.x, O.p.z); else durumla(b, KORK, 6 + R() * 6); } };
   D.durumla = durumla; D.birak = birak; D.ucur = ucur; D.yanSay = () => { let n = 0; for (const b of BR) if (b.var && b.durum === YAN) n++; return n; };
   D.adim = (dt, w) => { if (w === undefined) w = dt; t += w; D.t = t; no++; const G = D.kayiklar, K = D.makineler, L = D.mangalar; for (let i = 0; i < G.length; i++) kayikAdim(G[i], w); for (let i = 0; i < K.length; i++) makineAdim(K[i], w); for (let i = 0; i < L.length; i++) mangaAdim(L[i], w); for (let i = 0; i < BR.length; i++) if (BR[i].var) birimAdim(BR[i], w); };
   D.temizle = () => { for (const b of BR) if (b.var) birak(b); for (const k of D.makineler) if (k.id >= 0) KK.Arac.sil(k.id); for (const g of D.kayiklar) if (g.id >= 0) KK.Arac.sil(g.id); for (const L of LISTE) L.length = 0; YID.length = 0; for (const a in D.say) D.say[a] = 0; D.baris = false; D.yavas = 1; D.sonAtis = -99; jeton.bal[0] = jeton.bal[1] = jeton.man[0] = jeton.man[1] = -9; t = 0; };

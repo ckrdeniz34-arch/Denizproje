@@ -9,13 +9,13 @@
 (function (KK) {
   'use strict';
   const AD = 'kizil-kanat', isO = x => !!x && typeof x === 'object' && !Array.isArray(x), say = (x, d) => typeof x === 'number' && isFinite(x) ? x : d, kopya = o => JSON.parse(JSON.stringify(o)), BOLUM = KK.BOLUM = ['gol', 'liman', 'karli', 'firtina', 'kul'];
-  // geliştirmeler: carp[düzey] çarpan, bedel[düzey] sıradaki adımın koru
+  // geliştirmeler: carp[düzey] çarpan, bedel[düzey] sıradaki adımın koru. yazi tek satırdır (en çok 33 harf), yuvada altına başlık gelir
   KK.GUC = {
-    alev: { ad: 'Alev', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Alevin uzar, taşı bile kızdırır.' },
+    alev: { ad: 'Alev', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Alevin uzar, daha çabuk yakar.' },
     kor: { ad: 'Kor', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Nefesin daha geç tükenir.' },
     top: { ad: 'Ateş topu', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Topların daha geniş patlar.' },
-    pul: { ad: 'Pul', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Pulların kalınlaşır, daha çok dayanırsın.' },
-    kanat: { ad: 'Kanat', carp: [1, 1.08, 1.16, 1.25], bedel: [400, 650, 950], yazi: 'Daha hızlı uçar, daha sık yuvarlanırsın.' },
+    pul: { ad: 'Pul', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Daha çok yaraya dayanırsın.' },
+    kanat: { ad: 'Kanat', carp: [1, 1.08, 1.16, 1.25], bedel: [400, 650, 950], yazi: 'Hızlanır, daha sık yuvarlanırsın.' },
     kukre: { ad: 'Kükreme', carp: [1, 1.25, 1.55, 1.9], bedel: [400, 650, 950], yazi: 'Kükremen daha uzağı titretir.' },
   };
   // ejderhanın renkleri: ac(v) açık mı, yol: nasıl açılacağı
@@ -33,7 +33,7 @@
     const f = bos(); if (!isO(d)) return f; f.seq = Math.max(0, say(d.seq, 0)); f.sil = Math.max(0, say(d.sil, 0)); if (typeof d.cihaz === 'string' && d.cihaz) f.cihaz = d.cihaz; if (typeof d.renk === 'string' && KK.RENK[d.renk]) f.renk = d.renk;
     if (isO(d.kaz)) for (const k in d.kaz) { const n = Math.floor(say(d.kaz[k], 0)); if (n > 0) f.kaz[k] = n; } if (isO(d.guc)) for (const k in KK.GUC) { const n = Math.floor(say(d.guc[k], 0)); if (n > 0) f.guc[k] = Math.min(3, n); }
     if (isO(d.bolum)) for (const b in d.bolum) { const o = d.bolum[b]; if (!isO(o)) continue; const m = {}; if (isO(o.madalya)) for (const a in o.madalya) if (o.madalya[a]) m[a] = 1; f.bolum[b] = { bitti: Math.max(0, Math.floor(say(o.bitti === true ? 1 : o.bitti, 0))), yildiz: Math.min(3, Math.max(0, Math.floor(say(o.yildiz, 0)))), sure: Math.max(0, say(o.sure, 0)), madalya: m }; }
-    if (Array.isArray(d.biten)) f.biten = d.biten.filter(n => typeof n === 'number').slice(-24); if (isO(d.surec)) for (const b in d.surec) { const o = d.surec[b]; if (isO(o) && typeof o.no === 'number' && !f.biten.includes(o.no)) f.surec[b] = { no: o.no, asama: say(o.asama, 0), sn: say(o.sn, 0), veri: o.veri === undefined ? null : o.veri }; }
+    if (Array.isArray(d.biten)) f.biten = d.biten.filter(n => typeof n === 'number').slice(-24); if (isO(d.surec)) for (const b in d.surec) { const o = d.surec[b]; if (isO(o) && typeof o.no === 'number' && !f.biten.includes(o.no)) f.surec[b] = { no: o.no, asama: say(o.asama, 0), sn: say(o.sn, 0), z: say(o.z, 0), veri: o.veri === undefined ? null : o.veri }; }
     if (isO(d.gordu)) for (const a in d.gordu) if (d.gordu[a]) f.gordu[a] = 1; if (isO(d.ayar)) for (const a in VARSAYILAN) if (typeof d.ayar[a] === typeof VARSAYILAN[a] && d.ayar[a] === d.ayar[a]) f.ayar[a] = d.ayar[a]; return f; };
   // ---- birleştirme ---- a: bu telefon, b: öteki kopya. Sıra değişse de sonuç aynı içeriktir; yalnız zevk işleri (renk, ayar) son yazılandan gelir, ekran yönü ile görüntü düzeyi bu telefonunkidir
   const birles = K.birles = (a, b) => {
@@ -66,7 +66,7 @@
   // bölüm bitti: { yildiz, sure, madalya: { ad: 1 }, kor } -> { ilk, yeni: [ilk kez alınan madalyalar], rekor }
   K.bitir = (id, o) => { o = o || {}; const p = K.v.bolum[id] || (K.v.bolum[id] = { bitti: 0, yildiz: 0, sure: 0, madalya: {} }), ilk = !p.bitti, yeni = []; p.bitti++; p.yildiz = Math.max(p.yildiz, o.yildiz | 0); const s = say(o.sure, 0), rekor = s > 0 && (!p.sure || s < p.sure); if (rekor) p.sure = Math.round(s); for (const a in o.madalya || {}) if (o.madalya[a] && !p.madalya[a]) { p.madalya[a] = 1; yeni.push(a); } K.surecSil(id, true); if (KK.Oyun) KK.Oyun.yavrular = BOLUM.filter(b => bit(K.v, b)); const n = Math.floor(o.kor) || 0; if (n > 0) { denkle(); const c = K.v.cihaz; K.v.kaz[c] = (K.v.kaz[c] || 0) + n; } K.yaz(true); return { ilk, yeni, rekor }; };
   K.surec = id => { const s = K.v.surec[id]; return s && s.veri !== null && s.veri !== undefined ? s : null; };
-  K.surecYaz = (id, o) => { K.v.surec[id] = { no: o.no, asama: say(o.asama, 0), sn: Math.round(say(o.sn, 0)), veri: o.veri === undefined ? null : o.veri }; K.yaz(); };
+  K.surecYaz = (id, o) => { K.v.surec[id] = { no: o.no, asama: say(o.asama, 0), sn: Math.round(say(o.sn, 0)), z: Date.now(), veri: o.veri === undefined ? null : o.veri }; K.yaz(); };
   K.surecSil = (id, sus) => { const s = K.v.surec[id]; if (!s) return; K.v.biten = K.v.biten.concat(s.no).slice(-24); delete K.v.surec[id]; if (!sus) K.yaz(); };
   K.sil = () => { const s = K.v.seq, c = K.v.cihaz; K.v = bos(); K.v.cihaz = c; K.v.seq = s + 1; K.v.sil = s; if (KK.Oyun) KK.Oyun.yavrular = []; K.yaz(true); };
   K.ayarla = (ad, d) => { if (!(ad in VARSAYILAN) || KK.Ayar[ad] === d) return; KK.Ayar[ad] = d; KK.yay('ayar', KK.Ayar); K.yaz(); };

@@ -31,15 +31,18 @@ def _iz(U, V, W, x, y, z, dt, P):  # parçacığın dt önceki yeri (orta nokta 
     a = orn(U, xm + h5, ym, zm, P); b = orn(V, xm, ym + h5, zm, P); c = orn(W, xm, ym, zm + h5, P); return x - dt * a, y - dt * b, z - dt * c
 
 @njit(parallel=True, fastmath=True, cache=True)
-def tasi_hiz(A, U, V, W, dt, ox, oy, oz, P, T1, G, O):  # hızın bir bileşeni, MacCormack. ox oy oz: bileşenin hücre ortasına göre kayması. G: geldiği yer
+def tasi_hiz(A, U, V, W, dt, ox, oy, oz, P, yb, c0, T1, G, O):  # hızın bir bileşeni, MacCormack. c0: dışarıdaki duran havanın bu eksendeki hızı (açık sınırdan giren hava durgun girer; yoksa içeri giren akış kendi kendini hızlandırır). ox oy oz: bileşenin hücre ortasına göre kayması. G: geldiği yer
     nx, ny, nz = A.shape; dt = F(dt); ox = F(ox); oy = F(oy); oz = F(oz)
     for i in prange(nx):
         for j in range(ny):
             for k in range(nz):
-                x, y, z = _iz(U, V, W, i + ox, j + oy, k + oz, dt, P); x -= ox; y -= oy; z -= oz; G[i, j, k, 0] = x; G[i, j, k, 1] = y; G[i, j, k, 2] = z; T1[i, j, k] = orn(A, x, y, z, P)
+                x, y, z = _iz(U, V, W, i + ox, j + oy, k + oz, dt, P); x -= ox; y -= oy; z -= oz; G[i, j, k, 0] = x; G[i, j, k, 1] = y; G[i, j, k, 2] = z
+                T1[i, j, k] = F(c0) if (P == 0 and (x < 0 or x > nx - 1)) or (y < 0 and yb == 0) or y > ny - 1 or z < 0 or z > nz - 1 else orn(A, x, y, z, P)
     for i in prange(nx):
         for j in range(ny):
             for k in range(nz):
+                gx = G[i, j, k, 0]; gy = G[i, j, k, 1]; gz = G[i, j, k, 2]
+                if (P == 0 and (gx < 0 or gx > nx - 1)) or (gy < 0 and yb == 0) or gy > ny - 1 or gz < 0 or gz > nz - 1: O[i, j, k] = T1[i, j, k]; continue
                 x, y, z = _iz(U, V, W, i + ox, j + oy, k + oz, -dt, P); g = orn(T1, x - ox, y - oy, z - oz, P); d = T1[i, j, k] + F(.5) * (A[i, j, k] - g)
                 # sınırla: geldiği yerdeki sekiz komşunun arasında kalsın
                 i0, i1, _u = _k(G[i, j, k, 0], nx, P); j0, j1, _v = _k(G[i, j, k, 1], ny, 0); k0, k1, _w = _k(G[i, j, k, 2], nz, 0)
@@ -195,7 +198,7 @@ def _indir(Q, r, B, m):  # ince alanın kaba ızgaradaki ortalaması
                 B[i, j, k] = t * s
 
 @njit(parallel=True, fastmath=True, cache=True)
-def _yanma(Q, M, dt, tut, hiz, isi, is_, sogu, sogu0, sicak, D, r, gen, Do):  # yakıt yanar: ısı, is, genleşme; ışıma ile soğuma
+def _yanma(Q, M, dt, tut, hiz, isi, is_, sogu, sogu0, sicak, D, r, gen, Do, hava):  # yakıt yanar: ısı, is, genleşme; ışıma ile soğuma
     nx, ny, nz, K = Q.shape; dt = F(dt); s = F(1. / (r * r * r))
     for I in prange(D.shape[0]):
         for J in range(D.shape[1]):
@@ -207,19 +210,26 @@ def _yanma(Q, M, dt, tut, hiz, isi, is_, sogu, sogu0, sicak, D, r, gen, Do):  # 
                         for c in range(r):
                             i = I * r + a; j = J * r + b; k = L * r + c; T = Q[i, j, k, 0]; Y = Q[i, j, k, 1]; y = F(0)
                             if Y > 1e-4 and T > tut:
-                                y = min(Y, F(hiz) * dt * (F(.25) + T)); Y -= y; T += F(isi) * y; Q[i, j, k, 1] = Y; Q[i, j, k, 2] += F(is_) * y; t += y
+                                y = min(Y, F(hiz) * dt * (F(.25) + T) * (F(1) - F(hava) * min(Y, F(1)))); Y -= y;  # hava: havayla karışmamış yakıt yanamaz (0-1)
+                                T += F(isi) * y; Q[i, j, k, 1] = Y; Q[i, j, k, 2] += F(is_) * y; t += y
                             if T > 0:
                                 q = T / F(sicak); T -= dt * (F(sogu) * q * q * q * q + F(sogu0) * T); Q[i, j, k, 0] = max(T, F(0))
-                g = t * s * F(gen); D[I, J, L] = g / dt * Do
-                if g > 1e-5:  # genleşen gaz seyrelir: yakıt ve is azalır, sıcaklık kalır
-                    e = F(math.exp(-g))
-                    for a in range(r):
-                        for b in range(r):
-                            for c in range(r): Q[I * r + a, J * r + b, L * r + c, 1] *= e; Q[I * r + a, J * r + b, L * r + c, 2] *= e
+                D[I, J, L] = t * s * F(gen) / dt * Do
+
+@njit(parallel=True, fastmath=True, cache=True)
+def _seyrelt(Q, M, D, dt, r, P):  # genleşen gaz seyrelir: yakıt ve is azalır, sıcaklık kalır
+    nx, ny, nz, K = Q.shape; s = F(1. / r); dt = F(dt); h5 = F(.5)
+    for i in prange(nx):
+        for j in range(ny):
+            for bk in range(0, nz, 8):
+                if not M[i >> 3, j >> 3, bk >> 3]: continue
+                for k in range(bk, min(bk + 8, nz)):
+                    d = orn(D, (i + h5) * s - h5, (j + h5) * s - h5, (k + h5) * s - h5, P)
+                    if d > 1e-6: e = F(math.exp(-d * dt)); Q[i, j, k, 1] *= e; Q[i, j, k, 2] *= e
 
 class Akis:
     def __init__(s, n, ust=2, sinir=('a', 'a', 'a'), alan=3, tohum=1, sunger=(6, .35)):
-        s.sunger = sunger; s._sg = None
+        s.sunger = sunger; s._sg = None; s.cevre = [0., 0., 0.]  # cevre: pencere kaydıkça duran havanın görünen hızı
         s.n = nx, ny, nz = n; s.r = ust; s.sinir = sinir; s.P = nx if sinir[0] == 'd' else 0; s.t = 0.
         s.U = np.zeros((nx + 1, ny, nz), F); s.V = np.zeros((nx, ny + 1, nz), F); s.W = np.zeros((nx, ny, nz + 1), F); s.D = np.zeros(n, F)
         s.Q = np.zeros((nx * ust, ny * ust, nz * ust, alan), F); s._q1 = np.zeros_like(s.Q); s._q2 = np.zeros_like(s.Q); s._o = np.zeros((nx, ny, nz, 4), F); s._c = np.zeros((nx, ny, nz, 3), F); s._b = np.zeros(n, F); s._gy = np.zeros(s.Q.shape[:3] + (3,), F); s._m = np.zeros(tuple((m * ust + 7) // 8 for m in n), np.uint8)
@@ -247,11 +257,15 @@ class Akis:
         _dolu(s.Q, s._m, P); tasi_sk(s.Q, U, V, W, dt, r, P * r, 1 if s.b[1][0] == 0 else 0, s._m, s._q1, s._gy, s._q2, s.gur, s.gk, s.t * .9 % 64); s.Q, s._q2 = s._q2, s.Q
         # hız
         T = [np.empty_like(U), np.empty_like(V), np.empty_like(W)]; O = [np.empty_like(U), np.empty_like(V), np.empty_like(W)]
-        for A, t, o, k in ((U, T[0], O[0], (-.5, 0, 0)), (V, T[1], O[1], (0, -.5, 0)), (W, T[2], O[2], (0, 0, -.5))): tasi_hiz(A, U, V, W, dt, *k, P, t, np.empty(A.shape + (3,), F), o)
+        yb = 1 if s.b[1][0] == 0 else 0
+        for A, t, o, k, c in ((U, T[0], O[0], (-.5, 0, 0), s.cevre[0]), (V, T[1], O[1], (0, -.5, 0), s.cevre[1]), (W, T[2], O[2], (0, 0, -.5), s.cevre[2])): tasi_hiz(A, U, V, W, dt, *k, P, yb, c, t, np.empty(A.shape + (3,), F), o)
         s.U, s.V, s.W = O
         if P: s.U[-1] = s.U[0]
-        if surtunme: k = F(math.exp(-surtunme * dt)); s.U *= k; s.V *= k; s.W *= k
-        if yanma: _yanma(s.Q, s._m, dt, yanma.get('tut', .15), yanma.get('hiz', 1.), yanma.get('isi', 1.), yanma.get('is', .5), yanma.get('sogu', .5), yanma.get('sogu0', .0), yanma.get('sicak', 1.), s.D, r, yanma.get('gen', 0.), F(1))
+        if surtunme:
+            k = F(math.exp(-surtunme * dt))
+            for A, c in zip((s.U, s.V, s.W), s.cevre): A *= k; A += F(c) * (1 - k)
+        if yanma: _yanma(s.Q, s._m, dt, yanma.get('tut', .15), yanma.get('hiz', 1.), yanma.get('isi', 1.), yanma.get('is', .5), yanma.get('sogu', .5), yanma.get('sogu0', .0), yanma.get('sicak', 1.), s.D, r, yanma.get('gen', 0.), F(1), yanma.get('hava', 0.))
+        if yanma and yanma.get('gen', 0.): _seyrelt(s.Q, s._m, s.D, dt, r, P)
         if kaldirma or agirlik:
             b = np.empty(s.n, F); _indir(s.Q, r, b, 0); f = kaldirma * dt * b
             if agirlik: _indir(s.Q, r, b, 2); f -= agirlik * dt * b
@@ -266,17 +280,17 @@ class Akis:
                 N = s.n[i]; x = np.arange(N) + .5; d = np.full(N, 1e9)
                 if q in 'a': d = np.minimum(x, N - x)
                 if q == 'ka': d = N - x
-                f = lambda d: (np.clip(1 - d / m, 0, 1) ** 2 * g).astype(F); xi = (np.arange(N * s.r) + .5) / s.r; di = np.full(N * s.r, 1e9)
+                f = lambda d: (np.clip(1 - d / m, 0, 1) ** 2 * g).astype(np.float64); xi = (np.arange(N * s.r) + .5) / s.r; di = np.full(N * s.r, 1e9)
                 if q == 'a': di = np.minimum(xi, N - xi)
                 if q == 'ka': di = N - xi
-                s._sg.append((np.exp(-f(d)), np.exp(-f(di) * .6)))
+                s._sg.append((f(d), f(di) * .6))
         b = [(-1, 1, 1), (1, -1, 1), (1, 1, -1)]
         for i in range(3):
             if s.sinir[i] == 'd': continue
-            h, q = s._sg[i]; h = h.reshape(b[i])
-            for A in (s.U, s.V, s.W): L = [slice(None)] * 3; L[i] = slice(0, s.n[i]); A[tuple(L)] *= h
+            h, q = (np.exp(-x * dt).astype(F) for x in s._sg[i]); h = h.reshape(b[i])
+            for A, c in zip((s.U, s.V, s.W), s.cevre): L = [slice(None)] * 3; L[i] = slice(0, s.n[i]); A[tuple(L)] = A[tuple(L)] * h + F(c) * (1 - h)
             s.Q *= q.reshape(b[i] + (1,))
-    def kaydir(s, vx=0., vy=0., vz=0.): s.U += F(vx); s.V += F(vy); s.W += F(vz)  # bakılan pencere akışla birlikte gitsin
+    def kaydir(s, vx=0., vy=0., vz=0.): s.U += F(vx); s.V += F(vy); s.W += F(vz); s.cevre = [s.cevre[0] + vx, s.cevre[1] + vy, s.cevre[2] + vz]  # bakılan pencere akışla birlikte gitsin
     def enhiz(s): return float(max(np.abs(s.U).max(), np.abs(s.V).max(), np.abs(s.W).max()))
 
 def girdap_gurultusu(N, tohum=1, dalga=(5., 13.)):  # döngülü, ıraksamasız ince gürültü (N^3 x 3), ortalama büyüklüğü 1. dalga: hücre cinsinden dalga boyu aralığı
