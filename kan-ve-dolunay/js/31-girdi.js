@@ -22,7 +22,7 @@
     c.kx = dx; c.ky = dy; G.itme = d; const m = d < 8 ? 0 : d < 30 ? 0.12 + (d - 8) / 22 * 0.33 : 0.62 + Math.min(1, (d - 30) / 18) * 0.38; G.buyuk = m; G.x = d > 0 ? dx / d * m : 0; G.y = d > 0 ? -dy / d * m : 0; };
   G.birakHepsi = () => { par.clear(); G.x = G.y = G.buyuk = G.itme = 0; G.cubuk = null; for (const a in G.tus) { const b = G.tus[a]; b.basili = b.kaydi = false; b.bas = b.birak = -9; } KD.yay('cubuk', null); };
   G.kur = el => {
-    const yer = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const yer = KD.Ekran.nokta;
     const cubukAl = (p, x, y) => { p.rol = 'cubuk'; const bx = G.solak ? Math.min(x, G.W - 80) : Math.max(80, x), by = Math.min(G.H - 80, y); G.cubuk = { ox: x, oy: y, bx, by, kx: 0, ky: 0 }; G.kilit = false; KD.yay('cubuk', G.cubuk); };
     el.addEventListener('pointerdown', e => {
       if (!G.acik) return; const [x, y] = yer(e); if (e.pointerType === 'touch' && (Math.max(e.width || 0, e.height || 0) > 110)) return; try { el.setPointerCapture(e.pointerId); } catch (_) { } const p = { x, y, x0: x, y0: y, t0: t, son: performance.now(), rol: 'bak', b: null, kaydi: false }; const b = bul(x, y);

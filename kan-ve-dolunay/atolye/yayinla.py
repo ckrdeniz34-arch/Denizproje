@@ -1,13 +1,22 @@
 """Yayın klasörünü kurar: yayin/ altında index.html, css, js, lib, ses ve sıkıştırılmış veri (webp + gzip'li paketler).
-Çalıştır: python3 atolye/yayinla.py   (kan-ve-dolunay klasöründen; Pillow ve numpy ister)"""
+Çalıştır: python3 atolye/yayinla.py   (kan-ve-dolunay klasöründen; Pillow ve numpy ister)
+Yalnız betik ya da biçim değiştiyse: python3 atolye/yayinla.py betik   (bir saniye; veri paketleri olduğu gibi kalır)"""
 import os, re, json, gzip, base64, shutil, sys, numpy as np
 from PIL import Image
 K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, Y = K + '/veri/', K + '/yayin/'
 os.system(f'{sys.executable} {K}/atolye/liste.py')
 html = open(K + '/index.html', encoding='utf8').read(); js = re.findall(r'<script src="([^"]+)"', html); css = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)
+
+def betikler(liste_js):  # betikler iki dosyada: açılış resmi (küçük, en önce), sonra three.js, sonra oyunun kalanı. Kopan bağlantıda elli küçük dosyadan biri eksik kalmasın
+    oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = ['00-temel.js', '03-ortak.js', '44-baslik.js']; assert all(f in ad for f in once)
+    kat = lambda L: ''.join(f'/* ==== {f} ==== */\n{oku(f)}\n;\n' for f in L); os.makedirs(Y + 'js', exist_ok=True)
+    for f in [j for j in js if j.startswith('lib/')] + css: os.makedirs(os.path.dirname(Y + f), exist_ok=True); shutil.copy(f'{K}/{f}', Y + f)
+    open(Y + 'js/acilis.js', 'w', encoding='utf8').write(kat(once[:1]) + liste_js + kat(once[1:]) + "KD.Baslik.kur(document.getElementById('arayuz'));\n")
+    open(Y + 'js/oyun.js', 'w', encoding='utf8').write("KD.Baslik.ilerle(.06);\n" + kat([f for f in ad if f not in once]))
+    h, c = re.subn(r'(?:<script src="[^"]+"></script>\s*)+', '<script src="js/acilis.js"></script>\n<script src="lib/three.js"></script>\n<script src="js/oyun.js"></script>\n', html, count=1); assert c == 1 and h.count('<script src') == 3; open(Y + 'index.html', 'w', encoding='utf8').write(h)
+if 'betik' in sys.argv:
+    m = re.search(r'/\* yayin betiği üretir.*?\*/\nKD\.Y0 = .*?;\n', open(Y + 'js/acilis.js', encoding='utf8').read()); betikler(m.group(0)); print('betikler, biçim ve sayfa yenilendi; veri olduğu gibi'); sys.exit()
 shutil.rmtree(Y, ignore_errors=True); os.makedirs(Y + 'veri'); kaynak = ''.join(open(f'{K}/{j}', encoding='utf8').read() for j in js if not j.startswith('lib/'))
-for f in [j for j in js if j.startswith('lib/')] + css: os.makedirs(os.path.dirname(Y + f), exist_ok=True); shutil.copy(f'{K}/{f}', Y + f)
-os.makedirs(Y + 'js')
 if os.path.isdir(K + '/ses'): shutil.copytree(K + '/ses', Y + 'ses')
 # ---- kullanılan modeller: yerleşim dosyalarında ve oyun listesinde adı geçenler ----
 adlar = sorted({f[:-5] for f in os.listdir(V) if f.endswith('.json')}); kul = [a for a in adlar if re.search(r"""['"`/]%s['"`.]""" % re.escape(a), kaynak) or a in ('k_insan', 'k_kurtadam', 'k_kurt')]; print('modeller:', ' '.join(kul)); print('kullanilmayan:', ' '.join(a for a in adlar if a not in kul))
@@ -54,10 +63,5 @@ boyut = lambda p: sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.wal
 # ilk aşamanın baytı: başlık çubuğu buna göre dolar (dünya dokuları, iki kahraman, ilk paketler)
 ilkbayt = sum(os.path.getsize(f'{Y}veri/{f}') for f in os.listdir(Y + 'veri') if re.match(r'(zifir|ayaz)_', f) or f[:-5] in DOKU or f[:-7] in IKIZ and f.endswith('_a.webp') or f in [f'paket-{i}.json' for i in range(n1)])
 liste_js = '/* yayin betiği üretir: hangi dosya hangi pakette */\nKD.Y0 = ' + json.dumps(dict(liste=liste, kot=KOT, bayt=boyut(Y + 'veri'), ilk=ilkbayt, n1=n1), separators=(',', ':')) + ';\n'
-# ---- betikler iki dosyada: açılış resmi (küçük, en önce), sonra three.js, sonra oyunun kalanı. Kopan bağlantıda elli küçük dosyadan biri eksik kalmasın ----
-oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = ['00-temel.js', '03-ortak.js', '44-baslik.js']; assert all(f in ad for f in once)
-kat = lambda L: ''.join(f'/* ==== {f} ==== */\n{oku(f)}\n;\n' for f in L)
-open(Y + 'js/acilis.js', 'w', encoding='utf8').write(kat(once[:1]) + liste_js + kat(once[1:]) + "KD.Baslik.kur(document.getElementById('arayuz'));\n")
-open(Y + 'js/oyun.js', 'w', encoding='utf8').write("KD.Baslik.ilerle(.06);\n" + kat([f for f in ad if f not in once]))
-h, c = re.subn(r'(?:<script src="[^"]+"></script>\s*)+', '<script src="js/acilis.js"></script>\n<script src="lib/three.js"></script>\n<script src="js/oyun.js"></script>\n', html, count=1); assert c == 1 and h.count('<script src') == 3; open(Y + 'index.html', 'w', encoding='utf8').write(h)
+betikler(liste_js)
 fs = sorted(((os.path.getsize(os.path.join(d, f)), os.path.relpath(os.path.join(d, f), Y)) for d, _, q in os.walk(Y) for f in q), reverse=True); print('dosya', len(fs), 'toplam MB', round(boyut(Y) / 1e6, 2)); [print(f'{b / 1024:8.0f} KB {f}') for b, f in fs[:24]]

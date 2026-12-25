@@ -287,3 +287,12 @@ Altı inceleme ve dört ikinci göz botlarla ve gerçek dokunuşla ölçtü. Yuk
 - Kuşatma adım adım kaydedilir, yürüyüp gidilince bırakılır, dönünce kaldığı adımdan sürer. İkinci düello altıncı taştan sonradır.
 - Tutulma ayın ortasından büyür, hilal hiç çizilmez.
 - Yoldaş düşmanı %10 canın altına indirmez, canını da geri çıkarmaz.
+
+## Yan ekran (25 Aralık 2026)
+
+Oyuncu denedi ve oyunun yan oynanması gerektiğini söyledi. Ana ekran artık yataydır; dik ekran Ayarlar'da seçenek olarak durur. Önceki bölümlerde "dikey ana ekran" diyen yerlerde bu bölüm geçerlidir.
+
+- Telefonun ya da uygulamanın ekranı dikeyde kilitliyse sayfa dönmez. `KD.Ekran` (`js/03-ortak.js`) `#sahne`'yi çeyrek tur döndürür, oyunun kalanı kendini yatay bir ekranda bilir. Sayfa kendisi yatay geldiyse çevirmez.
+- Yön: telefonun tepesi solda (saatin tersine çevrilmiş telefon). Ayarlar'da "Ters yan" ve "Dik".
+- Yalnız telefonda (kısa kenar 600'den küçük ve dokunmatik) döner; tablet ve bilgisayar kendi yönünde kalır.
+- Çevrilmiş sahnenin alt kenarı telefonun yan kenarıdır, oradan içeri kaydırmak telefonda "geri" demektir: düğmeler 12 px yukarıda durur.

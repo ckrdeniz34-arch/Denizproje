@@ -4,6 +4,7 @@ Telefonda oynanan üç boyutlu, açık dünya bir savaş oyunu. Sonsuz bir geced
 
 ## Nasıl oynanır
 
+- **Telefonu yan tut**, tepesi solda kalsın. Uygulama ekranı dikeyde kilitlese bile oyun kendini yan çevirir (Ayarlar, Ekran: Yan, Ters yan, Dik).
 - **Sol başparmak** yürütür. Sonuna kadar itince koşu kendiliğinden depara döner (Ayaz dört ayağa iner).
 - **Sağ başparmak**: boş yerde sürükleyince bakış döner. SALDIR basılı tutulunca seri sürer. Yerdeki ışık beyazlayınca KAÇ.
 - **Zifir havanın efendisi**: ZIPLA iki kez, basılı tutunca süzülür, üçüncü basışta yarasa sürüsü olur. Sersemleyeni ısırır, kanla iyileşir.
@@ -22,7 +23,7 @@ Telefonda oynanan üç boyutlu, açık dünya bir savaş oyunu. Sonsuz bir geced
 | `atolye/` | Modelleri, dokuları, sesleri ve araziyi üreten Python betikleri; oyunu paketleyen `yayinla.py`; deneme araçları. |
 | `yayin/` | `python3 atolye/yayinla.py` çıktısı: telefona inen sıkıştırılmış oyun (yaklaşık 20 MB). Depoya konmaz, 75 saniyede yeniden kurulur. |
 
-Dosyaların sırası adlarındaki sayıdır: 00-10 temel ve yükleme, 20-29 çizim, 30-34 bölge, girdi, çarpışma, canlandırma, kamera, 35-39 kahraman, dövüş, birimler, savaş, liderler, 41-44 efekt, ses, arayüz, başlık, 45 yerleşim, 46 öykü, 47-50 kayıt, kalite, köyün küçük hayat belirtileri, akış, döngü. `03-ortak.js` başlıkla arayüzün ortak parçalarıdır.
+Dosyaların sırası adlarındaki sayıdır: 00-10 temel ve yükleme, 20-29 çizim, 30-34 bölge, girdi, çarpışma, canlandırma, kamera, 35-39 kahraman, dövüş, birimler, savaş, liderler, 41-44 efekt, ses, arayüz, başlık, 45 yerleşim, 46 öykü, 47-50 kayıt, kalite, köyün küçük hayat belirtileri, akış, döngü. `03-ortak.js` başlıkla arayüzün ortak parçalarıdır ve ekranın yönünü bilir: ölçü her yerde `KD.Ekran.w / h`'den, parmağın yeri `KD.Ekran.nokta(olay)`'dan, css'te yüzdeler `--vw / --vh`'den, çentik payı `--gu / --gs / --ga / --gl`'den okunur; `innerWidth`, `clientX`, `vw`, `env()` ve yön sorgusu başka yerde kullanılmaz.
 
 Yayında betikler iki dosyada toplanır: `acilis.js` (temel, ortak, başlık) en önce iner ve tutulan ayı hemen gösterir, `oyun.js` geri kalan her şeydir. Yükleme iki aşamalıdır: seçim ekranına yetecek kadarı, sonra kalanı arkada.
 
@@ -35,13 +36,14 @@ Depo kökünde `python3 -m http.server 8123` açıkken, `kan-ve-dolunay/` içind
 | `node atolye/kampanya.cjs index.html 1 2700 0.6 600` | Botla baştan sona vampir seferi, 600 saniyede bir sayfayı yenileyip kaydı sınar (2: kurt adam) |
 | `node atolye/iki_kayit.cjs index.html cikti` | Başlıktan dokunarak taraf değiştirir, iki kaydın da kaldığını sınar |
 | `node atolye/kayit_birim.js` | Kayıt birleştirme mantığının birim denemesi |
-| `node atolye/ekran.cjs index.html cikti ip15 1` | Bir telefonda bütün ekranların görüntüsü |
+| `node atolye/yan.cjs index.html 1 393 745` | Ekranı dikeyde kilitli telefonda gerçek dokunuş: çubuk, bakış, düğmeler, iki parmak, yön değiştirme |
+| `node atolye/ekran.cjs index.html cikti kilit 1` | Bir telefonda bütün ekranların görüntüsü (`kilit`, `kkilit`, `pkilit`: yan oynanan telefon; `ip15`: dik) |
 | `node atolye/foto.cjs index.html cikti.png 1 maden '["taskopru"]' 6,5,9` | Bir bölgeden oyun içi kareler |
 | `node atolye/acilis.cjs index.html cikti.png 2 1,3,5,9` | Açılış sahnesi kare kare |
 | `node atolye/fetih.cjs index.html cikti.png 1 2,3,4,5,6 260 520 .2 2 sislikoy` | Bir taşın uyanışı ve renk dalgası kare kare |
 | `node atolye/yavas.cjs yayin/index.html cikti 1.5 70 1,2,3,5,8,12` | Yavaş internette açılış (saniyede 1,5 MB, 70 ms gecikme) |
 | `node atolye/yuk.cjs dik` | Her bölgede çizim çağrısı ve üçgen sayısı |
-| `python3 atolye/yayinla.py` | `yayin/` klasörünü kurar |
+| `python3 atolye/yayinla.py` | `yayin/` klasörünü kurar (yalnız betik değiştiyse `betik` ekle, bir saniye sürer) |
 
 ## Kaynaklar
 
