@@ -1,7 +1,7 @@
 /* Kalabalık: aynı türden bütün savaşçılar tek çizimle. Kemik matrisleri işlemcide hesaplanıp bir dokuya yazılır, köşe gölgelendiricisi oradan okur. */
 (function (KD) {
   'use strict';
-  const T = THREE, K = KD.Kal = { turler: {}, birimler: [] }, KM = 64, SATIR = 72, EN = 16; // en çok kemik, satır (birim), örnek başına float
+  const T = THREE, K = KD.Kal = { turler: {}, birimler: [], yo: 1 }, KM = 64, SATIR = 72, EN = 16; // en çok kemik, satır (birim), örnek başına float
   K.kemik = new Float32Array(KM * 3 * 4 * SATIR);
   K.kur = () => { K.doku = KD.C.veriDoku(K.kemik, KM * 3, SATIR, T.RGBAFormat, T.FloatType, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); KD.U.uKemik = { value: K.doku }; };
   const VS = `in vec3 position; in vec3 aN; in vec2 uv; in uvec4 aKi; in vec4 aKw; in vec4 iP, iY, iR, iE; uniform mat4 projectionMatrix, viewMatrix; uniform highp sampler2D uKemik; uniform vec4 uKut;
@@ -31,13 +31,16 @@ void main(){ { float yk = distance(vP, uGoz); if (yk < 1.5 && fract(52.9829189 *
   K.sil = b => { const i = K.birimler.indexOf(b); if (i >= 0) K.birimler.splice(i, 1); };
   const yaz = (L, b) => { if (L.n * EN >= L.b.array.length) return; const a = L.b.array, o = L.n++ * EN; a[o] = b.x; a[o + 1] = b.y; a[o + 2] = b.z; a[o + 3] = b.olcek; a[o + 4] = Math.sin(b.yon); a[o + 5] = Math.cos(b.yon); a[o + 6] = b.satir; a[o + 7] = b.tas || 0; a[o + 8] = b.r; a[o + 9] = b.g; a[o + 10] = b.b; a[o + 11] = b.flas; a[o + 12] = b.erit; a[o + 13] = b.isi; a[o + 14] = b.isik; a[o + 15] = b.kenar; };
   // her karede: görünen birimlerin matrislerini ve örnek listelerini doldur (duruşlar önceden hesaplanmış olmalı)
+  // kendi de gölgesi de ekrana düşmeyen birimin derisi hesaplanmaz, gölge haritasına da girmez
+  const gonder = l => { l.g.instanceCount = l.n; l.me.visible = l.n > 0; if (l.n) { l.b.clearUpdateRanges(); l.b.addUpdateRange(0, l.n * EN); l.b.needsUpdate = true; } };
   K.guncelle = kam => {
-    let s = 0; for (const a in K.turler) { const t = K.turler[a]; if (!t.lod) continue; t.lod.forEach(l => { l.n = 0; }); if (t.golge) t.golge.n = 0; } const g = kam.position;
-    for (const b of K.birimler) { if (b.gizli || s >= SATIR) continue; const d = Math.hypot(b.x - g.x, b.y + 1 - g.y, b.z - g.z), gor = b.hep || KD.Arazi.kirp.intersectsSphere(K._kure(b)); if (!gor && d > 26) { b.satir = -1; continue; } b.satir = s++; KD.Har.deri(b.beden, K.kemik, b.satir * KM * 12); const L = b.tur.lod, i = b.enyakin ? 0 : Math.min(L.length - 1, d < 13 ? 0 : d < 34 ? 1 : 2); if (gor) yaz(L[i], b); if (b.tur.golge && d < 36) yaz(b.tur.golge, b); }
-    for (const a in K.turler) { const t = K.turler[a]; t.lod.concat(t.golge || []).forEach(l => { l.g.instanceCount = l.n; l.me.visible = l.n > 0; if (l.n) { l.b.clearUpdateRanges(); l.b.addUpdateRange(0, l.n * EN); l.b.needsUpdate = true; } }); }
+    let s = 0; for (const a in K.turler) { const t = K.turler[a]; if (!t.lod) continue; for (const l of t.lod) l.n = 0; if (t.golge) t.golge.n = 0; } const g = kam.position, fr = KD.Arazi.kirp, L0 = 13 * K.yo, L1 = 34 * K.yo;
+    for (const b of K.birimler) { if (b.gizli || s >= SATIR) continue; const d = Math.hypot(b.x - g.x, b.y + 1 - g.y, b.z - g.z), gor = b.hep || fr.intersectsSphere(K._kure(b)), gol = !!b.tur.golge && d < 36 && (gor || fr.intersectsSphere(golgeKure(b))); if (!gor && !gol) { b.satir = -1; continue; } b.satir = s++; KD.Har.deri(b.beden, K.kemik, b.satir * KM * 12); const L = b.tur.lod; if (gor) yaz(L[b.enyakin ? 0 : Math.min(L.length - 1, d < L0 ? 0 : d < L1 ? 1 : 2)], b); if (gol) yaz(b.tur.golge, b); }
+    for (const a in K.turler) { const t = K.turler[a]; if (!t.lod) continue; for (const l of t.lod) gonder(l); if (t.golge) gonder(t.golge); }
     if (s) yukle(s); K.sayi = s;
   };
   // yalnız kullanılan satırları tek seferde gönder
   const yukle = s => { const r = KD.C.r, g = r.getContext(), p = r.properties.get(K.doku); if (!p.__webglTexture) { K.doku.needsUpdate = true; return; } const st = r.state; st.bindTexture(g.TEXTURE_2D, p.__webglTexture); st.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); st.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); st.pixelStorei(g.UNPACK_ALIGNMENT, 4); st.pixelStorei(g.UNPACK_ROW_LENGTH, 0); st.pixelStorei(g.UNPACK_SKIP_PIXELS, 0); st.pixelStorei(g.UNPACK_SKIP_ROWS, 0); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, KM * 3, s, g.RGBA, g.FLOAT, K.kemik); };
-  const kure = new T.Sphere(); K._kure = b => { kure.center.set(b.x, b.y + 1.1 * b.olcek, b.z); kure.radius = 1.9 * b.olcek; return kure; };
+  // gövdenin gölgesi ayın tersine, yaklaşık üç metre uzanır
+  const kure = new T.Sphere(), golgeKure = b => { const y = KD.U.uAyYon.value, u = 1.1 * b.olcek / Math.max(.2, y.y); kure.center.set(b.x - y.x * u, b.y, b.z - y.z * u); kure.radius = 3.4 * b.olcek; return kure; }; K._kure = b => { kure.center.set(b.x, b.y + 1.1 * b.olcek, b.z); kure.radius = 1.9 * b.olcek; return kure; };
 })(window.KD);

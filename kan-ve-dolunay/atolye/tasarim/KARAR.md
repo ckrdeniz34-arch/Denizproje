@@ -296,3 +296,7 @@ Oyuncu denedi ve oyunun yan oynanması gerektiğini söyledi. Ana ekran artık y
 - Yön: telefonun tepesi solda (saatin tersine çevrilmiş telefon). Ayarlar'da "Ters yan" ve "Dik".
 - Yalnız telefonda (kısa kenar 600'den küçük ve dokunmatik) döner; tablet ve bilgisayar kendi yönünde kalır.
 - Çevrilmiş sahnenin alt kenarı telefonun yan kenarıdır, oradan içeri kaydırmak telefonda "geri" demektir: düğmeler 12 px yukarıda durur.
+- **Oyun ekranı yatayda:** sol üstte can ve öfke çubukları, altlarında haber sütunu (akın şeridi, söz, hatıra; en çok 372 px geniş). Üst ortada yalnız büyük düşmanın çubuğu. Sağ üst köşede Duraklat, solunda savaş ayı, onun solunda dokuz taş. Orta oyuna aittir: ad kartı 81-172 px, ipucu 137-169 px arasında, kahramanın başının (185 px) üstünde kalır. Şerit ile söz üst üste durabilir, ad kartı onlarla sırayla görünür, yarıda kesilen söz karttan sonra yeniden gelir.
+- **Yatay düğmeler** (sağdan, alttan, çap; u ile çarpılır): SALDIR 96/80/80, KAÇ 178/50/58, ZIPLA 66/166/62, güç 1 180/124/54, güç 2 152/190/54, büyük güç 97/232/60, Duraklat köşeden 34/34/44. Köşeye uzaklıkları 24-48 mm, en dar aralık 13 px. 360 px'lik ekranda bile büyük güç üst sıraya değmez.
+- **Başlık yatayda:** kale ile ulu ağaç iki kenarı çerçeveler, logo ikisinin arasında, ay üstünde açıkta. Seçilen kahraman ayın altına, ortaya gelir; adı ve düğmesi kendi yanındadır. Kayıtlı oyunun ekranı ikiye ayrılır: solda logo ve düğmeler, sağda kahraman ile ay.
+- **Dokuz taş yatayda:** solda taşlar, sağda seçilen yerin sayfası ve *Yolu göster* düğmesi.
