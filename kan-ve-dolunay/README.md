@@ -18,11 +18,13 @@ Telefonda oynanan üç boyutlu, açık dünya bir savaş oyunu. Sonsuz bir geced
 | Yer | İçinde |
 |---|---|
 | `index.html`, `js/`, `css/`, `ses/`, `lib/` | Oyun. Derleme yok, her dosya olduğu gibi okunur. `lib/three.js` hazır kütüphanedir (three.js r188, MIT). |
-| `veri/` | Modeller, dokular, hareketler, vadinin yüksekliği. Ham dosyalar depoya konmaz, `atolye/` üretir. |
+| `veri/` | Modeller, dokular, hareketler, vadinin yüksekliği: `atolye/` betiklerinin ürettiği ham dosyalar. |
 | `atolye/` | Modelleri, dokuları, sesleri ve araziyi üreten Python betikleri; oyunu paketleyen `yayinla.py`; deneme araçları. |
-| `yayin/` | `python3 atolye/yayinla.py` çıktısı: telefona inen sıkıştırılmış oyun. |
+| `yayin/` | `python3 atolye/yayinla.py` çıktısı: telefona inen sıkıştırılmış oyun (yaklaşık 20 MB). Depoya konmaz, 75 saniyede yeniden kurulur. |
 
-Dosyaların sırası adlarındaki sayıdır: 00-10 temel ve yükleme, 20-29 çizim, 30-34 bölge, girdi, çarpışma, canlandırma, kamera, 35-39 kahraman, dövüş, birimler, savaş, liderler, 41-44 efekt, ses, arayüz, başlık, 45 yerleşim, 46 öykü, 47-50 kayıt, kalite, akış, döngü.
+Dosyaların sırası adlarındaki sayıdır: 00-10 temel ve yükleme, 20-29 çizim, 30-34 bölge, girdi, çarpışma, canlandırma, kamera, 35-39 kahraman, dövüş, birimler, savaş, liderler, 41-44 efekt, ses, arayüz, başlık, 45 yerleşim, 46 öykü, 47-50 kayıt, kalite, köyün küçük hayat belirtileri, akış, döngü. `03-ortak.js` başlıkla arayüzün ortak parçalarıdır.
+
+Yayında betikler iki dosyada toplanır: `acilis.js` (temel, ortak, başlık) en önce iner ve tutulan ayı hemen gösterir, `oyun.js` geri kalan her şeydir. Yükleme iki aşamalıdır: seçim ekranına yetecek kadarı, sonra kalanı arkada.
 
 ## Deneme araçları
 
@@ -36,6 +38,8 @@ Depo kökünde `python3 -m http.server 8123` açıkken, `kan-ve-dolunay/` içind
 | `node atolye/ekran.cjs index.html cikti ip15 1` | Bir telefonda bütün ekranların görüntüsü |
 | `node atolye/foto.cjs index.html cikti.png 1 maden '["taskopru"]' 6,5,9` | Bir bölgeden oyun içi kareler |
 | `node atolye/acilis.cjs index.html cikti.png 2 1,3,5,9` | Açılış sahnesi kare kare |
+| `node atolye/fetih.cjs index.html cikti.png 1 2,3,4,5,6 260 520 .2 2 sislikoy` | Bir taşın uyanışı ve renk dalgası kare kare |
+| `node atolye/yavas.cjs yayin/index.html cikti 1.5 70 1,2,3,5,8,12` | Yavaş internette açılış (saniyede 1,5 MB, 70 ms gecikme) |
 | `node atolye/yuk.cjs dik` | Her bölgede çizim çağrısı ve üçgen sayısı |
 | `python3 atolye/yayinla.py` | `yayin/` klasörünü kurar |
 

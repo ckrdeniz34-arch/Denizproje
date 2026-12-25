@@ -27,6 +27,7 @@ KD.VERI = {
   },
   can: { komutan: 900, elci: 400, rakip: 2600, rakipPay: [0.65, 0.8, 1], lider: 12000, kafes: 60, makara: 300 },
   denge: { komutan: 240, elci: 120, rakip: 420, lider: 420 },
+  iri: { 1: { komutan: [1500, 380], rakip: [5000, 700] }, 2: { komutan: [2600, 600], rakip: [9000, 1200] }, pay: 0.22 }, // oyuncunun tarafına göre [can, denge]; pay: bir bitirişin götürdüğü
   tas: { adM: 90, dalgaPayi: 75, komutanEsigi: 60, komutanPayi: 25, dokunSn: 1, uyandirSn: 1, kendiSn: 4, kalanEsik: 4, tikanmaM: 45, tikanmaSn: 12, birakmaM: 110, hatirlaSn: 180 },
   renk: { hiz1: 38, r1: 120, hiz2: 95, rMax: 365, bitkiSn: 0.4, enCokDalga: 2, kameraGeri: 26, kameraYukari: 14, bakisDerece: -22, atlaSn: 2.5, topluSn: 6.3 },
   ay: { sure: 2.2, tasma: 0.12, tasmaSn: 1.3, durak: [[0, "#E8F0FF"], [0.25, "#F3E6CF"], [0.5, "#F0B98A"], [0.75, "#D85A3C"], [1, "#B3121F"]], isik: ["#C9DBFF", "#FF9A86"], isikPay: 0.7 },
@@ -54,8 +55,8 @@ KD.VERI = {
   tutulma: { bolge: 5, kararmaSn: 6, gecisM: 350, evDusman: "8S4F", liderCanTabani: 0.8, sahneSn: 25, dusukCan: 30, kalkSn: 2, ultiSn: 25, temizlik: "16S4F", temizlikCan: 0.5, isinAra: 0.4 },
   kusatma: { gerekli: 7, yakin: 8, uzak: 24, isinAra: 0.9, okAra: 2.4, okR: 2.5, yolGrup: ["6S2F", "5S3F1R"], makara: 2, makaraX: 18, makaraGrup: "3S2F", avlu: ["8S4F", "6S3F2R2H"], sekizinci: 1, dokuzuncu: 0.9 },
   lider: { // uyari: şeklin görünmesinden ilk vuruşa kadar. ara: ilk vuruşa göre öteki vuruşlar. hasar: tam canın yüzdesi. acik: sana kalan boşluk. mor: durdurulamaz. dizi: evre evre hamle sırası
-    faz: [1, 0.65, 0.30], fazIyilesme: 40, bitirici: 0.35, ara: 0.9,
-    1: { ad: "Lâl Hatun", boy: 1.15, hamle: {
+    faz: [1, 0.65, 0.30], fazIyilesme: 40, bitirici: 0.22, bedava: 0.12, ara: 0.9,
+    1: { ad: "Lâl Hatun", can: 32000, denge: 1800, boy: 1.15, hamle: {
       ucadim: { klip: "sword-regular-combo", uyari: 0.95, ara: [0, 0.5, 1.3], hasar: [7, 7, 12], menzil: 3.6, aci: 120, acik: 1.4 },
       atilim: { klip: "sword-dash-rm", uyari: 0.95, ara: [0], hasar: [15], menzil: 14, en: 1.6, acik: 1.2, sutunSersem: 2.5 },
       diken: { klip: "spell-simple-enter", uyari: 1.05, ara: [0], hasar: [6], adet: [5, 7, 9], aci: [70, 90, 110], hiz: 13, acik: 1.5 },
@@ -64,7 +65,7 @@ KD.VERI = {
       ayna: { klip: "run-stealth", uyari: 1.2, ara: [0, 1.1, 2.2, 3.3], hasar: [10, 10, 10, 10], kopya: 3, bulma: 0.6, sersem: 4.5, acik: 1.0 },
       ay: { klip: "levitate-entrance", uyari: 1.9, ara: [0], hasar: [28], mor: 1, supurme: 270, sure: 4.5, sutun: 4, sersem: 5.5, acik: 0 } },
       dizi: [["ucadim", "atilim", "ucadim", "diken", "sis"], ["atilim", "ayna", "ucadim", "diken", "sis", "atilim"], ["ay", "atilim", "ucadim", "diken", "sis", "ucadim"]] },
-    2: { ad: "Karayel", boy: 1.8, hamle: {
+    2: { ad: "Karayel", can: 16000, denge: 1000, boy: 1.8, hamle: {
       pence: { klip: "zombie-scratch", uyari: 0.95, ara: [0, 0.55], hasar: [9, 9], menzil: 4.2, aci: 140, acik: 1.3 },
       sicrayis: { klip: "jump-attack", uyari: 1.3, ara: [0], hasar: [15], mor: 1, menzil: 16, r: 3.2, kilit: 0.5, acik: 1.7 },
       sarsinti: { klip: "attack-ground-pound", uyari: 1.1, ara: [0], hasar: [12], mor: 1, halka: 18, hiz: 12, acik: 1.6 },

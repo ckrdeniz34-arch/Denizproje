@@ -126,17 +126,22 @@ def basak():
     """ayakta buğday: 4 x 2.6 m, x boyunca sıralar. Her sıra üst kenarı diş diş tek şerit (dokusu dikey saplar), aralara ağır başlar serpili. Rüzgârda dalgalanır. Tek yüzlüdür: yerleşim dosyası malzemesini çift yüzlü yapar"""
     s = Yapi('basak', 26); q = np.random.default_rng(8); R = A((1.27, 1.10, .70)); vz = lambda z: .085 + np.clip(z, 0, 1.25) / 1.25 * .155 # dokunun tek saz katında kal: yatay bant çıkmasın
     def sira(y, dis, h0, h1, lod, ton, kisa=1.0):
-        P, C = [], []; n = dis; x = -2.05; k = []
-        while x < 2.0: w = 4.1 / n * q.uniform(.7, 1.3); k.append((x, x + w)); x += w
+        P, C = [], []; n = dis if lod == '0' else 0; x = -2.05; k = []
+        while n and x < 2.0: w = 4.1 / n * q.uniform(.7, 1.3); k.append((x, x + w)); x += w
         for x0, x1 in k:
             u = abs((x0 + x1) / 2) / 2.05; h = q.uniform(h0, h1) * kisa * (1 - .42 * max(0, (u - .80) / .20) ** 1.3); o = q.uniform(-.05, .05); eg = q.uniform(-.09, .12); om = h * q.uniform(.50, .74); a, b_ = A([x0 - .015, y + o, -.55]), A([x1 + .015, y + o, -.55]); c, e = A([x1 + .02, y + o * 1.4, om]), A([x0 - .02, y + o * 1.4, om]); t = A([(x0 + x1) / 2 + eg, y + o * 1.8, h]); al, or_, us = ton * .46, ton * .86, ton * 1.22
             for f, cc in (([a, b_, c], (al, al, or_)), ([a, c, e], (al, or_, or_)), ([e, c, t], (or_, or_, us))): P += [f]; C += [[[v] * 3 for v in cc]]
             if lod == '0' and q.random() < .42: # öne eğilmiş ağır başak
                 b0 = A([(x0 + x1) / 2 + q.uniform(-.05, .05), y - .06, h * q.uniform(.72, .92)]); d = A([q.uniform(-.09, .12), q.uniform(-.10, .02), .24]); w = A([.035, 0, 0]); m = b0 + d * .45
                 for f in ([b0, m + w, b0 + d], [b0, b0 + d, m - w]): P += [f]; C += [[[ton * 1.27] * 3] * 3]
+        if lod == '1': # uzak: sıranın gövdesi tek şerit, yalnız diş diş uçlar ayrı üçgen
+            xs = np.linspace(-2.07, 2.07, 4); om = [q.uniform(.56, .70) * h1 * kisa * (.80 if i in (0, 3) else 1.0) for i in range(4)]; al, or_, us = ton * .46, ton * .88, ton * 1.22; yo = q.uniform(-.04, .04)
+            for i in range(3): a, b_, c, e = A([xs[i], y, -.55]), A([xs[i + 1], y, -.55]), A([xs[i + 1], y + yo, om[i + 1]]), A([xs[i], y + yo, om[i]]); P += [[a, b_, c], [a, c, e]]; C += [[[al] * 3, [al] * 3, [or_] * 3], [[al] * 3, [or_] * 3, [or_] * 3]]
+            ke = np.concatenate([[-2.07], np.sort(q.uniform(-1.95, 1.95, dis - 1) * .35 + np.linspace(-1.85, 1.85, dis - 1) * .65), [2.07]]); yk = lambda x_: float(np.interp(x_, xs, om))
+            for x0, x1 in zip(ke[:-1], ke[1:]): u = abs((x0 + x1) / 2) / 2.05; h = max(q.uniform(h0, h1) * kisa * (1 - .42 * max(0, (u - .80) / .20) ** 1.3), yk((x0 + x1) / 2) + .10); P += [[A([x0 - .02, y + yo, yk(x0) - .03]), A([x1 + .02, y + yo, yk(x1) - .03]), A([(x0 + x1) / 2 + q.uniform(-.08, .11), y + yo * 1.6, h])]]; C += [[[or_] * 3, [or_] * 3, [us] * 3]]
         P = A(P); C = A(C).reshape(-1, 3) * R; V = P.reshape(-1, 3); uv = np.stack([V[:, 0] / .95 + y * .37, vz(V[:, 2])], 1).reshape(-1, 3, 2); s.ekle(P, 'saz', uv=uv, renk=lambda _: C, N=np.tile(A([0, 0, 1.0]), (len(P) * 3, 1)).reshape(-1, 3, 3), ruzgar=lambda V: np.clip(V[:, 2] / 1.2, 0, 1) ** 1.4 * .9, lod=lod)
     for j in range(5): sira(-1.04 + j * .52, 40, .82, 1.27, '0', q.uniform(.90, 1.08), .80 if j in (0, 4) else 1.0)
-    for j in range(4): sira(-1.0 + j * .66, 21, .84, 1.24, '1', q.uniform(.92, 1.05), .82 if j in (0, 3) else 1.0)
+    for j in range(3): sira(-.92 + j * .92, 18, .86, 1.24, '1', q.uniform(.92, 1.05), .90 if j in (0, 2) else 1.0)
     return s
 def korkuluk():
     """korkuluk, 2.3 m: yırtık palto, çuval baş, geniş şapka; gözleri toprağın sahibinin renginde yanar. Önü -y"""

@@ -19,6 +19,10 @@ def webp(ad, q, enb=0):
     im.save(Y + 'veri/' + ad + '.webp', quality=q, method=6, alpha_quality=100, exact=True)
 for ad, q in DOKU.items():
     if os.path.exists(V + ad + '.png'): webp(ad, q)
+# alfasında veri taşıyanlar ikiye ayrılır: iPhone'un resim çözücüsü alfası 0 olan noktanın rengini siler (js/40-varlik.js: ikiz)
+IKIZ = ('arazi1', 'arazi2', 'yaprak')
+for ad in IKIZ:
+    r, g, b, a = Image.open(V + ad + '.png').convert('RGBA').split(); Image.merge('RGB', (r, g, b)).save(f'{Y}veri/{ad}.webp', quality=DOKU[ad], method=6); a.convert('RGB').save(f'{Y}veri/{ad}_a.webp', method=6, **(dict(quality=90) if ad == 'arazi1' else dict(lossless=True, quality=100)))
 for a in kul:
     for s, q in (('renk', 86), ('normal', 88), ('ek', 84)):
         if os.path.exists(f'{V}{a}_{s}.png'): webp(f'{a}_{s}', q, 0 if s == 'renk' else 512)  # normal ve ek dokular 512: grafik belleği
@@ -48,7 +52,7 @@ for a in sira:
 yaz()
 boyut = lambda p: sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(p) for f in fs)
 # ilk aşamanın baytı: başlık çubuğu buna göre dolar (dünya dokuları, iki kahraman, ilk paketler)
-ilkbayt = sum(os.path.getsize(f'{Y}veri/{f}') for f in os.listdir(Y + 'veri') if re.match(r'(zifir|ayaz)_', f) or f[:-5] in DOKU or f in [f'paket-{i}.json' for i in range(n1)])
+ilkbayt = sum(os.path.getsize(f'{Y}veri/{f}') for f in os.listdir(Y + 'veri') if re.match(r'(zifir|ayaz)_', f) or f[:-5] in DOKU or f[:-7] in IKIZ and f.endswith('_a.webp') or f in [f'paket-{i}.json' for i in range(n1)])
 liste_js = '/* yayin betiği üretir: hangi dosya hangi pakette */\nKD.Y0 = ' + json.dumps(dict(liste=liste, kot=KOT, bayt=boyut(Y + 'veri'), ilk=ilkbayt, n1=n1), separators=(',', ':')) + ';\n'
 # ---- betikler iki dosyada: açılış resmi (küçük, en önce), sonra three.js, sonra oyunun kalanı. Kopan bağlantıda elli küçük dosyadan biri eksik kalmasın ----
 oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = ['00-temel.js', '03-ortak.js', '44-baslik.js']; assert all(f in ad for f in once)

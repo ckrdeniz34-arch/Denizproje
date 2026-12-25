@@ -7,7 +7,7 @@
   KD.Yer.push({ ad: 'gulbahcesi', modeller: [['saray', { adet: 1, uzak: 480, lod: 60 }], ['gul_meydan', { adet: 1, uzak: 260, lod: 45, golge: false }], ['gul_kemeri', { adet: 7, uzak: 200, lod: 24 }], ['gul_vazosu', { adet: 10, uzak: 150, lod: 22 }], ['cit', { adet: 60, uzak: 230, lod: 38 }], ['gul_cali', { adet: 170, uzak: 110, lod: 20 }]],
     koy() {
       const V = KD.Varlik, r = KD.M.RNG(303), L = (x, y, z, R, o) => KD.Isiklar.push(Object.assign({ x, y: KD.Arazi.y(x, z) + y, z, r: R || 9, alev: 1 }, o));
-      V.koy('saray', -265, -306, 0.3165); V.koy('gul_meydan', TAS[0], TAS[1], 0.3201);
+      for (const q of V.yap.cit.carp) q.ince = 1; V.koy('saray', -265, -306, 0.3165); V.koy('gul_meydan', TAS[0], TAS[1], 0.3201);
       // yedi kemer, taşın güneydoğusundaki nöbetten havuza düz çizgi
       const kx = NOBET[0][0] - TAS[0], kz = NOBET[0][1] - TAS[1], kb = Math.hypot(kx, kz), ux = kx / kb, uz = kz / kb, ky = Math.atan2(ux, uz); for (let i = 0; i < 7; i++) { const t = 16.6 + i * 3.9; V.koy('gul_kemeri', TAS[0] + ux * t, TAS[1] + uz * t, ky); }
       // çit sıraları: üç nöbet yolunun iki yanında, yollara değmeden

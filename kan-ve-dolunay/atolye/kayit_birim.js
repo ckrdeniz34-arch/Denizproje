@@ -1,7 +1,8 @@
 // kayıt mantığının birim denemesi (tarayıcısız)
 const fs=require('fs'),vm=require('vm'); const depo={}; global.localStorage={getItem:k=>k in depo?depo[k]:null,setItem:(k,v)=>{depo[k]=v;}}; global.document={addEventListener(){},hidden:false}; global.window=global; global.addEventListener=()=>{}; const M={clamp:(x,a,b)=>x<a?a:x>b?b:x};
 global.KD={M,yay(){},on(){},Ayar:{ses:1}}; vm.runInThisContext(fs.readFileSync('js/47-kayit.js','utf8')); const K=KD.Kayit; let h=0; const e=(a,b,m)=>{ if(JSON.stringify(a)!==JSON.stringify(b)){h++;console.log('HATA',m,JSON.stringify(a),JSON.stringify(b));} };
-const oyun=(no,t,sn)=>({no,taraf:t,sn,sahip:{a:1}}); K.yukle(); e(K.var(),false,'boş');
+const oyun=(no,t,sn)=>({no,taraf:t,sn,alinan:1,sahip:{a:1}}); K.yukle(); e(K.var(),false,'boş');
+K.d.oyun={no:8,taraf:1,sn:40,alinan:0,sahip:{a:1}}; e(K.var(),false,'taşsız oyun baştan başlar'); K.d.oyun.oyku={bayrak:{ders:1}}; e(K.var(),true,'dersi bitmiş oyun sürer'); K.d.oyun=null;
 K.d.oyun=oyun(1,1,100); K.gec(2,true); e(K.d.oyun,null,'yeni kurt'); e(K.oyunu(1).no,1,'vampir yanda'); K.d.oyun=oyun(2,2,50); K.gec(1); e(K.d.oyun.no,1,'vampire dön'); e(K.d.yan[2].no,2,'kurt yanda'); e(K.d.yan[1]===undefined,true,'yan temiz'); K.gec(1,true); e(K.d.oyun,null,'vampir baştan'); e(K.oyunu(2).no,2,'kurt duruyor');
 const T=o=>K.tamam(Object.assign({v:1,gecmis:{zafer:{}},ayar:{}},o)); let m=K.birles(T({seq:5,oyun:oyun(1,1,300),yan:{2:oyun(2,2,80)}}),T({seq:9,oyun:oyun(2,2,60),yan:{1:oyun(1,1,200)}})); e([m.oyun.no,m.oyun.sn,m.yan[1].sn],[2,80,300],'her tarafın ilerisi'); 
 m=K.birles(T({seq:9,oyun:null,biten:[1]}),T({seq:5,oyun:oyun(1,1,300)})); e([m.oyun,Object.keys(m.yan).length],[null,0],'biten geri gelmez'); m=K.birles(T({seq:9,oyun:oyun(3,2,10)}),T({seq:5,oyun:oyun(1,1,300)})); e([m.oyun.no,m.yan[1].no],[3,1],'öbür telefondaki vampir kaybolmaz'); m=K.birles(T({seq:9,sil:8}),T({seq:5,oyun:oyun(1,1,300)})); e(m.oyun,null,'silinen gelmez');

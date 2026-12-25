@@ -9,7 +9,7 @@
     maden: [[270, 260], [[240, 262], [276, 230], [299, 270]], [283, 298]], taskopru: [[0, -190], [[0, -162], [0, -218], [-9, -200]], [4, -177]], karacam: [[-15, 268], [[-44, 252], [12, 250], [-14, 238]], [-15, 268]] };
   // üstünde durulacak kot: köprü tabliyesi varsa onun üstü (savaş ve efekt koduyla aynı kural: nöbet yerden en çok 14, taş 30 m yukarıda aranır)
   const kot = (n, m) => KD.Carp.zemin(n[0], n[1], KD.Arazi.y(n[0], n[1]) + m, 0), koy = (ad, n, yon, k) => { const y = kot(n, ad === 'tas' ? 30 : 14); return V.koy(ad, n[0], n[1], yon, k || 1, 1, y - KD.Arazi.y(n[0], n[1])); };
-  const kur = () => { for (const b of KD.Bolge.liste) {
+  const kur = () => { for (const a of ['tas', 'muhur']) for (const q of V.yap[a] ? V.yap[a].carp : []) q.ince = 1; for (const b of KD.Bolge.liste) {
       const e = YEDEK[b.id]; if (!e) continue; const Y = b.yer = b.yer || {}, on = Y.oneri || {}; if (Y.tasO) continue; Y.tas = Y.tas || e[0]; Y.nobet = Y.nobet && Y.nobet.length ? Y.nobet : e[1]; Y.kare = Y.kare || on.kare || e[2]; const t = Y.tas; b.tx = t[0]; b.tz = t[1]; Y.y = kot(t, 30);
       Y.nobetO = Y.nobet.map(n => koy('ates_kasesi', n, (n[0] * 7.3 + n[1]) % 6.28)); Y.nobetI = Y.nobetO.map(o => { const l = { x: o.x, y: o.y + 1.25, z: o.z, r: 10, alev: 1 }; KD.Isiklar.push(l); return l; });
       // yarık, bölgenin ay karesindeki kameraya bakar

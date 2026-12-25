@@ -16,6 +16,7 @@
   C.kur = canvas => {
     const g = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!g) return false;
     const r = C.r = new T.WebGLRenderer({ canvas, context: g, antialias: false, alpha: false, depth: false, stencil: false }); r.autoClear = false; r.outputColorSpace = T.LinearSRGBColorSpace; r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = false; r.info.autoReset = false; r.sortObjects = true;
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); KD.yay('cizimKoptu'); }); // yükleme sırasında da kopabilir, o yüzden en baştan dinlenir
     C.sahne = new T.Scene(); C.sahne.matrixWorldAutoUpdate = false; C.golgeSahne = new T.Scene(); C.golgeSahne.matrixWorldAutoUpdate = false; C.dGolgeSahne = new T.Scene(); C.dGolgeSahne.matrixWorldAutoUpdate = false; C.kam = new T.PerspectiveCamera(60, 1, 0.12, 2200);
     // tam ekran üçgeni
     const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); C.ucgen = q; C.ekranKam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); C.ekranSahne = new T.Scene(); C.ekranMesh = new T.Mesh(q, null); C.ekranMesh.frustumCulled = false; C.ekranSahne.add(C.ekranMesh);
@@ -39,15 +40,18 @@
     return true;
   };
   const RT = (w, h, o) => { const t = new T.WebGLRenderTarget(w, h, Object.assign({ minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false, generateMipmaps: false }, o)); t.texture.colorSpace = T.NoColorSpace; return t; };
-  C.boyut = (w, h, oran, ms) => {
-    C.w = w; C.h = h; C.oran = oran; const W = Math.max(2, Math.round(w * oran)), Hh = Math.max(2, Math.round(h * oran)); C.r.setPixelRatio(1); C.r.setSize(W, Hh, false); C.pw = W; C.ph = Hh; U.uAyrim.value.z = 1 / W; U.uAyrim.value.w = 1 / Hh; if (C.ana) { C.ana.dispose(); C.par.forEach(p => p.dispose()); C.cik.forEach(p => p.dispose()); }
-    C.ana = RT(W, Hh, { depthBuffer: true, samples: ms || 0 }); C.mSon.uniforms.uP.value.set(1 / W, 1 / Hh, ms ? 0 : C.yumusat === false ? 0 : 1, 0); C.par = []; C.cik = []; for (let i = 0, a = W >> 2, b = Hh >> 2; i < 5 && Math.min(a, b) > 6; i++, a >>= 1, b >>= 1) { C.par.push(RT(a, b)); if (i < 4) C.cik.push(RT(a, b)); }
-    C.kam.aspect = w / h; C.kam.updateProjectionMatrix();
+  // tuval: tuvalin piksel oranı. Çözünürlük basamağı yalnız sahnenin hedefini küçültür, tuvalin boyu düzey boyunca aynı kalır (her boy değişimi tuvalin belleğini yeniden ayırır; eski iPhone'larda bağlamı koparabilir)
+  C.boyut = (w, h, oran, ms, tuval) => {
+    C.w = w; C.h = h; C.oran = oran; C.kam.aspect = w / h; C.kam.updateProjectionMatrix(); const W = Math.max(2, Math.round(w * oran)), Hh = Math.max(2, Math.round(h * oran)), TW = Math.max(W, Math.round(w * (tuval || oran))), TH = Math.max(Hh, Math.round(h * (tuval || oran))), el = C.r.domElement, u = C.mSon.uniforms.uP.value;
+    if (el.width !== TW || el.height !== TH) C.r.setSize(TW, TH, false); if (C.ana && C.pw === W && C.ph === Hh && !ms) { u.z = C.yumusat === false ? 0 : 1; return; }
+    C.pw = W; C.ph = Hh; U.uAyrim.value.z = 1 / W; U.uAyrim.value.w = 1 / Hh; if (C.ana) { C.ana.dispose(); C.par.forEach(p => p.dispose()); C.cik.forEach(p => p.dispose()); }
+    C.ana = RT(W, Hh, { depthBuffer: true, samples: ms || 0 }); u.set(1 / W, 1 / Hh, ms ? 0 : C.yumusat === false ? 0 : 1, 0); C.par = []; C.cik = []; for (let i = 0, a = W >> 2, b = Hh >> 2; i < 5 && Math.min(a, b) > 6; i++, a >>= 1, b >>= 1) { C.par.push(RT(a, b)); if (i < 4) C.cik.push(RT(a, b)); }
   };
+  const DER = [0x8D00]; // DEPTH_ATTACHMENT: sahnenin derinliğini sonra kimse okumaz, belleğe yazılmasın
   const ekran = (m, hedef) => { C.ekranMesh.material = m; C.r.setRenderTarget(hedef); C.r.render(C.ekranSahne, C.ekranKam); };
   C.ciz = () => {
     const r = C.r; r.info.reset(); if (C.golgeCiz) C.golgeCiz(r);
-    r.setRenderTarget(C.ana); r.setClearColor(0x05070c, 0); r.clear(true, true, false); r.render(C.sahne, C.kam); C.sayac = { cagri: r.info.render.calls, ucgen: r.info.render.triangles };
+    r.setRenderTarget(C.ana); r.setClearColor(0x05070c, 0); r.clear(true, true, false); r.render(C.sahne, C.kam); { const g = r.getContext(); g.invalidateFramebuffer(g.FRAMEBUFFER, DER); } C.sayac = { cagri: r.info.render.calls, ucgen: r.info.render.triangles };
     if (C.kalite > 0) {
       const p = C.par; C.mSuz.uniforms.t.value = C.ana.texture; C.mSuz.uniforms.p.value.set(1 / C.pw, 1 / C.ph); ekran(C.mSuz, p[0]);
       for (let i = 1; i < p.length; i++) { C.mIn.uniforms.t.value = p[i - 1].texture; C.mIn.uniforms.p.value.set(0.5 / p[i].width, 0.5 / p[i].height); ekran(C.mIn, p[i]); }

@@ -2,6 +2,8 @@
 window.KD = window.KD || {};
 (function (KD) {
   'use strict';
+  // Android'de (V8) Math.hypot her çağrıda bellek ayırır ve yavaştır; oyun onu saniyede yüz binlerce kez çağırır. Aynı işi yapan düz işlev (oyunda en çok dört sayı verilir)
+  { const kok = Math.sqrt; Math.hypot = (a, b, c, d) => d !== undefined ? kok(a * a + b * b + c * c + d * d) : c !== undefined ? kok(a * a + b * b + c * c) : kok(a * a + b * b); }
   const TAU = Math.PI * 2, clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
   const M = KD.M = {
     TAU, clamp, lerp,

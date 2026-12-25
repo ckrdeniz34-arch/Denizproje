@@ -11,7 +11,7 @@ void main(){ vec4 A = vec4(0.), B = A, C = A; int r = int(iY.z + .5); kem(aKi.x,
   vec4 p = vec4(position * uKut.w + uKut.xyz, 1.); vL = p.xyz; vec3 q = vec3(dot(A, p), dot(B, p), dot(C, p)) * iP.w, n = vec3(dot(A.xyz, aN), dot(B.xyz, aN), dot(C.xyz, aN)); vec2 s = iY.xy;
   vP = vec3(q.x * s.y + q.z * s.x, q.y, q.z * s.y - q.x * s.x) + iP.xyz; vN = vec3(n.x * s.y + n.z * s.x, n.y, n.z * s.y - n.x * s.x); vUv = uv; vR = iR; vE = iE; vT = iY.w;`;
   const FS = `in vec3 vP, vN, vL; in vec2 vUv; in vec4 vR; in vec4 vE; in float vT; uniform sampler2D uRenk, uNorm, uEk; uniform vec3 uKenar;
-void main(){ vec2 t = vec2(vUv.x, 1. - vUv.y);
+void main(){ { float yk = distance(vP, uGoz); if (yk < 1.5 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(.55, 1.5, yk)) discard; } vec2 t = vec2(vUv.x, 1. - vUv.y);
   float er = 0.; if (vE.x > .001) { float g = gur(vL.xy * 9. + vL.z * 7.) * .6 + gur(vL.zy * 23.) * .4; er = g - vE.x * 1.12; if (er < 0.) discard; }
   vec3 al = texture(uRenk, t).rgb; al *= al;
   // vT > 0: ayaktan başa taşlaşır (0..1); vT < 0: eteği aşağıdan yukarı kan emer

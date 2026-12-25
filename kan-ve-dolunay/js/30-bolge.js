@@ -24,7 +24,7 @@
   B.sahipSay = o => { let n = 0; for (const b of B.liste) if (!b.yuva && b.sahip === o) n++; return n; };
   // fetih dalgası: b bölgesi yeni sahibine geçer. Halka taştan çıkar: önce 38 m/sn, 120 m'den sonra 95 m/sn
   B.dalga = null;
-  B.dalgaSoluk = true; B.al = (b, sahip, hemen) => { const eski = b.sahip; b.sahip = sahip; if (sahip === 1) KD.U.uDalgaR.value.set(.52, .05, .07); else KD.U.uDalgaR.value.set(.13, .48, .52); if (hemen) { B.boya(); return; } B.dalga = { b, eski, yeni: sahip, x: b.tx === undefined ? b.x : b.tx, z: b.tz === undefined ? b.z : b.tz, t: 0, r: 0 }; };
+  B.dalgaSoluk = true; B.al = (b, sahip, hemen) => { if (B.dalga) { B.dalga = null; B.boya(); } const eski = b.sahip; b.sahip = sahip; if (sahip === 1) KD.U.uDalgaR.value.set(.52, .05, .07); else KD.U.uDalgaR.value.set(.13, .48, .52); if (hemen) { B.boya(); return; } B.dalga = { b, eski, yeni: sahip, x: b.tx === undefined ? b.x : b.tx, z: b.tz === undefined ? b.z : b.tz, t: 0, r: 0 }; };
   B.guncelle = dt => {
     const d = B.dalga; if (!d) return; d.t += dt; d.r = d.t < 3.16 ? d.t * 38 : 120 + (d.t - 3.16) * 95; const en = 15, son = d.r > 420, bi = d.b.i;
     for (let j = 0; j < N; j++) { const z = (j + 0.5) * H - D.yari - d.z; for (let i = 0; i < N; i++) { const q = j * N + i, q3 = q * 3; if (I[q3] !== bi && I[q3 + 1] !== bi && I[q3 + 2] !== bi) continue; const x = (i + 0.5) * H - D.yari - d.x, m = Math.sqrt(x * x + z * z), g = son ? 1 : KD.M.clamp((d.r - m) / en, 0, 1); let v = 0, k = 0, p = 0;

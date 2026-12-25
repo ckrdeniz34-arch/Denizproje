@@ -25,7 +25,7 @@
     // tünel ağzı: dipte, kuzey duvarında, ay karesinde taşın tam arkasında
     const t = kut(333, 19.9); V.koy('maden_agzi', t[0], t[1], -333 * RD, 1, 1, -4.95 - A(t[0], t[1])); { const p = kut(333, 17.6); I.push({ x: p[0], y: -2.2, z: p[1], r: 11, alev: 0, renk: 'amber' }); }
     // yer döşemesi: sarmal ray ve taştan yayılan damarlar (araziye göre üretildi)
-    V.koy('maden_zemin', CX, CZ, 0); const sar = q => [CX + (47.5 - 31 * q) * Math.cos(-2.6 + 7.6 * q), CZ + (47.5 - 31 * q) * Math.sin(-2.6 + 7.6 * q)], araba = (x, z, yon) => V.koy('maden_arabasi', x, z, yon, 1, 1, 0.03);
+    for (const q of KD.Yapi.modeller.maden_zemin.lod[0]) { const k = q.g.attributes.aK.array, c = q.g.attributes.aC.array; for (let i = 0; i < k.length; i += 4) if (k[i] === 7 && k[i + 2]) { k[i + 2] = 255; c[i] = c[i + 1] = c[i + 2] = 90; } } V.koy('maden_zemin', CX, CZ, 0); const sar = q => [CX + (47.5 - 31 * q) * Math.cos(-2.6 + 7.6 * q), CZ + (47.5 - 31 * q) * Math.sin(-2.6 + 7.6 * q)], araba = (x, z, yon) => V.koy('maden_arabasi', x, z, yon, 1, 1, 0.03);
     for (const q of [0.115, 0.30, 0.335, 0.56, 0.715]) { const p = sar(q), e = sar(q + 0.01); araba(p[0], p[1], Math.atan2(e[0] - p[0], e[1] - p[1])); } { const p = kut(333, 17.3); araba(p[0], p[1], -333 * RD); }
     // iskeleler: [açı, yarıçap, kat]; yan yana gelenler tek sıra durur
     for (const [a, r, k] of [[318.5, 33.4, 2], [324, 33.4, 2], [329.5, 33.3, 1], [359.5, 22.8, 2], [47, 22.6, 2], [55.5, 22.6, 1], [50, 33.6, 2], [71, 22.6, 2], [205, 33.4, 1], [262, 32.8, 2]]) for (let i = 0; i < k; i++) { const p = kut(a, r); if (serbest(p[0], p[1], 3.2)) V.koy('iskele_ahsap', p[0], p[1], -a * RD, 1, 1 - i * .06, i * 3.5); }

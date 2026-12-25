@@ -15,6 +15,7 @@
       gor(a, yakin, tn); gor(c, yakin, tn); gor(b, () => !yakin(), tu); Object.defineProperty(b, 'sisK', { get: sis });
       const kalas = [kot('kopru_kalas', 23.36, 35.6, -272.5, 1.9121), kot('kopru_kalas', 13.18, 44.4, -301.17, 1.9121)]; kalas.forEach(o => gor(o, yakin));
       const sutun = [[-12, -427], [12, -427], [-12, -403], [12, -403]].map(p => kot('sutun', p[0], Y + 1.45, p[1], 0.32, 0.55));
+      if (KD.Oyku) { const L = sutun.map(o => ({ x: o.x, z: o.z, o, yok: false })); (KD.Oyku.sutun = KD.Oyku.sutun || {})[1] = L; KD.on('sutunYikildi', c => { if (L.includes(c)) V.gor(c.o, false); }); KD.on('liderBasla', () => { for (const c of L) { c.yok = false; V.gor(c.o, true); } }); }
       const L = (x, y, z, r, o) => { const l = Object.assign({ x, y, z, r: r || 9, alev: 1 }, o); KD.Isiklar.push(l); return l; };
       for (const p of [[29.04, 37.65, -266.45], [22.78, 37.65, -264.22], [23.95, 42.05, -280.78], [17.69, 42.05, -278.56], [18.86, 46.45, -295.11], [12.6, 46.45, -292.89], [13.76, 50.85, -309.45], [7.51, 50.85, -307.22], [32.91, 36, -258.47], [24.81, 36, -255.59], [5.09, 28.54, -245.67], [7.53, 28.54, -238.79]]) L(...p, 10);
       const sira = [[-7.6, -361.8], [-5.8, -354.6], [-11.3, -355.6], [-10.2, -350.4], [-17.9, -350.6]].map(p => L(p[0], Y + 4, p[1], 10)); // başlangıçtan korkuluktaki gediğe giden lamba sırası

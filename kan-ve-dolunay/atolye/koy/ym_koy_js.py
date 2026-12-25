@@ -6,9 +6,9 @@ ARAC = r'''  // Yaşanan yerlerin ortak araçları (köy, değirmen, kervansaray
     const A = {};
     // modeldeki nokta (glTF uzayı) -> dünya
     A.dunya = (o, p) => [o.x + (p[0] * o.c + p[2] * o.s) * o.k, o.y + p[1] * o.k, o.z + (p[2] * o.c - p[0] * o.s) * o.k];
-    // Pişmiş kehribar: ocak, pencere ve kandillerin duvara vuran ışığı köşelere işlidir (aK.w = 0) ve toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6); pencere camı da koyu kehribar olur.
+    // Pişmiş kehribar: ocak, pencere ve kandillerin duvara vuran ışığı köşelere işlidir (aK.w = 0) ve toprağın sahibinden bağımsız, hep sıcak yanar (GORSEL 1.6). Pencere camını motor kendisi kehribar yakar.
     // Motorun gölgelendiricisine iki küçük ek; aranan satırlar değişmişse hiçbir şey yapılmaz (o zaman duvar lekeleri sahibin renginde yanar)
-    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material, v = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'), f = t.fragmentShader.replace(/(vec3 lam = [^;]*;)/, '$1 if (fract(vK) > .1) lam = vec3(1.6, .90, .40); else if (abs(vK - 9.) < .1) lam = vec3(1.5, .42, .30);'); if (v !== t.vertexShader && f !== t.fragmentShader) { t.vertexShader = v; t.fragmentShader = f; } } } };
+    A.sicak = adlar => { for (const a of adlar) { const m = KD.Yapi.modeller[a]; if (m) for (const L of m.lod) for (const q of L) { const t = q.me.material, v = t.vertexShader.replace('vK = float(aK.x);', 'vK = float(aK.x) + (aK.w < 128u ? .25 : 0.);'), f = t.fragmentShader.replace(/(vec3 lam = [^;]*;)/, '$1 if (fract(vK) > .1) lam = vec3(1.6, .90, .40);'); if (v !== t.vertexShader && f !== t.fragmentShader) { t.vertexShader = v; t.fragmentShader = f; } } } };
     // modelin içindeki fenerler (ek.isik) sahibin renginde yanar
     A.fenerler = (o, m, ek) => { for (const p of m.ek.isik || []) { const w = A.dunya(o, p); KD.Isiklar.push(Object.assign({ x: w[0], y: w[1], z: w[2], r: 9, alev: 0 }, ek)); } };
     // sokak lambası: kolu (hx, hz) noktasına uzanır
