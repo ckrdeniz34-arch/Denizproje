@@ -36,7 +36,7 @@
   };
   // liderin cam dikenleri
   L.dikenler = []; L.dikenAt = (u, yon, hiz, hasar) => { L.dikenler.push({ x: u.x + Math.sin(yon) * .8, y: u.y + 1.1, z: u.z + Math.cos(yon) * .8, vx: Math.sin(yon) * hiz, vz: Math.cos(yon) * hiz, t: 0, hasar, b: u }); };
-  const dikenAdim = dt => { const A = L.dikenler; for (let i = A.length - 1; i >= 0; i--) { const m = A[i]; m.t += dt; m.x += m.vx * dt; m.z += m.vz * dt; m.y = M.damp(m.y, KD.Arazi.y(m.x, m.z) + 1, 3, dt); let s = m.t > 1.7; if (Math.hypot(O.x - m.x, O.z - m.z) < .62 && Math.abs(O.y + 1 - m.y) < 1.4) { if (!(O.dokunulmaz > 0)) { yuz(m.hasar, m.b, false, Math.atan2(-m.vx, -m.vz)); s = true; } } if (s) A.splice(i, 1); } };
+  const dikenAdim = dt => { const A = L.dikenler; for (let i = A.length - 1; i >= 0; i--) { const m = A[i]; m.t += dt; m.x += m.vx * dt; m.z += m.vz * dt; m.y = M.damp(m.y, KD.Arazi.y(m.x, m.z) + 1, 3, dt); let s = m.t > 1.7; if (Math.hypot(O.x - m.x, O.z - m.z) < .62 && Math.abs(O.y + 1 - m.y) < 1.4) { if (!(O.dokunulmaz > 0 || O.mermisiz > 0)) { yuz(m.hasar, m.b, false, Math.atan2(-m.vx, -m.vz)); s = true; } } if (s) A.splice(i, 1); } };
   // ---- dövüş akışı ----
   L.fazPay = () => { const F = V().faz, u = L.u; return u ? u.canM * (F[L.faz] - (F[L.faz + 1] || 0)) : 1000; };
   // o: { taraf, x, z, arena: [x,z,r], sutun: [{x,z}], can (0-1), bitince() }

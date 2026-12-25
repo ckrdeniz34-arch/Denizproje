@@ -273,3 +273,17 @@ Lâl: 1) ucadim atilim ucadim diken sis · 2) atilim ayna ucadim diken sis atili
 | 5 | **Waiting in the dark.** [M] packed at 21:35 10.3 MB without 7 characters, places and sound: 16-17 MB expected [E] | Print the size with every packing; load at 10 Mbit/s with 4× throttle | At most 15 MB in all. First touch after 6 MB and 10 s, the rest while the border is dragged (two-stage loading exists since 21:36) |
 
 If only one thing gets done tonight, it is test 1 together with test 2, on the phone the game is meant for.
+
+## İnceleme sonrası değişenler (25 Aralık 2026)
+
+Altı inceleme ve dört ikinci göz botlarla ve gerçek dokunuşla ölçtü. Yukarıdaki sayılarla çelişen yerde bu bölüm geçerlidir; sayılar `js/30-veri.js` içindedir.
+
+- **Büyük düşmanların canı oyuncunun tarafına göredir** (`iri`): komutan vampire 1500 can 380 denge, kurda 2100 / 500; rakip 4400 / 640 ve 6400 / 900. Lâl Hatun 22000 / 1200, Karayel 14500 / 800. Bitiriş büyük düşmandan %25 götürür, liderde bedava ısırık %15. Kurt daha sık vurduğu için onun karşısındakiler daha dayanıklıdır.
+- **Uyum (z)** 0,80 ile 1,80 arasında: canı hiç %75'in altına inmeyene +0,14, %50'nin altına inmeyene +0,08, her düşüşte -0,12.
+- Lider vuruşları yüzde olarak kalır, z'nin 1,4 üstü onları büyütmez.
+- **Öğretici ilk bölge kapalı başlar**, ilk dövüş dersi bitince ya da tek düşman kalınca açılır. KAÇ dersi öğrenilene kadar üç kez denenir.
+- İlk üç bölgede sıra 4.7'deki gibidir; sonra en yakın komşu önerilir. Yön oku düşman yakında yokken her uzaklıkta görünür, bölge savaşında önce en yakın nöbeti gösterir.
+- Bölge 150 metreden uzaklaşınca 3 saniyede bırakılır, düşen nöbetler `hatirlaSn` boyunca unutulmaz.
+- Kuşatma adım adım kaydedilir, yürüyüp gidilince bırakılır, dönünce kaldığı adımdan sürer. İkinci düello altıncı taştan sonradır.
+- Tutulma ayın ortasından büyür, hilal hiç çizilmez.
+- Yoldaş düşmanı %10 canın altına indirmez, canını da geri çıkarmaz.
