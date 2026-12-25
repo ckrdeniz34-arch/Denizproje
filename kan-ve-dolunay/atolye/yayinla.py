@@ -22,9 +22,10 @@ for ad, q in DOKU.items():
 for a in kul:
     for s, q in (('renk', 86), ('normal', 88), ('ek', 84)):
         if os.path.exists(f'{V}{a}_{s}.png'): webp(f'{a}_{s}', q, 0 if s == 'renk' else 512)  # normal ve ek dokular 512: grafik belleği
-def kot(ad, n):
-    h = np.fromfile(f'{V}{ad}.bin', '<f4').reshape(n, n); a, b = float(h.min()), float(h.max()); q = np.round((h - a) / (b - a) * 65535).astype(int); Image.fromarray(np.stack([q >> 8, q & 255, 0 * q], -1).astype('u1')).save(f'{Y}veri/{ad}.webp', lossless=True, quality=100, method=6, exact=True); return [a, b]
-KOT = {'yuk': kot('yuk', 1024), 'su': kot('su', 256)}
+def kot(ad, n):  # yükseklik: 16 bit, komşusundan farkı, üst ve alt baytlar ayrı
+    h = np.fromfile(f'{V}{ad}.bin', '<f4').reshape(n, n); a, b = float(h.min()), float(h.max()); q = np.round((h - a) / (b - a) * 65535).astype(np.int64); p = np.zeros_like(q); p[0, 1:] = q[0, :-1]; p[1:, 0] = q[:-1, 0]; p[1:, 1:] = q[1:, :-1] + q[:-1, 1:] - q[:-1, :-1]
+    r = (q - p + 32768) % 65536 - 32768; e = ((r << 1) ^ (r >> 63)) & 65535; return [a, b], np.concatenate([(e >> 8).astype('u1').ravel(), (e & 255).astype('u1').ravel()]).tobytes()
+KB = {'yuk': kot('yuk', 1024), 'su': kot('su', 256)}; KOT = {k: v[0] for k, v in KB.items()}
 # ---- paketler: json ve bin'ler, her biri en çok ~3 MB ----
 liste, pk, boy, n = {}, {}, 0, 0
 def yaz():
@@ -34,17 +35,21 @@ def yaz():
 orman = open(K + '/js/45-yer-orman.js', encoding='utf8').read() if os.path.exists(K + '/js/45-yer-orman.js') else ''
 ilk = ['k_insan', 'k_kurtadam', 'k_kurt', 'zifir', 'ayaz', 'kankilici'] + [a for a in kul if re.search(r"""['"`]%s['"`]""" % re.escape(a), orman) or a == 'orman']; ilk = [a for i, a in enumerate(ilk) if a in kul and a not in ilk[:i]]
 sira = ilk + ['|'] + [a for a in kul if a not in ilk]
+def ekle(ad, b):
+    global boy
+    t = base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
+    if boy + len(t) > 3e6: yaz()
+    pk[ad] = t; boy += len(t); liste[ad] = n
+for k, v in KB.items(): ekle(k + '.kot', v[1])
 for a in sira:
     if a == '|': yaz(); n1 = n; print('birinci aşama paketleri', n, 'adet:', ' '.join(ilk)); continue
     for e in ('.json', '.bin'):
-        b = open(V + a + e, 'rb').read(); t = base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
-        if boy + len(t) > 3e6: yaz()
-        pk[a + e] = t; boy += len(t); liste[a + e] = n
+        ekle(a + e, open(V + a + e, 'rb').read())
 yaz()
 boyut = lambda p: sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(p) for f in fs)
 # ilk aşamanın baytı: başlık çubuğu buna göre dolar (dünya dokuları, iki kahraman, ilk paketler)
-ilkbayt = sum(os.path.getsize(f'{Y}veri/{f}') for f in os.listdir(Y + 'veri') if re.match(r'(zifir|ayaz)_', f) or f[:-5] in [*DOKU, 'yuk', 'su'] or f in [f'paket-{i}.json' for i in range(n1)])
-liste_js = '/* yayin betiği üretir: hangi dosya hangi pakette */\nKD.Y0 = ' + json.dumps(dict(liste=liste, kot=KOT, bayt=boyut(Y + 'veri'), ilk=ilkbayt), separators=(',', ':')) + ';\n'
+ilkbayt = sum(os.path.getsize(f'{Y}veri/{f}') for f in os.listdir(Y + 'veri') if re.match(r'(zifir|ayaz)_', f) or f[:-5] in DOKU or f in [f'paket-{i}.json' for i in range(n1)])
+liste_js = '/* yayin betiği üretir: hangi dosya hangi pakette */\nKD.Y0 = ' + json.dumps(dict(liste=liste, kot=KOT, bayt=boyut(Y + 'veri'), ilk=ilkbayt, n1=n1), separators=(',', ':')) + ';\n'
 # ---- betikler iki dosyada: açılış resmi (küçük, en önce), sonra three.js, sonra oyunun kalanı. Kopan bağlantıda elli küçük dosyadan biri eksik kalmasın ----
 oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = ['00-temel.js', '03-ortak.js', '44-baslik.js']; assert all(f in ad for f in once)
 kat = lambda L: ''.join(f'/* ==== {f} ==== */\n{oku(f)}\n;\n' for f in L)

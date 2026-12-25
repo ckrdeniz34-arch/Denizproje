@@ -16,7 +16,7 @@
   OY.yukle = async ilerle => {
     const V = KD.Varlik, C = KD.C; Object.assign(KD.Ayar, KD.Kayit.yukle().ayar || {}); if (!C.kur(document.getElementById('c'))) throw new Error('webgl2'); KD.Kalite.duz = KD.Ayar.kalite >= 0 ? KD.Ayar.kalite : KD.Kalite.baslangic(); C.golgeKur(1024); C.dGolgeKur(1024, 80); KD.Kal.kur(); const ilk = OY.KAR.filter(k => k[0] === 'zifir' || k[0] === 'ayaz');
     // yayında çubuk inen baytla ilerler (KD.Y0.ilk: ilk aşamanın baytı), geliştirirken adım adım
-    const Z = KD.Y0 && KD.Y0.ilk; if (Z) { KD.Y.ilerle = n => ilerle(.06 + .80 * Math.min(1, n / Z)); KD.Y.onden(0); }
+    const Z = KD.Y0 && KD.Y0.ilk; if (Z) { KD.Y.ilerle = n => ilerle(.06 + .80 * Math.min(1, n / Z)); for (let i = 0; i < KD.Y0.n1; i++) KD.Y.onden(i); }
     await tasi([() => V.dunya(), () => V.klipler(), ...ilk.map(k => kar(k)), () => V.yerlestir(['orman'])], Z ? () => { } : ilerle, 0, .86); if (KD.Efekt) await KD.Efekt.kur(); KD.Y.ilerle = null; boyut(); await isit(false, k => ilerle(.88 + .12 * k)); ilerle(1);
     OY.kalan = (async () => { const g = OY.KAR.filter(k => !ilk.includes(k)); await tasi([...g.map(k => kar(k, true)), () => V.yerlestir(null, ['orman'])], k => { OY.kalanK = k * .95; KD.yay('kalan', OY.kalanK); }, 0, 1); KD.Savas.kur(); await isit(true); OY.kalanK = 1; KD.yay('kalan', 1); })(); OY.kalan.catch(e => { OY.kalanHata = e; if (KD.HATA) KD.HATA(e.message); }); };
   // bütün gölgelendiriciler oyuna başlamadan bir kez çizilsin ki oynarken takılmasın
