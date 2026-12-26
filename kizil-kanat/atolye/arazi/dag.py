@@ -77,7 +77,7 @@ class Dag(Alan):
         """kanyon: yol [x, z, dip y, dipte yarı en, üstte yarı en]; duvar katman katman, dibinde kar etekleri. Yalnız oyar"""
         P = np.array(o['yol'], float); D, t = yol_uz(s.X, s.Z, P[:, :2]); L = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]; L /= L[-1]; y0, a, b = [np.interp(t, L, P[:, k]).astype('f4') for k in (2, 3, 4)]; n = o.get('oyna', 5) * (s.oyna(58, 71) + .55 * s.oyna(21, 72) + .22 * s.oyna(8, 73)); D = np.maximum(D + (n + s.kirik(o.get('kirik', 0))) * smooth(0, 1, D / a), 0); u = (D - a) / np.maximum(b - a, 1); boy = o.get('duvar', 60.)
         h = y0 + .3 * s.oyna(14, 74) + np.where(D < a, .05 * D + .004 * D * D, .05 * a + .004 * a * a + boy * np.clip(u, 0, 9) ** o.get('us', .8)); h = s.katmanla(h, o.get('ara', 20.), w=smooth(4, 14, h - y0)); s.H = np.minimum(s.H, ymin(s.H, h, o.get('kaynas', 4)))
-        if o.get('dolgu', 1): s.H = np.where(D < a * .9, np.maximum(s.H, h - .5), s.H)   # dip, gerçek arazi daha çukursa da düz kalır
+        if o.get('dolgu', 1): s.H = np.where(D < a * 1.3, np.maximum(s.H, h - .5 - 11 * smooth(a * .45, a * 1.15, D)), s.H)   # dip, gerçek arazi daha çukursa da düz kalır; kenarı yatık iner
     def is_eyer(s, o):
         """sırtta gedik: sırta dik geçişin kotu 'y'; en: sırt boyunca genişlik, boy: iki yana etki. Sırtın kendi biçimi (bıçak, ayrıntı) küçülerek kalır"""
         u, v = s.yerel(o); q = np.abs(u + .12 * o['en'] * s.oyna(80, 75)) / (o['en'] / 2); w = np.exp(-np.maximum(q, 0) ** o.get('us', 2.2)) * (1 - smooth(.55, 1.15, np.abs(v) / (o['boy'] / 2))); k = o['y'] / o['kot']; s.H = np.where(s.H > 0, s.H * (1 + (k - 1) * w), s.H)

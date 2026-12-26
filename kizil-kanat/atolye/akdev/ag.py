@@ -68,7 +68,7 @@ if __name__ == '__main__':
     for a in H:
         v, f = H[a]; h = max(int(HEDEF * W[a] / top), 24); v2, f2 = indir(v, f, h); o = O[a]; bol = {0: 0, 1: 1, 3: 3, 5: 5}[o['mal']]; P.append([a, o['kemik'], bol, v2, f2, sik(a), i])
     for i, h in enumerate(HALKALAR): v, f = halka_ag(h, 26 if i == 0 else 20, False); P.append([f'halka{i}', f'bilezik{i}', 2, v, f, 1.0, 0])
-    for i, (c, r) in enumerate(GOZ): v, f = kure_ag(c, r, 8, 5); P.append([f'goz{i}', 'kafa', 4, v, f, 1.0, 0])
+    for i, (c, r) in enumerate(GOZ): v, f = kure_ag(c, r, 14, 8); P.append([f'goz{i}', 'kafa', 4, v, f, 1.0, 0])
     for i in range(2): v, f = bakla_ag(False, i); P.append([f'bakla{i}', 'zsag0', 2, v + [26 + i * 2, 8, 0], f, 1.6, 0])
     SL = sacaklar(); en = int(np.argmin([abs(L - 3) + abs(y - .3) * 5 for _, _, L, y, _ in SL])); k, p, L, y, t = SL[en]; v, f = sacak_ag(p, L, y, t, 3, 4, False); P.append([f'sacak{en}', k, 6, v, f, 1.5, 0])
     # UV: sıklık payı kadar büyütülmüş ağlar tek atlasa

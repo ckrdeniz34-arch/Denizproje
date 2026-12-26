@@ -15,7 +15,7 @@ def boya(ad):
     s1 = gaussian_filter(H, 1.); gz, gx = np.gradient(gaussian_filter(H, 3.), d); g = np.hypot(gx, gz); e = np.degrees(np.arctan(g)); g3, g11, g30 = gaussian_filter(H, 3), gaussian_filter(H, 11), gaussian_filter(H, 30); cuk = np.clip((g3 - s1) / 1.4, -1, 1); cuk2 = np.clip((g11 - g3) / 5, -1, 1); cuk3 = np.clip((g30 - g11) / 16, -1, 1); lee = -(gx * RUZGAR[0] + gz * RUZGAR[1]) / np.sqrt(1 + g * g)  # >0: rüzgâr altı (kar birikir)
     f14, f40, f130 = F(14, 3, 40), F(40, 4, 8), F(130, 4, 9); kara = H > 0; dz = distance_transform_edt(~kara) * d; uz = distance_transform_edt(kara) * d
     # ---- kar: rüzgâr altında ve çukurda derin, rüzgâra bakan sırt ve burunlarda süpürülmüş
-    k = .66 + .42 * lee * smooth(.08, .5, g) + .22 * cuk2 + .16 * cuk + .20 * cuk3 + .10 * f40 + .09 * f130 + .05 * f14; k -= .30 * smooth(.02, .30, -lee) * smooth(.1, .5, -cuk2 - .5 * cuk3 + .25 * f40 + .15); k -= .20 * smooth(620, 900, H) * smooth(-.1, .4, -cuk2 + .3 * f40); k = np.maximum(k, .80 * smooth(18, 8, e) * smooth(-.55, -.1, k - .75))
+    k = .66 + .42 * lee * smooth(.08, .5, g) + .22 * cuk2 + .16 * cuk + .20 * cuk3 + .10 * f40 + .09 * f130 + .05 * f14; k -= .30 * smooth(.02, .30, -lee) * smooth(.1, .5, -cuk2 - .5 * cuk3 + .25 * f40 + .15); k -= .20 * smooth(620, 900, H) * smooth(-.1, .4, -cuk2 + .3 * f40); k = np.maximum(np.maximum(k, .80 * smooth(18, 8, e) * smooth(-.55, -.1, k - .75)), .40 + .10 * f40)
     yh = girdi(f'harita_{ad}.json'); J = json.load(open(yh)) if os.path.exists(yh) else {}; mol = np.zeros_like(H)
     for q in J.get('kornis', []):  # çığ yolu: üstte sıyrılmış, dipte moloz yelpazesi
         p = np.array([[v[0], v[2]] for v in q['yol']]); D, t = yol_uz(X, Z, p); en = 16 + 34 * t; D2 = D + 10 * f40 + 4 * f14; mol = np.maximum(mol, smooth(en * 1.15, en * .5, D2) * smooth(.62, .92, t) * smooth(1.06, .98, t) * smooth(-.35, .25, F(30, 3, 71) + .2)); k = k - .10 * smooth(en, en * .4, D2) * smooth(.75, .4, t)
@@ -31,8 +31,8 @@ def boya(ad):
     cig = np.zeros_like(H)
     for a, q in m['yerler'].items():
         if not q.get('en') or 'cigne' not in q: continue
-        t = math.radians(q.get('yon', 0)); a1, b1 = X - q['x'], Z - q['z']; u, v = a1 * math.cos(t) + b1 * math.sin(t), a1 * math.sin(t) - b1 * math.cos(t); w = 1 - smooth(-5, 9, np.hypot(np.maximum(np.abs(u) - q['en'] / 2, 0), np.maximum(np.abs(v) - q['boy'] / 2, 0)) + 5 * f14); cig = np.maximum(cig, w * q['cigne'])
-    k = np.clip(k * (1 - .45 * cig * smooth(-.3, .3, F(11, 3, 77) + .1)), 0, 1); mol = np.clip(mol * (1 - cig) * (1 - buz), 0, 1); k[~kara] = .5
+        t = math.radians(q.get('yon', 0)); a1, b1 = X - q['x'], Z - q['z']; u, v = a1 * math.cos(t) + b1 * math.sin(t), a1 * math.sin(t) - b1 * math.cos(t); w = 1 - smooth(-5, 9, np.hypot(np.maximum(np.abs(u) - q['en'] / 2, 0), np.maximum(np.abs(v) - q['boy'] / 2, 0)) + 5 * f14); cig = np.maximum(cig, w * q['cigne']); k = np.maximum(k, .74 * (1 - smooth(26, 52, np.hypot(np.maximum(np.abs(u) - q['en'] / 2, 0), np.maximum(np.abs(v) - q['boy'] / 2, 0)) + 9 * f40)) * smooth(46, 34, e))
+    k = np.clip(k * (1 - .38 * cig * smooth(-.3, .3, F(11, 3, 77) + .1)), 0, 1); mol = np.clip(mol * (1 - cig) * (1 - buz), 0, 1); k[~kara] = .5
     # ---- karın altındaki renk
     bir = np.ones(H.shape + (3,), 'f4'); ky = H + (-.10) * X + .04 * Z + 5 * f130; r = karis(bir * np.array(B['kaya'], 'f4'), B['kaya_acik'], .75 * smooth(-.1, .4, F(23, 4, 21) + .35 * np.sin(ky * .14))); r = karis(r, B['kaya_kizil'], .55 * smooth(.1, .4, F(180, 4, 22) + .3 * np.sin(ky * .05))); r = karis(r, B['liken'], .35 * smooth(.12, .42, F(16, 4, 23))); r *= (1 + .22 * f14 - .28 * np.clip(cuk, 0, 1))[..., None]; r = karis(r, B['tas'], .5 * mol)
     ro = karis(bir * np.array(B['igne'], 'f4'), B['humus'], np.clip(.5 + .5 * f14 + .3 * dip, 0, 1)); ro = karis(ro, B['cali'], .5 * smooth(.1, .4, F(19, 3, 24))); r = karis(r, ro, np.clip(np.maximum(cev, .9 * O) * smooth(36, 24, e), 0, 1)); r = karis(r, B['camur'], .85 * cig)

@@ -1,0 +1,101 @@
+===== a4623ff95bad9351c liman film
+--- dosyalar
+[
+"/home/user/Denizproje/kizil-kanat/js/53-film-liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/film/alet_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/film/sina_liman.js",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_52-film.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_36-liman.md"
+]
+--- ozet
+All four harbour films are finished and play in the real mission. I judged them from rendered stills only: I have not watched them at real speed, heard the sound, or run them on an iPhone.
+
+**ACTION FOR YOU:** js/53-film-liman.js was changed again after your commit ba23ced. Please commit the current file.
+
+FILMS
+- **liman_acilis (16.4 s):**
+  - Seen from straight above, she glides over the fog sea with Kor. The view tilts up to the stacks and the sun.
+  - She folds her wings and dives. Kor hovers over the spot, looks down, and jumps after her.
+  - Inside the fog a ship's side slides past close, and she passes in front of the barge lantern.
+  - The green egg hangs in its cage on the flagship's stern crane. Subtitle: "İkinci yumurta bu limanda."
+  - Only her head is above the fog when the lighthouse beam sweeps over, and her eye glows.
+  - She bursts out of the fog and the player takes over at `ilk` without a cut.
+- **liman_patron (4.5 s):** the eyes of the iron face glow, the anchor chain is cut, and the ship slides towards the camera. Then a view from the stern: egg cage in front, the dragon small in the sky. The player starts hovering ahead of the bow.
+- **liman_batis (3.2 s):** the stern stands up burning and sinks, with the egg crate in front.
+- **liman_son (18 s, stays alive until dur()):**
+  - The fog opens in a corridor towards the sun and she lowers the egg into the tide pool.
+  - Green light pulses in the water, and her chin touches the egg.
+  - Köpük stands up out of the water and blows bubbles. The big bubble pops on Kor's nose and he falls in.
+  - Mother, two hatchlings, sun. Title "Köpük / İKİNCİ YAVRUN".
+
+CHECKS
+- **Whole mission in the real page, on your merged tree with this final film file:** start to result with all four films, no error, no program compiled late, no texture created during play.
+- **Skip:** 5 or 6 moments per film, all clean, always the same end place (liman_batis has none: she flies on). **dur():** same moments, all clean.
+- **Restored after every film:** camera, near plane, shadow box, sound loops, beam speed, shore foam, Kor's pose.
+- **Not tested separately:** sound mode, first tap / second tap, and pausing. They run through your unchanged code in js/91-oyun.js.
+- **Films of map 1 with the patched js/52-film.js:** 80 of 80 skip and stop tests clean.
+--- resimler
+[
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_acilis_3.6.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_acilis_10.6.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_acilis_13.05.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_patron_2.3.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_patron_3.6.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_son_5.75.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_son_10.1.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/film/guzel_liman_son_16.4.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/film/is/w1.png"
+]
+--- dene
+Run everything from /home/user/Denizproje/kizil-kanat.
+
+1. Open a session and wait until the log says "hazır" (10-60 s):
+(atolye/sira.sh node atolye/savas/oturum_liman.cjs --ad f > /tmp/claude-0/s/783266936784/scratchpad/ej/liman/film/oturum.log 2>&1 &)
+
+2. Contact sheet of one film (liman_acilis t1 16, liman_patron t1 4.4, liman_batis t1 3.1, liman_son t1 17.5):
+node atolye/savas/oturum_liman.cjs yolla --kod atolye/film/alet_liman.js 'return await LF.serit({ film: "liman_son", ad: "/tmp/claude-0/s/783266936784/scratchpad/ej/liman/film/is/son_serit.png", t0: .5, t1: 17.5, ara: 1 })' --ad f
+Single full-size frame: LF.kare("liman_acilis", 13.05, "/abs/x.png"). Reload the film files after an edit: LF.yenile().
+
+3. Checks (alet_liman.js must be loaded first, step 2):
+node atolye/savas/oturum_liman.cjs yolla --kod atolye/film/sina_liman.js 'return await SL.sonuna()' --ad f
+Others: SL.atla(["liman_son"], 6), SL.birak(["liman_son"], 6), SL.kamera(). The two liman_batis lists take about 100 s each, the others a few seconds.
+
+4. Close: node atolye/savas/oturum_liman.cjs kapat --ad f
+
+5. Whole mission in the real page (about 11 minutes, run it in the background): node atolye/savas/tamoyun_liman.cjs <folder> --kisa 1 --usta usta --ciz 240 --her 150 --guc 2 --sure 2400
+That script starts without Kor saved. The copy /tmp/claude-0/s/783266936784/scratchpad/ej/liman/film/tamoyun_kor.cjs is the same with Kor along.
+--- zayif
+- **On the phone, please look at:** the rhythm, the loudness, and the frame cost of the last film (four fog holes, depth of field and point lights together).
+- **Two shadows:** her own sun shadow on the fog is hardly visible at 8 degrees of sun. In the first shot you see the two dragons, not their shadows. Kor is small there.
+- **Gangway:** the cage does not go over a gangway. It hangs on the stern crane, where the game keeps it.
+- **Boss film:** the ship leaves with furled sails, because the mission furls them at the quay. The black sails are only seen in the opening.
+- **Sinking film:** the egg crate is small in the foreground. She flies on during the 3 seconds, so the player may have to turn back a little.
+- **Last film:**
+  - She lies partly sunk behind the rock edge, because the ground slopes and her front paws would otherwise hang in the air.
+  - The coarse terrain mesh shows some straight edges under the shallow water.
+  - The splash hides Köpük for a bit more than half a second at birth.
+- **If Kor is not saved:** the films run without him, but the fall shot (3.8 s) then shows only the mother and Köpük.
+- **Upright screen:** her head in the eye shot is cut off at the left. The other shots work.
+- **At the first mirror drawing of the last film:** the browser creates 14 small buffers and vertex arrays. No textures or programs.
+- **Length:** the opening is 16.4 s instead of 16.
+--- sozlesme
+PATCHES (both were already in your real tree when I checked at the end)
+- **yama_52-film.md, 4 pieces:** a film or a single shot can bring its own axis (`eksen`: { x, y, z, yon } or a function), and the shared helpers are exported as KK.Film.el. The films of map 3 and later can use the same two things.
+- **yama_36-liman.md, 1 piece:** `film: 'batis'` in the stage 'yumurta'. Without it the sinking film simply never plays.
+- js/53-film-liman.js must load after js/52-film.js. index.html and dene.html already do that. If KK.Film.el is missing, the file logs an error and adds no films.
+
+WHAT THE FILMS CHANGE WHILE THEY RUN (all put back at the end, on skip and on dur())
+- **Beam:** the opening sets the lighthouse direction twice and slows one turn to 11 s, then restores the speed.
+- **Fog:** holes named 'film0' to 'film3'. altin(0) at the start of the opening, altin(1) at the start of the last film.
+- **Water:** shore foam (uniform uKiy.w) is lowered during the last film, because a tide pool is calm.
+- **Drops:** KK.Parcacik.kes is wrapped during two close shots of the last film, because the normal drops look like marbles at two metres. KK.Efekt.kivilcim is muted for the single call that breaks the egg.
+- **Hatchlings:** Kor in the opening and the last film is the flying hatchling itself (KK.Yavru.liste), driven by my file. In the boss and sinking films the hatchlings are hidden with KK.Yavru.gizle.
+
+WHAT THE GAME GOES ON FROM
+- **After the boss film:** the ship is about 25 m along its route (I raise P.b.hiz to at least 7.5 at the start). The dragon is at about (449, 46, -724), facing the bow.
+
+PLEASE KEEP
+- KK.Yavru.dogum with its g, s, agiz and t fields, KK.Yavru.OTUR, and tab / yatK / otY of a hatchling.
+- KK.Arac.nine.yeri, the place 'yuk' of the cage, durum(id).kafes, and the debris layout in js/26-arac.js (15 numbers per piece).
+- KK.Sis.delikler and KK.Sis.isin.
+- The terrain around 'raf': the pool lies 22-34 m in front of it. If the coast is baked again, check YU, AN and RIM in js/53-film-liman.js.
