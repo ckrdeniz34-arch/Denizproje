@@ -2,7 +2,7 @@
 import sys, os, pickle, numpy as np, cv2, time
 sys.path.insert(0, os.path.dirname(__file__)); from alan import *; from renk import *; from yontu import LT, IS; from embreex import rtcore_scene as rt; from embreex.mesh_construction import TriangleMesh
 al = lambda a, y: sys.argv[sys.argv.index(a) + 1] if a in sys.argv else y
-ACI = dict(on=((-7, 13, -62), (0, 19, 0), 38), onyan=((38, 10, -46), (0, 19, 0), 38), yan=((62, 20, -6), (0, 19, 0), 38), arka=((-24, 30, 56), (0, 20, 0), 38), bas=((-5, 33, -21), (0, 33.2, -5), 32), basyan=((13.5, 34.5, -17), (0, 33.2, -5), 32), govde=((-12, 25, -30), (0, 26, -2), 42), el=((22, 7, -16), (13.5, 7.5, -2), 46), omuz=((24, 41, -16), (8, 31, 0), 42), bacak=((14, 6, -20), (4, 6, 0), 48), sirt=((8, 40, 26), (0, 30, 2), 42), dip=((-16, 3, -26), (0, 24, 0), 62))
+ACI = dict(on=((-7, 13, -62), (0, 19, 0), 38), onyan=((38, 10, -46), (0, 19, 0), 38), yan=((62, 20, -6), (0, 19, 0), 38), arka=((-24, 30, 56), (0, 20, 0), 38), bas=((-5, 33, -21), (0, 33.2, -5), 32), basyan=((13.5, 34.5, -17), (0, 33.2, -5), 32), govde=((-12, 25, -30), (0, 26, -2), 42), el=((22, 7, -16), (13.5, 7.5, -2), 46), omuz=((24, 41, -16), (8, 31, 0), 42), bacak=((14, 6, -20), (4, 6, 0), 48), sirt=((8, 40, 26), (0, 30, 2), 42), gurz=((48, 16, -26), (60, 11, 0), 42), dip=((-16, 3, -26), (0, 24, 0), 62))
 def sahne(v, f): s = rt.EmbreeScene(); TriangleMesh(s, v.astype(np.float32), f.astype(np.int32)); return s
 def at(s, o, d, uz=1e9):  # -> üçgen (-1), uzaklık, u, v
     r = s.run(o.astype(np.float32), d.astype(np.float32), dists=np.full(len(o), uz, np.float32), output=True); return r['primID'].astype(np.int64), r['tfar'], r['u'], r['v']

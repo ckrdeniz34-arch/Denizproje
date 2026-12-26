@@ -88,12 +88,29 @@ class Dag(Alan):
         """sivri kaya (boynuz): x, z, tepe y, taban yarıçapı boy, kesit: kırık düzlemler"""
         from yuzey_kiyi import yuz2_alan
         dx, dz = s.X - o['x'], s.Z - o['z']; a = math.radians(o.get('yon', 0)); u, v = dx * math.cos(a) + dz * math.sin(a), -dx * math.sin(a) + dz * math.cos(a); kr = yuz2_alan(s.X, s.Z, o['boy'] * .33, o.get('tohum', 3), 1.4) + .15; r = (np.abs(u / o.get('uzun', 1.3)) ** 2.2 + np.abs(v) ** 2.2) ** (1 / 2.2) / o['boy'] + .16 * kr + .05 * s.oyna(20, 78); h = o['y'] * (1 - np.clip(r, 0, 2) ** o.get('us', .8) * o.get('k', 1.)) if 'dip' not in o else o['dip'] + (o['y'] - o['dip']) * (1 - np.clip(r, 0, 2) ** o.get('us', .8)); s.H = ymax(s.H, h, o.get('kaynas', 5))
+    def is_yolset(s, o):
+        """yamaca oturan yol: 'yol' [x, z, y] noktaları, 'en' tabla genişliği (m); üst yanı keser, alt yanı doldurur"""
+        P = np.array(o['yol'], float); D, t = yol_uz(s.X, s.Z, P[:, :2]); L = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]; L /= L[-1]; y = np.interp(t, L, P[:, 2]).astype('f4'); a = o['en'] / 2; d = np.maximum(D + .8 * s.oyna(13, 79) - a, 0); s.H = np.where(D < a * 2 + 30, np.maximum(np.minimum(s.H, y + d * o.get('kes', 1.3)), y - d * o.get('dolgu', 1.05)), s.H)
     def hepsi(s):
         for o in s.m['isler']: s.uygula(o)
         return s
+def tepe_cizgisi(H, k):
+    """kornişin oturduğu sırt: merkez x, z; yon: çığın aktığı yön (derece); en: sırt boyunca uzunluk. Döner [[x, y, z] ...] tepe çizgisi ve [[x, y, z] ...] en dik inişin yolu"""
+    a = math.radians(k['yon']); f = (math.sin(a), -math.cos(a)); r = (math.cos(a), math.sin(a)); o = []; v = np.arange(-k.get('ara', 46), k.get('ara', 46), 1.); son = 0.
+    for u in np.linspace(-k['en'] / 2, k['en'] / 2, max(5, int(k['en'] / 11) | 1)): h = ornek(H, k['x'] + r[0] * u + f[0] * v, k['z'] + r[1] * u + f[1] * v) - .10 * np.abs(v - son); i = int(np.argmax(h)); son = float(v[i]); o.append([k['x'] + r[0] * u + f[0] * son, k['z'] + r[1] * u + f[1] * son])
+    o = gaussian_filter(np.array(o), [1., 0]); y = ornek(H, o[:, 0], o[:, 1]); Hs = gaussian_filter(H, 5.); gz, gx = np.gradient(Hs, 2 * YARI / H.shape[0]); m = len(o) // 2; x, z = o[m] + np.array(f) * 14; iz = [[o[m][0], float(y[m]), o[m][1]]]; hx, hz = f
+    for q in range(260):  # iniş: eğim yönü, biraz da ataletle
+        g = -np.array([float(ornek(gx.astype('f4'), [x], [z])[0]), float(ornek(gz.astype('f4'), [x], [z])[0])]); e = np.hypot(*g)
+        if e < .10 and q > 20: break
+        hx, hz = hx * .72 + g[0] / (e + 1e-6) * .28, hz * .72 + g[1] / (e + 1e-6) * .28; n = math.hypot(hx, hz); hx, hz = hx / n, hz / n; x, z = x + hx * 6, z + hz * 6
+        if q % 4 == 0: iz.append([x, float(ornek(H, [x], [z])[0]), z])
+    R = lambda L: [[round(float(c), 1) for c in p] for p in L]; return R([[p[0], h, p[1]] for p, h in zip(o, y)]), R(iz)
 def yayinla(ad, m, H):
     from yayin import yerler_yaz
     from ortak import CIKTI
+    if m.get('kornis'):  # çığ kornişleri: yerler.kornis1.. merkez, oyun.kornis: tepe çizgisi ve akış yolu
+        m['oyun'] = m.get('oyun', {}); m['oyun']['kornis'] = []
+        for k in m['kornis']: c, iz = tepe_cizgisi(H, k); q = c[len(c) // 2]; m['yerler'][k['ad']] = dict(x=q[0], y=q[1], z=q[2], yon=k['yon']); m['oyun']['kornis'].append(dict(ad=k['ad'], yon=round(math.radians(k['yon']), 4), en=k['en'], altinda=k.get('altinda', ''), cizgi=c, yol=iz))
     y = f'{CIKTI}/harita_{ad}.json'; es = json.load(open(y)) if os.path.exists(y) else {}; return yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer'))
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; n = int(sys.argv[sys.argv.index('--n') + 1]) if '--n' in sys.argv else 2048; t = time.time(); m = harita(ad); y = f'{CALISMA}/{ad}_h.npy' if n == 2048 else f'{CALISMA}/{ad}_h{n}.npy'

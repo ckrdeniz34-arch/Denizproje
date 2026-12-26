@@ -14,7 +14,7 @@
   /* haritaların bitki örtüsü. altin: karaçam (sonbahar altını), yaprakli: kıyıda huş ve meşe, olu: kuru ağaç payı, cam/goknar/ladin/duglas: kalanların ağırlığı, sus: yerlerin (kale, köy) çevresine öbek öbek dikilen altın karaçam ve göknarlar, sik: 1 ağaç kaç m2 (sık yerde), boy: genel boy, kar: dallardaki kar 0-1, ton: renk çarpanı, cali ve kamis: çalı ve kamış bolluğu */
   B.HARITA = {
     gol: { altin: 1, yaprakli: 1, olu: 1, cam: .9, goknar: 1, ladin: 1, duglas: .5, sik: 27, boy: 1, kar: 0, ton: [1, 1, 1], cali: 1.25, kamis: 1.5, catlak: 2800, catlakOda: [0, 1750, 950], sus: { kale: 60, koy: 20, kule1: 7, kule2: 7, kamp: 14, ada: 5 } },
-    liman: { altin: .1, yaprakli: .5, olu: 1.3, cam: 1.2, goknar: .5, ladin: 1.6, duglas: .9, sik: 38, boy: .95, ton: [.88, .97, .98], cali: 1.4, kamis: .2 },
+    liman: { altin: 0, yaprakli: .12, olu: 1.5, cam: .8, goknar: .5, ladin: 2.2, duglas: .7, sik: 34, boy: .92, ton: [.82, .96, .92], cali: 1.5, kamis: .15, sus: {}, catlak: 1500, catlakOda: [-700, 850, 900], egik: [.085, -.095] },
     karli: { altin: .15, yaprakli: 0, olu: 1.4, cam: .3, goknar: 1.6, ladin: 1.1, duglas: .3, sik: 46, boy: .85, kar: .85, ton: [.80, .92, 1.0], cali: .3, kamis: 0 },
     firtina: { altin: 0, yaprakli: 6, olu: 1, cam: .8, goknar: .1, ladin: .2, duglas: .1, sik: 44, boy: .85, ton: [.70, .95, .66], cali: 2, kamis: .1 },
     kul: { altin: 0, yaprakli: 0, olu: 40, cam: 1, goknar: .2, ladin: .2, duglas: .2, sik: 90, boy: .9, ton: [.42, .38, .36], cali: .2, kamis: 0 },
@@ -23,12 +23,14 @@
   // ---------------------------------------------------------------- gölgelendiriciler
   const PAK = `uint q = uint(aYer.w); int tur = int(q & 15u); float yaw = float((q >> 4) & 127u) * (TAU / 128.), olc = .24 + float((q >> 11) & 63u) * (1.02 / 63.), ton = float((q >> 17) & 15u) / 15., sik = float(q >> 21) / 7.; vec4 tac = texelFetch(uTac, ivec2(tur + uTur, 0), 0), tek = texelFetch(uTac, ivec2(tur + uTur, 1), 0);`;
   // uLod: x y giriş (uzaklık, bant), z w çıkış. Döner: pikselin gürültüsü bu aralıktaysa çizilir
-  const ORTAK = `precision highp usampler2D; uniform sampler2D uTac, uYanik; uniform int uTur; uniform vec3 uGunYon; uniform vec4 uKamB, uLod, uKanat;
+  const ORTAK = `precision highp usampler2D; uniform sampler2D uTac, uYanik; uniform int uTur; uniform vec3 uGunYon; uniform vec4 uKamB, uLod, uKanat; uniform vec2 uEgik;
 vec2 gorunur(vec3 kok, float boy){ float d = distance(kok + vec3(0., boy * .5, 0.), uKamB.xyz); if (uTur == 0) d /= clamp(boy * .0417, .42, 1.12); return vec2(uLod.y > 0. ? 1. - smoothstep(uLod.x - uLod.y, uLod.x, d) : 0., uLod.w > 0. ? 1. - smoothstep(uLod.z - uLod.w, uLod.z, d) : 1.); }
 /* gövdenin rüzgârda eğilmesi: k 0 dip - 1 tepe. Esinti ormanın üstünden dalga dalga geçer */
 vec2 salin(vec3 kok, float k, float boy){ vec2 y = uRuzgar.xy; float g = gurultu(kok.xz * .013 - y * uZaman.x * .16), s = dot(kok.xz, vec2(.31, .17)); float a = uRuzgar.z * boy * k * k; vec2 o = y * a * (.010 + .030 * g * g + .006 * sin(uZaman.x * (1.5 - boy * .02) + s)) + vec2(-y.y, y.x) * a * .005 * sin(uZaman.x * 1.13 + s * 1.7);
   /* ejderhanın kanat rüzgârı ağaçları iter */
-  vec3 e = kok + vec3(0., boy * k, 0.) - uKanat.xyz; float r = dot(e, e); o += e.xz * (uKanat.w * k * exp(-r * .0032) * .16); return o; }
+  vec3 e = kok + vec3(0., boy * k, 0.) - uKanat.xyz; float r = dot(e, e); o += e.xz * (uKanat.w * k * exp(-r * .0032) * .16);
+  /* sürekli deniz rüzgârı: ağaç tepeye doğru rüzgâr altına kıvrılır (haritanın 'egik' ayarı) */
+  o += uEgik * (boy * k * k * (.55 + .9 * hash12(kok.xz))); return o; }
 /* tacın kendi gölgesi: p (ağaç ölçüsünde, dünya yönünde) noktasından güneşe giden ışın tacın içinde kaç metre gider. tac: taban, tepe, yarıçap, biçim */
 float tacYol(vec3 p, vec4 t, float olc, float en){ float y0 = t.x * olc, h = clamp((p.y - y0) / ((t.y - t.x) * olc), 0., 1.), R = t.z * en * (t.w > 0. ? pow(1. - h, t.w) : pow(max(1. - (2. * h - 1.) * (2. * h - 1.), 0.), -.5 * t.w)) * smoothstep(-1., .4, p.y - y0); vec2 l = uGunYon.xz; float L = max(length(l), 1e-3); l /= L; float b = dot(p.xz, l), c = dot(p.xz, p.xz) - R * R, d = b * b - c; return d <= 0. ? 0. : max(sqrt(d) - b, 0.) / max(L, .32); }
 /* yanık haritası: ağaç başına küçük kayma, hücre sınırı görünmesin */
@@ -170,11 +172,11 @@ void main(){ int y = gl_VertexID >> 2, k = gl_VertexID & 3; float x = float(k & 
   let IND = null, BOS = null, kuruldu = false; const DZ = {}; // DZ: örnek dizileri { a: Float32Array, at: attribute, n }
   const dizi = n => { const a = new Float32Array(n * 4), at = new T.InstancedBufferAttribute(a, 4); at.setUsage(T.DynamicDrawUsage); return { a, at, n: 0, N: n, ar: { start: 0, count: 0 } }; };
   const gonder = o => { if (!o.n) return; o.ar.start = 0; o.ar.count = o.n * 4; o.at.updateRanges.length = 0; o.at.updateRanges.push(o.ar); o.at.needsUpdate = true; };
-  const GE = [], uKamB = u(V4(0, 0, 0, 0)), uKanat = u(V4(0, -999, 0, 0)), uGecit = u(V4(0, -999, 0, 0)), uIklim = u(V4(1, 1, 1, 0)), uYap = u(V4(.50, .80, 2.0, 0)); B.uKanat = uKanat; B.uYap = uYap;
+  const GE = [], uKamB = u(V4(0, 0, 0, 0)), uKanat = u(V4(0, -999, 0, 0)), uGecit = u(V4(0, -999, 0, 0)), uIklim = u(V4(1, 1, 1, 0)), uEgik = u(new T.Vector2()), uYap = u(V4(.50, .80, 2.0, 0)); B.uKanat = uKanat; B.uYap = uYap;
   const orme = (ind, dz, mal, sahne, sira) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('aBos', BOS); g.setIndex(ind); g.setAttribute('aYer', dz.at); g.instanceCount = 0; const m = new T.Mesh(g, mal); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = sira; m.visible = false; KK.C.sahne[sahne].add(m); GE.push({ g, dz, m }); return GE[GE.length - 1]; };
   const kur = () => {
     if (kuruldu) return; kuruldu = true; const C = KK.C, TN = bil.tur.length; DZ.yakin = dizi(YN); DZ.orta = dizi(ON); DZ.uzak = dizi(AZAMI + HAZ); DZ.golge = dizi(GN); DZ.cali = dizi(CN); DZ.aynaO = dizi(ON); DZ.devrik = dizi(DVN);
-    const ort = { uTac: u(tacD), uKamB, uKanat, uGecit, uIklim, uYap, uModel: u(model), uTur: u(0) }, R1 = { uBRenk: u(renkD), uBEk: u(ekD) }, R2 = { uBRenk: u(uRenkD), uBEk: u(uEkD) }, iki = { side: T.DoubleSide }, V2i = (a, b) => ({ value: new Int32Array([a, b]) });
+    const ort = { uTac: u(tacD), uKamB, uKanat, uEgik, uGecit, uIklim, uYap, uModel: u(model), uTur: u(0) }, R1 = { uBRenk: u(renkD), uBEk: u(ekD) }, R2 = { uBRenk: u(uRenkD), uBEk: u(uEkD) }, iki = { side: T.DoubleSide }, V2i = (a, b) => ({ value: new Int32Array([a, b]) });
     const lod = () => u(V4(0, 0, 0, 0)); B.L = { yakin: lod(), orta: lod(), uzak: lod(), aynaO: lod(), aynaU: lod(), cali: lod(), devrik: lod() }; const TON = u(V4(.74, 1.30, 0, 0));
     const agac = (tanim, tab, adet, tur, L) => C.malzeme({ vs: VS, fs: FS, tanim, u: Object.assign({}, ort, R1, { uMod: V2i(tab, adet), uTur: u(tur), uLod: L, uTon: TON }), ayar: iki }), uzak = (tanim, L) => C.malzeme({ vs: UVS, fs: UFS, tanim, u: Object.assign({}, ort, R2, { uLod: L, uTon: TON }), ayar: iki });
     B.m = { yakin: agac('#define TAM\n#define YAKIN', 0, YK, 0, B.L.yakin), orta: agac('', TN * YK, OK, 0, B.L.orta), uzak: uzak('', B.L.uzak), cali: agac('', TN * (YK + OK), CK, 16, B.L.cali), devrik: agac('#define DEVRIK', TN * YK, OK, 0, B.L.devrik), aynaO: agac('#define AYNA', TN * YK, OK, 0, B.L.aynaO), aynaU: uzak('#define AYNA', B.L.aynaU), golge: C.malzeme({ vs: GVS, fs: GFS, isik: false, u: Object.assign({}, ort, { uBRenk: u(uRenkD) }), ayar: iki }),
@@ -195,7 +197,7 @@ void main(){ int y = gl_VertexID >> 2, k = gl_VertexID & 3; float x = float(k & 
   const GT = (() => { const r = M.RNG(90210), t = new Float32Array(65536); for (let i = 0; i < 65536; i++) t[i] = r(); return t; })(), gur = (x, y) => { const a = Math.floor(x), b = Math.floor(y), i = a & 255, j = (b & 255) << 8, i1 = i + 1 & 255, j1 = j + 256 & 65535; let f = x - a, g = y - b; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (GT[j + i] * (1 - f) + GT[j + i1] * f) * (1 - g) + (GT[j1 + i] * (1 - f) + GT[j1 + i1] * f) * g; };
   const TBOY = () => bil.tur.map(t => t.ust);
   function yerlestir() {
-    const HA = B.H = Object.assign({}, B.HARITA.gol, B.HARITA[KK.Arazi.ad]); uIklim.value.set(HA.ton[0], HA.ton[1], HA.ton[2], HA.kar); const A = KK.Arazi, r = M.RNG(M.hash('bitki' + A.ad)), Y = A.harita && A.harita.yer || {}, yasak = [], n3 = [0, 1, 0], top = [], ct = [], GN_ = 512, D = 8, boy = TBOY();
+    const HA = B.H = Object.assign({}, B.HARITA.gol, B.HARITA[KK.Arazi.ad]); uIklim.value.set(HA.ton[0], HA.ton[1], HA.ton[2], HA.kar); uEgik.value.fromArray(HA.egik || [0, 0]); const A = KK.Arazi, r = M.RNG(M.hash('bitki' + A.ad)), Y = A.harita && A.harita.yer || {}, yasak = [], n3 = [0, 1, 0], top = [], ct = [], GN_ = 512, D = 8, boy = TBOY();
     for (const a in Y) { const y = Y[a]; if (a === 'basla') continue; yasak.push(y.en ? { x: y.x, z: y.z, c: Math.cos(y.yon || 0), s: Math.sin(y.yon || 0), a: y.en / 2 + 10, b: (y.boy || y.en) / 2 + 10 } : { x: y.x, z: y.z, c: 1, s: 0, a: 15, b: 15 }); }
     for (const a in Y) { const y = Y[a]; if (y.dip) for (const [p, q] of [[[y.x, 0, y.z], y.dip], [y.dip, y.son || y.dip]]) { const dx = q[0] - p[0], dz = q[2] - p[2], L = Math.hypot(dx, dz); if (L > 1) yasak.push({ x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2, c: dx / L, s: dz / L, a: L / 2 + 4, b: 7 }); } }
     // şelale ve derelerin yatağı (harita.selale[].yol: x, y, z, en ...): 4 m'lik işaret haritası

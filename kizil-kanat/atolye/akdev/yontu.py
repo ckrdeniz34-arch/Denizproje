@@ -75,7 +75,15 @@ def parcalar():
     for i, (k, l) in enumerate(LV): a = O[k]; O[f'levha{i}'] = dict(ad=f'levha{i}', kemik=k, P=a['P'], D=a['D'], Q=ayar(700 + i * 9, pay=(0, 0, .24, .2), mal=1), L=np.zeros((0, 16)), B=l[None], mal=1)
     # ---- atılan kaya ----
     for i in range(2): p = Parca(f'kaya{i}', f'kaya{i}', 81 + i); p.elips((26 + 9 * i, 3, 0), (2.7, 2.2, 2.5), yont=(26, .06, .22)).kutu((27 + 9 * i, 3.8, .4), (1.4, 1.2, 1.5), don(30, 12, 9), yont=(12, .04, .2)); ek(p, ayar(810 + i * 5, (.3, .9, .2), kar=(.45, .5), yarik=.3))
+    # ---- gürz: surdan kopardığı kule. Kök tuttuğu yer; tepesi +Y ----
+    p = Parca('gurz', 'gurz', 90); c = np.array(GURZ); p.kapsul(c + [0, -8, 0], c + [0, 15, 0], 2.35, 2.75, yont=None); D = p.D; D += [[0, 1, 0, c[1] + 11.2], [.18, -.96, .10, .18 * c[0] - .96 * (c[1] - 4.4)], [-.45, -.88, -.12, -.45 * c[0] - .88 * (c[1] - 4.9)]]; p.P[0][20] = len(D); p.P[0][21] = .15
+    b = len(D); p.kapsul(c + [0, 3, 0], c + [0, 19, 0], 3.5, 3.5, yont=None, k=.12); D += [[0, 1, 0, c[1] + 11.6], [0, -1, 0, -(c[1] + 8.9)]]; p.P[1][19:22] = [b, len(D), .1]
+    for i in range(8):
+        a = i * np.pi / 4 + .2
+        if i not in (2, 5): p.kutu(c + [3.05 * np.sin(a), 12.4, 3.05 * np.cos(a)], (.78, 1.15 - .5 * (i == 3), .48), don(np.degrees(a)), q=.08, k=.05, yont=(8, 0, .08))
+    p.elips(c + [0, 13.4, 0], (2.55, 2.4, 2.55), k=.1, cik=1).elips(c + [.2, -5.2, 0], (1.75, 3.4, 1.75), k=.1, cik=1).kutu(c + [0, 6.2, 2.7], (.35, 1.0, .9), q=.08, k=.05, cik=1).kutu(c + [-2.4, 3.6, -1.0], (.9, .9, .32), don(0), q=.08, k=.05, cik=1); ek(p, ayar(900, pay=(0, 0, 0, .05), mal=5, kar=(.3, .6)))
     return O
+GURZ = (60., 8., 0.)
 def boru(yol, yar, n, uc=True, sekil=None):
     """yol (m,3) boyunca kesiti yar (m) olan boru; sekil(t, aci) yarıçap çarpanı"""
     yol, yar = np.asarray(yol, float), np.asarray(yar, float); m = len(yol); T = np.gradient(yol, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; r = np.array([1., 0, 0]) if abs(T[0, 0]) < .8 else np.array([0, 0, 1.]); V = []
@@ -83,7 +91,7 @@ def boru(yol, yar, n, uc=True, sekil=None):
         x = r - T[i] * (r @ T[i]); x /= np.linalg.norm(x); r = x; y = np.cross(T[i], x); a = np.arange(n) / n * 2 * np.pi; k = np.array([sekil(i / (m - 1), b) for b in a]) if sekil else 1; V.append(yol[i] + (np.outer(np.cos(a) * k, x) + np.outer(np.sin(a) * k, y)) * yar[i])
     F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)] + [((i + 1) * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n) for i in range(m - 1) for j in range(n)]; V = np.concatenate(V)
     if uc: k = len(V); V = np.vstack([V, yol[:1], yol[-1:]]); F += [(k, (j + 1) % n, j) for j in range(n)] + [(k + 1, (m - 1) * n + j, (m - 1) * n + (j + 1) % n) for j in range(n)]
-    F = np.array(F); return V, F[:, ::-1]
+    return V, np.array(F)
 def sacaklar():
     """buz sarkıtları: (kemik, kök yeri, boy, yarıçap, tohum). Uykuda oluşmuşlar: hepsi dinlenme duruşunda aşağı sarkar"""
     r = np.random.default_rng(77); O = []
@@ -106,7 +114,7 @@ def halka_ag(h, n, ince):
     kes = [(0, -en), (kal * .7, -en), (kal, -en * .78), (kal, -en * .62), (kal * .72, -en * .55), (kal * .72, en * .55), (kal, en * .62), (kal, en * .78), (kal * .7, en), (0, en)] if ince else [(0, -en), (kal * .95, -en), (kal * .95, en), (0, en)]; m = len(kes)
     for i, b in enumerate(a): q = 1 + (.012 * np.sin(b * 5 + t) + .010 * r.normal() if ince else .0); V += [np.array(c) + (x * np.cos(b) + y * np.sin(b)) * (R + u) * q + e * w for u, w in kes]
     for i in range(n):
-        for j in range(m): p, q, s, z = i * m + j, i * m + (j + 1) % m, ((i + 1) % n) * m + (j + 1) % m, ((i + 1) % n) * m + j; F += [(p, s, q), (p, z, s)]
+        for j in range(m): p, q, s, z = i * m + j, i * m + (j + 1) % m, ((i + 1) % n) * m + (j + 1) % m, ((i + 1) % n) * m + j; F += [(p, q, s), (p, s, z)]
     V, F = [np.array(V)], [np.array(F)]; N = n * m; ek = []
     if ince:
         for b in np.arange(18) / 18 * 2 * np.pi + .1:

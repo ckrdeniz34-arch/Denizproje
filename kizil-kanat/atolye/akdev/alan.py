@@ -154,10 +154,16 @@ def buz(x, y, z, nx, ny, nz, Q):
 @njit(**J)
 def demir(x, y, z, Q): return -.025 * abs(gur(x * 2.2, y * 2.2, z * 2.2, 5)) - .02 * max(0.0, gur(x * 6, y * 6, z * 6, 6)), 0.0, 0, 0.0
 @njit(**J)
+def orgu(x, y, z, Q):
+    """kule duvarı: kesme taş sıraları, şaşırtmalı derzler, kırık taşlar (gürz; ekseni y, merkezi x 60)"""
+    a = math.atan2(z, x - 60.) * 2.8; s = y / .62; i = int(math.floor(s)); f = s - i; en = 1.05 + .5 * ra(i, 3, 1, 5); q = a / en + .5 * (i & 1) + ra(i, 1, 1, 6); j = int(math.floor(q)); g = q - j; r = ra(i, j, 7, 7); u = min(min(f, 1 - f) * .62, min(g, 1 - g) * en)
+    d = .10 * (r - .5) - .09 * (1 - gec(.0, .07, u)) + .05 * fbm(x * 1.9, y * 1.9, z * 1.9, 9, 3) - .5 * gec(.86, .93, r) * gec(.05, .2, u); return d, 0.0, i & 7, r
+@njit(**J)
 def kabart(x, y, z, nx, ny, nz, Q, LT, L, nl):
     m = Q[15]
     if m == 1: return buz(x, y, z, nx, ny, nz, Q)
     if m == 2: return demir(x, y, z, Q)
+    if m == 5: return orgu(x, y, z, Q)
     return kaya(x, y, z, nx, ny, nz, Q, LT, L, nl)
 @njit(**J)
 def deger(x, y, z, P, D, S, n, Q, LT, L, nl, B):

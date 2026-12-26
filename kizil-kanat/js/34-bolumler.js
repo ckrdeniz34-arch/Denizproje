@@ -89,7 +89,7 @@
   };
   KK.Bolumler = {
     gol,
-    liman: { ad: 'Sisli Liman', alt: 'Sisin içinde uyuyan savaş filosu', hazir: false, gok: null, asamalar: [], madalya: {}, tur: {} },
+    liman: { ad: 'Sisli Liman', alt: 'Sisin içinde uyuyan savaş filosu', hazir: true, /* kendisi js/36-liman.js'te; buradaki satırı atolye/yayinla.py okur */ gok: null, asamalar: [], madalya: {}, tur: {} },
     karli: { ad: 'Ak Geçit', alt: 'Çığların beklediği yüksek geçit', hazir: false, gok: null, asamalar: [], madalya: {}, tur: {} },
     firtina: { ad: 'Fırtına Burnu', alt: 'Dalgaların dövdüğü deniz kalesi', hazir: false, gok: null, asamalar: [], madalya: {}, tur: {} },
     kul: { ad: 'Kül Dağı', alt: 'Son yumurta, son düşman', hazir: false, gok: null, asamalar: [], madalya: {}, tur: {} },

@@ -30,6 +30,8 @@
   const jeton = { bal: [-9, -9], man: [-9, -9] };
   const jetonAl = D.jeton = ad => { const L = jeton[ad]; for (let i = 0; i < 2; i++) if (t - L[i] >= A.jeton * D.yavas) { L[i] = t; return true; } return false; }; D.jetonlar = jeton;
   const atisOldu = () => { D.sonAtis = t; D.say.atis++; };
+  // haritanın görme kuralı: D.gor(k) false derse manga ya da makine ejderhayı görmez (Sisli Liman'ın sisi, js/36-liman.js). Tanımlı değilse herkes görür
+  const gor = k => !D.gor || D.gor(k);
   D.sus = sn => { jeton.bal[0] = jeton.bal[1] = jeton.man[0] = jeton.man[1] = t + sn - A.jeton * D.yavas; };
 
   /* ==================== birimler ==================== */
@@ -123,11 +125,12 @@
     m.nokta = p => { let x = 0, y = 0, z = 0, k = 0, e = null, es = 1e9; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m !== m || !b.var || b.olu || b.durum === TUT) continue; const d = (b.x - p.x) * (b.x - p.x) + (b.z - p.z) * (b.z - p.z); x += b.x; y += b.y; z += b.z; k++; if (d < es) { es = d; e = b; } } if (!k) return; m.x = x / k; m.y = y / k; m.z = z / k; m.can = k; p.x = e.x * .6 + m.x * .4; p.y = e.y + 1; p.z = e.z * .6 + m.z * .4; };
     mangaSay(m); D.mangalar.push(m); S.hedefEkle(m); return m;
   };
-  const atabilir = m => { let k = 0; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') k++; } return k > 0 && onde(m.x, m.y, m.z) && S.gorur(m.x, m.y + 2, m.z, O.p.x, O.p.y, O.p.z, m.engel); };
+  const atabilir = m => { let k = 0; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') k++; } return k > 0 && gor(m) && onde(m.x, m.y, m.z) && S.gorur(m.x, m.y + 2, m.z, O.p.x, O.p.y, O.p.z, m.engel); };
   const mangaAdim = (m, w) => {
     if (m.durum === 5) return; m.t += w; m.bekle -= w; if ((no + m.no) % 6) return; m.nokta(m.p); if (D.baris || m.uyku || O.olu || !S.acik) { if (m.durum > 1) m.durum = 1; return; }
     const a = A.okcu, d = uz3(O.p.x - m.x, O.p.y - m.y, O.p.z - m.z);
-    if (m.durum === 0) { if ((d < a.fark || m.uyanik) && S.gorur(m.x, m.y + 1.8, m.z, O.p.x, O.p.y, O.p.z, m.engel)) { m.durum = 1; m.bekle = Math.max(m.bekle, .8 + R()); m.uyanik = true; } return; }
+    if (m.durum === 0) { if ((d < a.fark || m.uyanik) && gor(m) && S.gorur(m.x, m.y + 1.8, m.z, O.p.x, O.p.y, O.p.z, m.engel)) { m.durum = 1; m.bekle = Math.max(m.bekle, .8 + R()); m.uyanik = true; } return; }
+    if (m.durum === 2 && m.t < a.nisan * .85 && !gor(m)) { for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && b.durum === NIS) { b.atis = -1; durumla(b, DUR); } } m.durum = 1; m.bekle = .7; return; }
     if (m.durum === 2) { if (m.t > a.nisan + a.yayil + .2) { m.durum = 1; m.ilk = false; m.sonAtis = t; m.bekle = (a.ara[0] + R() * (a.ara[1] - a.ara[0])) * D.yavas; atisOldu(); } return; }
     if (m.bekle > 0 || d < a.en || d > a.uzak) return; if (!atabilir(m)) { m.bekle = .5; return; } if (!jetonAl('man')) { m.bekle = .3 + R() * .4; return; }
     if (t - m.sonAtis > A.yeniKavga) m.ilk = true; m.durum = 2; m.t = 0; S.ses('gicirti', m.x, m.y, m.z, .6, 1.3); for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') { durumla(b, NIS); b.atis = a.nisan + R() * a.yayil; } }
@@ -167,8 +170,8 @@
   const nisanSesi = D.nisanSesi = (k, guc) => { const dx = k.x - O.p.x, dy = k.y - O.p.y, dz = k.z - O.p.z, L = uz3(dx, dy, dz) || 1, s = Math.min(1, 22 / L); S.ses('demir_sek', O.p.x + dx * s, O.p.y + dy * s, O.p.z + dz * s, guc || .4, 1.9); };
   const balistaAdim = (k, w) => {
     const a = k.a, u = ucAl(k), dx = O.p.x - u.x, dy = O.p.y - u.y, dz = O.p.z - u.z, d = uz3(dx, dy, dz); k.t += w; k.losT -= w;
-    if (k.losT <= 0) { k.losT = .3 + (k.no % 5) * .03; k.los = d < k.menzil && d > a.en && S.gorur(u.x + dx / d * 3, u.y + dy / d * 3 + .4, u.z + dz / d * 3, O.p.x, O.p.y, O.p.z, k.engel) ? 1 : 0; }
-    if (D.baris || O.olu || !S.acik) { if (k.durum === 2) k.durum = 1; k.parla = 0; k.t = Math.min(k.t, a.kur); return; }
+    if (k.losT <= 0) { k.losT = .3 + (k.no % 5) * .03; k.los = d < k.menzil && d > a.en && gor(k) && S.gorur(u.x + dx / d * 3, u.y + dy / d * 3 + .4, u.z + dz / d * 3, O.p.x, O.p.y, O.p.z, k.engel) ? 1 : 0; }
+    if (k.los && !gor(k)) k.los = 0; if (D.baris || O.olu || !S.acik) { if (k.durum === 2) k.durum = 1; k.parla = 0; k.t = Math.min(k.t, a.kur); return; }
     if (k.durum === 0) { if (k.los) { k.durum = 1; k.t = -.3 - R() * .8; } return; }
     // ejderhanın varacağı yere döner; son anda kilitlenir
     S.onGor(d / a.hiz, onu); const T = uz3(onu.x - u.x, onu.y - u.y, onu.z - u.z) / a.hiz; S.onGor(T, onu); const hx = onu.x + k.hx - u.x, hy = onu.y + k.hy - u.y + S.MER[a.mermi].g * .5 * T * T, hz = onu.z + k.hz - u.z, hY = yonu(hx, hz), hE = M.clamp(Math.atan2(hy, Math.sqrt(hx * hx + hz * hz)), a.alt, a.ust), kilit = k.durum === 2 && k.t > a.nisan - a.kilit, h = a.don * w;
@@ -187,9 +190,9 @@
   // nişan çizgisi ve parıltı: balistadan kehribar çıkar, ejderhaya varmadan söner (ekranı boydan boya kesmesin); atışa yaklaştıkça hızlı atar, kilitlenince kızarır ve uçta metal parıltısı çakar
   const nisanCizgi = D.nisanCizgi = (u, yo, eg, d, s, kilit, kalin) => { const C = KK.SavasCiz, ce = Math.cos(eg), x = Math.sin(yo) * ce, y = Math.sin(eg), z = -Math.cos(yo) * ce, L = Math.min(d * .94, 480), at = kilit ? 1 : .62 + .38 * Math.sin(TAU * (2.2 * s + 3.4 * s * s)), g = (kilit ? 13 : 3 + 5 * s) * at, p = s < .22 ? 1 - s / .22 : kilit ? 1 : 0; C.serit(u.x + x * 2, u.y + y * 2, u.z + z * 2, u.x + x * L, u.y + y * L, u.z + z * L, (kilit ? .15 : .11) * (kalin || 1), g, g * (kilit ? .11 : .44), g * .05, 1); if (p > 0) C.isilti(u.x, u.y, u.z, M.clamp(d * .042, .7, 9) * (.55 + .45 * p), 10 * p, (kilit ? 3 : 6.5) * p, (kilit ? 1.2 : 2.8) * p); }; // boyu uzaklıkla: ekranda hep küçük bir metal parıltısı
   const mancinikAdim = (k, w) => {
-    const a = k.a, dx = O.p.x - k.x, dy = O.p.y - k.y, dz = O.p.z - k.z, d = uz3(dx, dy, dz); k.t += w; if (D.baris || O.olu || !S.acik) return; if (k.durum === 0) { if (d < k.menzil && d > a.en) { k.durum = 1; k.t = -R() * 1.5; } return; } if (d > k.menzil * 1.1) { k.durum = 0; k.kur = Math.max(0, k.kur - w); return; }
+    const a = k.a, dx = O.p.x - k.x, dy = O.p.y - k.y, dz = O.p.z - k.z, d = uz3(dx, dy, dz); k.t += w; if (D.baris || O.olu || !S.acik) return; if (k.durum === 0) { if (d < k.menzil && d > a.en && gor(k)) { k.durum = 1; k.t = -R() * 1.5; } return; } if (d > k.menzil * 1.1) { k.durum = 0; k.kur = Math.max(0, k.kur - w); return; }
     const f = M.angDiff(k.ny, yonu(dx, dz)); k.ny += M.clamp(f, -.5 * w, .5 * w); if (k.durum === 3) { if (k.t > a.doldur * D.yavas) { k.durum = 1; k.t = -R(); } return; }
-    if (sinmis(k)) { k.t = Math.min(k.t, 0); return; } if (k.t > 0 && k.kur === 0) S.ses('balista_kur', k.x, k.y, k.z, 1, .72); if (k.t > a.kur * .84 && k.kur < .86 && (Math.abs(f) > .5 || d < a.en)) k.t = a.kur * .84; // hazır değilse kol geride bekler; .86'dan sonrası savuruştur, durmaz
+    if (sinmis(k)) { k.t = Math.min(k.t, 0); return; } if (k.t > 0 && k.kur === 0) S.ses('balista_kur', k.x, k.y, k.z, 1, .72); if (k.t > a.kur * .84 && k.kur < .86 && (Math.abs(f) > .5 || d < a.en || !gor(k))) k.t = a.kur * .84; // hazır değilse kol geride bekler; .86'dan sonrası savuruştur, durmaz
     k.kur = k.t > 0 ? M.clamp(k.t / a.kur, .001, 1) : 0; if (k.t < a.kur) return;
     const T = M.clamp(d / a.hiz, 1.7, 4.4), s = a.sapma * (k.ilk ? 2.2 : 1), u = ucAl(k); S.onGor(T * .92, onu); const hx = onu.x + (R() + R() - 1) * s, hz = onu.z + (R() + R() - 1) * s, hy = Math.max(onu.y + (R() - .5) * s, Math.max(yer(hx, hz), suY(hx, hz)) + 3), m = S.mermi('fici', u.x, u.y, u.z, (hx - u.x) / T, (hy - u.y) / T + 4.905 * T, (hz - u.z) / T); if (m) { m.sure = T; m.hx = hx; m.hy = hy; m.hz = hz; } S.ses('mancinik', k.x, k.y, k.z, 1, .95 + R() * .1); atesle(k);
   };
