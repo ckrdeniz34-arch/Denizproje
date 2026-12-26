@@ -129,16 +129,17 @@ def main(ad):
         tablo.append([sat[i, j] for i in range(16) for j in range(16)]); ozet.append(sum(q[1] for q in tablo[-1]) // 3)
     T = np.array(tablo); K = np.concatenate(Kt); assert K.max() < 65536; sirah = [morton(i, j) for i in range(16) for j in range(16)]
     parca = np.array([T[:, :, 0], T[:, :, 1]], 'u4').transpose(1, 2, 0); kot = np.stack([T[:, :, 2].min(0), T[:, :, 3].max(0)], 1).astype('f4')
-    kkv.yaz(f'{VERI}/arazi_{ad}_ag.kkv', dict(ad=ad, kose=ns, ind=nk, ucgen=ozet, ox=OX, oy=OY, y0=-100), fark=('p', 'n', 'b'), p=np.concatenate(Pt), n=np.concatenate(Nt), b=np.concatenate(Bt), ks=np.array(Gt, 'u4'), k0=(K & 255).astype('u1'), k1=(K >> 8).astype('u1'), parca=parca, kot=kot)
-    b = open(f'{VERI}/arazi_{ad}_ag.kkv', 'rb').read(); print('ağ: üçgen', ozet, 'köşe', ns, 'KB', len(b) // 1024, 'gzip', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's', flush=True)
+    from kodla import kodla, KAY  # sıkı biçim (sürüm 2): dosya dörtte üçüne iner
+    kkv.yaz(f'{CIKTI}/arazi_{ad}_ag.kkv', dict(ad=ad, kose=ns, ind=nk, ucgen=ozet, ox=OX, oy=OY, y0=-100, surum=2, kay=KAY), **kodla(dict(p=np.concatenate(Pt), n=np.concatenate(Nt), b=np.concatenate(Bt), ks=np.array(Gt, 'u4'), k0=(K & 255).astype('u1'), k1=(K >> 8).astype('u1'), parca=parca, kot=kot)))
+    b = open(f'{CIKTI}/arazi_{ad}_ag.kkv', 'rb').read(); print('ağ: üçgen', ozet, 'köşe', ns, 'KB', len(b) // 1024, 'gzip', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's', flush=True)
 def alanlar(ad):
     """işlemcinin yükseklik alanı çizilen ağdan okunur (ışınla, şekiller hariç): duran hiçbir şey havada ya da gömülü kalmaz"""
     from bak3b import Isin
     from yayin import orman, yerler_yaz
     t0 = time.time(); m = harita(ad); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); P, F, A = Z['P'].astype('f8'), Z['F'], Z['A']; F = F[(A[F, 4] <= 0).all(1)] if A.shape[1] > 4 else F; I = Isin(P, F); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); n = 1024; c, d = izgara(n); X, Zz = np.meshgrid(c, c); o = np.stack([X.ravel(), np.full(n * n, 1500.), Zz.ravel()], 1); q = I.tam(o, np.tile([0, -1., 0], (n * n, 1))); h = np.where(q['primID'] < 0, ornek(H, X, Zz).ravel(), 1500 - q['tfar']).reshape(n, n).astype('f4'); fark = h - H.reshape(n, 2, n, 2).mean((1, 3)); print('ağ - alan farkı: ort', float(fark.mean()), 'yüzde 1/99', np.percentile(fark, [1, 99]), round(time.time() - t0, 1)); np.save(f'{CALISMA}/{ad}_h1024.npy', h)
     O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); es = json.load(open(f'{VERI}/harita_{ad}.json')) if os.path.exists(f'{VERI}/harita_{ad}.json') else {}; K = orman(m, H, m['yerler'], yollar=[q['yol'] for q in es.get('selale', [])]); K = np.round(K / 17.) * 17; from sekil import kaba; sk = kaba(m); sd = np.concatenate([q[2].ravel() for q in sk]) if sk else np.zeros(1, 'i1')
-    kkv.yaz(f'{VERI}/arazi_{ad}.kkv', dict(ad=ad, n=n, adim=d, yari=YARI, olcek=1 / 16, sekil=[dict(lo=q[0].tolist(), n=q[1].tolist()) for q in sk], sekilAdim=2, sekilOlcek=.25), fark=('yer', 'acik', 'orman', 'sekil'), sekil=sd, yer=np.round(h * 16).clip(-32767, 32767).astype('i2'), acik=(np.round(O.clip(0, 1) * 85) * 3).astype('u1'), orman=K.clip(0, 255).astype('u1'))
-    yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer')); b = open(f'{VERI}/arazi_{ad}.kkv', 'rb').read(); print('alanlar gzip KB', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's')
+    kkv.yaz(f'{CIKTI}/arazi_{ad}.kkv', dict(ad=ad, n=n, adim=d, yari=YARI, olcek=1 / 16, sekil=[dict(lo=q[0].tolist(), n=q[1].tolist()) for q in sk], sekilAdim=2, sekilOlcek=.25), fark=('yer', 'acik', 'orman', 'sekil'), sekil=sd, yer=np.round(h * 16).clip(-32767, 32767).astype('i2'), acik=(np.round(O.clip(0, 1) * 85) * 3).astype('u1'), orman=K.clip(0, 255).astype('u1'))
+    yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer')); b = open(f'{CIKTI}/arazi_{ad}.kkv', 'rb').read(); print('alanlar gzip KB', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's')
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ne = sys.argv[2] if len(sys.argv) > 2 else 'hepsi'
     if ne in ('alan', 'hepsi'): alanlar(sys.argv[1])

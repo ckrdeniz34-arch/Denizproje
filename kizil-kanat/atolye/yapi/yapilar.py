@@ -584,6 +584,12 @@ def yol(d):  # avlu döşemesi, 12 x 9 m
     for a, b in zip(X[:-1], X[1:]):
         for z in (-4.5, 0): s.kati(s.dortgen([(a, .07, z + 4.5), (b, .07, z + 4.5), (b, .07, z), (a, .07, z)], mal('blok', renk=.9), uv=np.array([[z + 4.5, a], [z + 4.5, b], [z, b], [z, a]]) / 9.6 + .3), **kw)
     s.carp = []; s.boy_ref = 1.; s.bilgi = dict(can=1e9, sabit=1); return s
+def korkuluk(d):  # teras kenarı: 12 m alçak taş korkuluk, dişli; bir ucunda baba taşı
+    s = Yapi('korkuluk', d); kw = dict(kume='sabit', bag='sabit', sinif='ana'); m = mal('blok', renk=.92); p = .05 if d == 0 else 0; n = bol(d, 5, 5, 0)
+    s.kati(s.kutu(dik(), (0, .3 if n else .55, 0), (6., .6 if n else .85, .34), m, pah=p, yuz='XxYzZ' if d == 0 else 'YzZ', uzun=0), **kw)
+    for i in range(n): x = -4.95 + 2.28 * i; s.kati(s.kutu(dik((x, 0, 0)), (0, 1.32, 0), (.72, .42, .34), dict(m, uo=i * 1.7, renk=.9 + .06 * (i % 3)), pah=p, yuz='xXYzZ', uzun=0), **kw); (s.kati(s.kutu(dik((x, 0, 0)), (0, 1.79, 0), (.80, .07, .42), KAPAK, pah=.02, yuz='xXYyzZ', uzun=0), **kw) if d == 0 else None)
+    s.kati(s.kutu(dik((5.62, 0, 0)), (0, .92, 0), (.52, 1.22, .52), KOSE, pah=.07 if d == 0 else 0, yuz='xXYzZ', uzun=0), **kw); (s.kati(s.kutu(dik((5.62, 0, 0)), (0, 2.2, 0), (.60, .09, .60), KAPAK, pah=.03, yuz='xXYyzZ', uzun=0), **kw) if d == 0 else None)
+    s.carp = []; s.boy_ref = 2.; s.bilgi = dict(can=1e9, sabit=1); return s
 def mangal(d):  # üç ayaklı ateş sepeti
     s = Yapi('mangal', d); n = bol(d, 9, 6, 4); k = dict(kume='demir'); [s.kati(s.boru([(math.sin(a) * .55, 0, math.cos(a) * .55), (math.sin(a) * .18, 1.1, math.cos(a) * .18)], .035, DEMIR, 4 if d == 0 else 3), **k) for a in (0, 2.1, 4.2)]; s.kati(s.cevir(dik((0, 1.0, 0)), [(.16, 0), (.46, .28), (.52, .55)], n, KUSAK, yum=False), sinif='ana', **k); s.kati(s.cevir(dik((0, 1.0, 0)), [(.48, .54), (.1, .1)], n, dict(KUSAK, renk=.3), yum=False), **k); s.boy_ref = 1.6; s.carp = []; s.bilgi = dict(can=15, isaret=[0, 1.55, 0, .45], yanar=1, dumansiz=1); s.parca = dict(demir=4); return s
 def kuyu(d):
@@ -617,7 +623,7 @@ TUR = dict(
     kapi=kapi_evi, kapi_kanat=kapi_kanat, donjon=donjon, salon=salon, sapel=sapel,
     ev1=lambda d: ev('ev1', d, 4.6, 3.2, 2.7, 0., 4.6, 'saz', tohum=1, ek=_ev1), ev2=lambda d: ev('ev2', d, 4.2, 3.0, 2.7, 2.7, 4.2, 'padavra', tasma=.45, tohum=2), ev3=lambda d: ev('ev3', d, 5.6, 3.5, 2.7, 2.5, 4.8, 'arduvaz', tasma=.3, tohum=3, ek=_ev3, can=80), ev4=lambda d: ev('ev4', d, 3.6, 2.7, .7, 2.3, 4.0, 'saz', tohum=4, bacali=False, can=45),
     ahir=ahir, degirmen=degirmen, gozcu=gozcu, kopru=kopru, iskele=iskele, cit=cit, cadir1=lambda d: cadir('cadir1', d, True), cadir2=lambda d: cadir('cadir2', d, False), harabe1=lambda d: harabe('harabe1', d, 1), harabe2=lambda d: harabe('harabe2', d, 2), harabe3=lambda d: harabe('harabe3', d, 3),
-    teras=teras, merdiven=merdiven, rampa=rampa, yol=yol, mangal=mangal, kuyu=kuyu, yigin=yigin, bayrak=bayrak,
+    teras=teras, merdiven=merdiven, rampa=rampa, yol=yol, korkuluk=korkuluk, mangal=mangal, kuyu=kuyu, yigin=yigin, bayrak=bayrak,
 )
 # ==================================================================== yıkılma senaryoları
 def tek(c): return ('t',) + tuple(np.round(c, 3))

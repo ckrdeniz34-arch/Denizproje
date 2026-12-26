@@ -141,7 +141,7 @@ void main(){
   l += uParla * (kn + .10 * nv) * ortam(N) * ao * (1. - sert) * 3.;
   /* kor: soluk aldıkça karından ağza yürür; pulların arası yanar */
   float s = clamp((.8 - vR.z) / 8.3, 0., 1.), dal = vA.y, dq = (s - dal) * 9., oc = vA.x * inis(dal + .10, dal - .14, s) + vA.x * .55 * exp(-dq * dq); float ti = .72 + .5 * gu.w + .12 * sin(uZaman.x * 9. + vR.z * 3.);
-  if (vA.x > .004) { float dr = smoothstep(-7.7, -6.35, vR.z), m = isiM * (1. - agiz) * inis(.95, .25, oy) + agiz * (.3 + .7 * vD.y) * mix(.10, .52, dr * dr) * (.6 + .4 * oy); float ek2 = clamp(-vR.z - 2.3, 0., 3.9), dor = (vR.y - .36 - ek2 * (.50 - .028 * ek2)) / .42; m += (1. - agiz) * (1. - sert) * (1. - kar) * inis(.9, -.1, dor) * smoothstep(-6.5, -5.9, vR.z) * inis(-.6, -2., vR.z) * inis(.62, .18, oy) * .42 * step(abs(vR.x), .95); l += korIsik(oc * m * ti * 1.15); l += korIsik(oc * .33) * isiM * .25 * c * 3.; }
+  if (vA.x > .004) { float dr = smoothstep(-7.7, -6.35, vR.z), m = isiM * (1. - agiz) * inis(.95, .25, oy) + agiz * (.3 + .7 * vD.y) * mix(.10, .52, dr * dr) * (.6 + .4 * oy); float ek2 = clamp(-vR.z - 2.3, 0., 3.9), dor = (vR.y - .36 - ek2 * (.50 - .028 * ek2)) / .42; m += (1. - agiz) * (1. - sert) * (1. - kar) * inis(.9, -.1, dor) * smoothstep(-6.5, -5.9, vR.z) * inis(-.6, -2., vR.z) * inis(.62, .18, oy) * .42 * step(abs(vR.x), .95) * smoothstep(-1.25, -1.02, vR.y); l += korIsik(oc * m * ti * 1.15); l += korIsik(oc * .33) * isiM * .25 * c * 3.; }
   if (iz > .01) l += korIsik(iz * inis(.75, .15, oy) * smoothstep(.52, .80, gu.w) * smoothstep(.35, .9, yr) * .30 * ti);
   /* vuruş: kenardan yanan sıcak parlama */
   if (vB.x > .004) l += vec3(5., 1.05, .16) * vB.x * (kn * .24 + .03 * inis(.70, .2, oy));

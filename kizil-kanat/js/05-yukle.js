@@ -16,7 +16,7 @@
         clearTimeout(z); const u = new Uint8Array(n); let o = 0; for (const p of par) { u.set(p, o); o += p.length; }
         const bk = boyBak && KK.Y0 && KK.Y0.bayt ? KK.Y0.bayt[url.replace(/^veri\//, '')] : 0; if (bk && bk !== n) { if (taze) boyBak = false; else { say(-n); return indir(url, true); } }
         return u.buffer;
-      } catch (e) { clearTimeout(z); say(-n); if (e.kesin || i >= 4) throw e.name === 'AbortError' ? new Error('network error: ' + url) : e; await bekle(500 << i); for (let q = 0; q < 1200 && (document.hidden || navigator.onLine === false); q++) await bekle(500); }
+      } catch (e) { clearTimeout(z); say(-n); if (e.kesin || i >= 4) throw e.name === 'AbortError' ? new Error('network error: ' + url) : e; await bekle(500 << i); for (let q = 0; document.hidden ? q < 7200 : navigator.onLine === false && q < 24; q++) await bekle(500); }
     }
   }
   /* Önden indirme: modüller dünyayı sırayla kurar (bellek), dosyalar ise hep birlikte iner. Liste yayın betiğinden gelir (KK.Y0.ilk: başlığa kadar istenen dosyalar, istek sırasıyla). Aynı anda altı istek; bir modül sırası gelmemiş dosyayı isterse o öne geçer */
@@ -52,7 +52,7 @@
   const birlestir = async (ad, D, bl) => { const b = bl || await blob(ad), o = new Uint8Array(D.w * D.h * 4).fill(255), x = tuval(D.w, D.h), r = await coz(b); for (let k = 0; k < D.d; k++) { x.drawImage(r, 0, k * D.h, D.w, D.h, 0, 0, D.w, D.h); const g = x.getImageData(0, 0, D.w, D.h).data; for (let i = 0, n = D.w * D.h; i < n; i++) o[i * 4 + k] = g[i * 4]; } if (r.close) r.close(); x.canvas.width = x.canvas.height = 1; return o; };
   const ayarla = (t, o, T) => { t.colorSpace = o.srgb ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = o.tekrar ? T.RepeatWrapping : T.ClampToEdgeWrapping; if (o.yatay) t.wrapS = T.RepeatWrapping; t.generateMipmaps = o.mip !== false; t.minFilter = o.nokta ? T.NearestFilter : o.mip === false ? T.LinearFilter : T.LinearMipmapLinearFilter; t.magFilter = o.nokta ? T.NearestFilter : T.LinearFilter; t.anisotropy = o.aniso || 1; return t; };
   /* düzeye göre küçük iner (bellek: Y 420, O 260, D 150 MB'ı geçmesin). KUCUK: ad deseni -> en büyük en, piksel [D, O, Y]; ilk uyan. Düzey yüklerken okunur: çökme bekçisi (61-kalite.js) düzeyi düşürdüyse dokular da küçük iner */
-  Y.KUCUK = [[/^ejder_kanat_normal/, 512, 1024, 1024], [/^ejder_.*_(renk|normal)$/, 1024, 1024, 2048], [/^ejder_.*_ek$/, 512, 512, 1024], [/^arazi_.*_renk$/, 1024, 1024, 2048], [/^arazi_.*_katman$/, 512, 1024, 1024], [/^gok_(?!.*_k$)/, 2048, 4096, 4096], [/^(su_doku|su_lav|birlik_renk|arac_yumurta)$/, 512, 512, 1024]];
+  Y.KUCUK = [[/^ejder_kanat_normal/, 512, 1024, 1024], [/^ejder_.*_(renk|normal)$/, 1024, 1024, 2048], [/^ejder_.*_ek$/, 512, 512, 1024], [/^arazi_.*_renk$/, 1024, 1024, 2048], [/^arazi_.*_katman$/, 512, 1024, 1024], [/^arazi_.*_iz$/, 512, 512, 1024], [/^gok_(?!.*_k$)/, 2048, 4096, 4096], [/^(su_doku|su_lav|birlik_renk|arac_yumurta)$/, 512, 512, 1024]];
   // kaçta bir küçülecek: 1, 2 ya da 4
   const pay = (ad, w) => { const q = KK.Kalite && KK.Kalite.duzey; if (q === undefined) return 1; for (const k of Y.KUCUK) if (k[0].test(ad)) { const n = w / k[1 + q]; return n > 2.1 ? 4 : n > 1.05 ? 2 : 1; } return 1; };
   // işlemciden yüklenen dokular (dizi katmanları, elle kurulmuş mip'ler): çizerin initTexture'ı yüklemeden önce buraya sorar. D ve O'da 512 ve üstü renk ve yüzey katmanları ile film kareleri yarı boy iner

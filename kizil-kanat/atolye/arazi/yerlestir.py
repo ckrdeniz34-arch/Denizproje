@@ -1,4 +1,4 @@
-"""Kayaları ve şelaleleri haritaya koyar: gerçek ağın üstüne ışınla oturtulur. Kullanım: python yerlestir.py gol [kaya: yalnız kayalar, şelale yollarına dokunma]
+"""Kayaları ve şelaleleri haritaya koyar: gerçek ağın üstüne ışınla oturtulur. Kullanım: python yerlestir.py gol [kaya: yalnız kayalar, şelale yollarına dokunma | sil: eldeki yerleşimden kaya_yasak üstündekileri ve havada kalanları çıkar]
 Girdi: CALISMA/<ad>_ag0.npz, <ad>_h.npy, veri/arazi_<ad>_katman.png, haritalar/<ad>.json ('kayalar', 'selaleler', 'dereler')   Çıktı: veri/arazi_<ad>_kaya.kkv; selale yolları veri/harita_<ad>.json içine (selale, dere)"""
 import sys, time
 from ortak import *
@@ -11,6 +11,21 @@ VARSAYILAN = [  # ad, sayı, türler, boy (m, yarıçap) en az-en çok, üs (bü
 def don(n, yaw, r, egil):
     """yüzey yönüne kısmen eğilen dönüş (kuaterniyon x y z w)"""
     y = np.array([0, 1, 0.]); v = y * (1 - egil) + n * egil + r.normal(0, .10, 3); v /= np.linalg.norm(v); c = np.cross(y, v); q = np.append(c, 1 + v[1]); q /= np.linalg.norm(q); h = yaw / 2; a = np.array([0, math.sin(h), 0, math.cos(h)]); x1, y1, z1, w1 = q; x2, y2, z2, w2 = a; return np.array([w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2])
+def yasakta(m, x, z, b):
+    """iskele, kayık yolu gibi çizgilerin üstüne düşen kayalar (haritalar/<ad>.json 'kaya_yasak': [{nokta: [[x, z]...], r}])"""
+    v = np.zeros(len(x), bool)
+    for q in m.get('kaya_yasak', []):
+        for (ax, az), (bx, bz) in zip(q['nokta'][:-1], q['nokta'][1:]): ex, ez = bx - ax, bz - az; s = np.clip(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez + 1e-9), 0, 1); v |= np.hypot(x - ax - ex * s, z - az - ez * s) < q['r'] + b
+    return v
+def havada(H, P, r, t, Q):
+    """tabanı yerden belirgin yüksekte kalan kayalar (kemerin bacağına, basamağın ucuna düşenler): sekiz yönde taban noktası ile yer arasındaki boşluk"""
+    K = kkv.oku(f'{VERI}/arazi_tas.kkv')['bilgi']['kutu']; lo, hi = np.array([q[0] for q in K])[t], np.array([q[1] for q in K])[t]; u, w = Q[:, :3], Q[:, 3:4]; g = np.full(len(r), -99.)
+    for a in np.arange(8) * math.pi / 4:
+        c, s = math.cos(a), math.sin(a); v = np.stack([c * np.where(c > 0, hi[:, 0], -lo[:, 0]) * .62, lo[:, 1] * .72, s * np.where(s > 0, hi[:, 2], -lo[:, 2]) * .62], 1) * r[:, None]; p = P + v + 2 * np.cross(u, np.cross(u, v) + w * v); g = np.maximum(g, p[:, 1] - np.maximum(ornek(H, p[:, 0], p[:, 2]), -9))
+    return (g > .6) & (g > .30 * r) & (P[:, 1] > .5)
+def sil(ad, m):
+    """elde olan yerleşimden yalnız yasaktakileri ve havada kalanları çıkar (öteki kayalar yerinden oynamaz)"""
+    k = kkv.oku(girdi(f'arazi_{ad}_kaya.kkv')); P = k['p'].reshape(-1, 3); q = k['q'].reshape(-1, 4) / 127.; v = ~(yasakta(m, P[:, 0] / 15, P[:, 2] / 15, k['b'] / 1000) | havada(np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'), P / np.array([15, 32, 15.]), k['b'] / 1000, k['t'], q / np.linalg.norm(q, axis=1)[:, None])); no = np.repeat(np.arange(256), np.diff(k['bas'].astype(int)))[v]; kkv.yaz(f'{CIKTI}/arazi_{ad}_kaya.kkv', dict(k['bilgi'], sayi=int(v.sum())), t=k['t'][v], p=P[v], b=k['b'][v], q=k['q'].reshape(-1, 4)[v], ton=k['ton'][v], bas=np.searchsorted(no, np.arange(257)).astype('u2')); print('silinen', int((~v).sum()), 'kalan', int(v.sum()))
 def kayalar(ad, m, I, H):
     from PIL import Image
     K = np.asarray(Image.open(girdi(f'arazi_{ad}_katman.png'))).astype('f4') / 255; T = kkv.oku(f'{VERI}/arazi_tas.kkv')['bilgi']; r = np.random.default_rng(m.get('kaya_tohum', 77)); gz, gx = np.gradient(gaussian_filter(H, 1.5), 2.); E = np.degrees(np.arctan(np.hypot(gx, gz))); D = gaussian_filter((E > 52).astype('f4'), 10); c, _ = izgara(2048); X, Z = np.meshgrid(c, c); GOL = gaussian_filter((H < 0).astype('f4'), 90); kume = fbm(X, Z, 60, 4, 91); kum2 = fbm(X, Z, 23, 3, 92); yer = np.ones(H.shape, bool)
@@ -35,7 +50,7 @@ def kayalar(ad, m, I, H):
         kt = T['kutu'][t]; top, dip = kt[1][1] * b0, -kt[0][1] * b0; gm = max(k['gom'], .46) if t in CIK else k['gom']; y = yk[i] + dip - gm * (top + dip); tp = y + top  # çıkıntıların altı açıktır: derine otururlar
         if 'tepe' in k and not (k['tepe'][0] < tp < k['tepe'][1]): continue
         q = don(nn[i], r.uniform(0, 6.283), r, 0 if t in IGNE else .75); q = q if q[3] >= 0 else -q; cik.append([t, xx, y, zz, b0, *q, r.random()])
-    A = np.array(cik); ti = ((A[:, 3] + YARI) // 256).clip(0, 15); tj = ((A[:, 1] + YARI) // 256).clip(0, 15); A = A[np.lexsort((-A[:, 4], tj, ti))]; no = (((A[:, 3] + YARI) // 256).clip(0, 15) * 16 + ((A[:, 1] + YARI) // 256).clip(0, 15)).astype(int); bas = np.searchsorted(no, np.arange(257))
+    A = np.array(cik); A = A[~(yasakta(m, A[:, 1], A[:, 3], A[:, 4]) | havada(H, A[:, 1:4], A[:, 4], A[:, 0].astype(int), A[:, 5:9]))]; ti = ((A[:, 3] + YARI) // 256).clip(0, 15); tj = ((A[:, 1] + YARI) // 256).clip(0, 15); A = A[np.lexsort((-A[:, 4], tj, ti))]; no = (((A[:, 3] + YARI) // 256).clip(0, 15) * 16 + ((A[:, 1] + YARI) // 256).clip(0, 15)).astype(int); bas = np.searchsorted(no, np.arange(257))
     kkv.yaz(f'{CIKTI}/arazi_{ad}_kaya.kkv', dict(sayi=len(A)), t=A[:, 0].astype('u1'), p=np.stack([A[:, 1] * 15, A[:, 2] * 32, A[:, 3] * 15], 1).round().astype('i2'), b=(A[:, 4] * 1000).round().astype('u2'), q=(A[:, 5:9] * 127).round().astype('i1'), ton=(A[:, 9] * 255).astype('u1'), bas=bas.astype('u2')); print('kaya', len(A), 'büyük', (A[:, 4] > 2.5).sum(), {k['ad']: sum(1 for q in o if q[4]['ad'] == k['ad']) for k in m.get('kayalar', VARSAYILAN)}); return A
 def yol_bul(H, I, x, z, yon, en, ust_uz=50, hiz=3.4, kilavuz=None):
     """şelale: dudaktan serbest düşüş (yatay hız 3 m/s), değdiği yerden göle kadar en dik iniş. Döner [[x, y, z, yarı en, hız, hal]] hal: 0 üst akıntı 1 serbest düşüş 2 kaya üstünde köpük"""
@@ -66,7 +81,9 @@ def yol_bul(H, I, x, z, yon, en, ust_uz=50, hiz=3.4, kilavuz=None):
         if t > 12: break
     o.append([q[0], g + .5, q[1], en * 1.05, 9.8 * t, 1]); o += iniş(q, 4., 90, .3, 2, en * .95, en * .6); return [[round(float(v), 2) for v in s] for s in o]
 if __name__ == '__main__':
-    ad = sys.argv[1]; m = harita(ad); t0 = time.time(); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); I = Isin(Z['P'].astype('f8'), Z['F']); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); kayalar(ad, m, I, H)
+    ad = sys.argv[1]; m = harita(ad); t0 = time.time()
+    if 'sil' in sys.argv[2:]: sil(ad, m); sys.exit()
+    Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); I = Isin(Z['P'].astype('f8'), Z['F']); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); kayalar(ad, m, I, H)
     if 'kaya' in sys.argv[2:]: print(round(time.time() - t0, 1), 's'); sys.exit()  # yalnız kayalar
     j = json.load(open(girdi(f'harita_{ad}.json'))); j['selale'] = []
     for a, s in m.get('selaleler', {}).items():

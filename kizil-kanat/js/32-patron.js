@@ -7,11 +7,11 @@
   const M = KK.M, S = KK.Savas, D = KK.Dusman, O = KK.Oyuncu, R = S.rast, uz3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
   const A = {
     ejderkiran: {
-      ad: 'Ejder Kıran', can: 700, evre2: .5, r: 5.2, menzil: 520, en: 24, don: 1.15,
+      ad: 'Ejder Kıran', can: 820, evre2: .5, r: 5.2, menzil: 520, en: 24, don: 1.15,
       // [birinci, ikinci evre]: kepenk kapalı kurulma, açılma, nişan, atıştan sonra açık kalma, tayfa yanınca sersemleme (sn)
       kapali: [2.4, 2.0], acilma: [.5, .4], nisan: [2.2, 1.7], acik: [1.5, 1.2], sersem: 3.8, kilit: .26,
       hiz: 128, sapma: [.6, .004], yelpaze: 7 * Math.PI / 180, civata: ['dev', 'yelpaze'],
-      nefes: 1.25, top: 1, tayfa: 45, sabir: [85, 90], // sabir: bu kadar saniyeden sonra hasar yavaşça artar (ikinci sayı kadar sürede iki katına); vuramayan da takılıp kalmaz. nefes, top, tayfa: alevin ve topun hasar çarpanı; tayfası yanınca eklenen hasar
+      nefes: 1.25, top: 1, tayfa: 45, pencere: .27, sabir: [55, 55], // pencere: bir açılışta alabileceği yaranın payı; sabir: bu kadar saniyeden sonra hasar yavaşça artar (ikinci sayı kadar sürede iki katına, en çok üç); vuramayan da takılıp kalmaz. nefes, top, tayfa: alevin ve topun hasar çarpanı; tayfası yanınca eklenen hasar
     },
     zincir: { sure: 2, cekim: 46, kopar: .4 },
   };
@@ -27,7 +27,7 @@
       b.canli = () => b.durum > 0 && b.durum < 6; b.kapali = () => b.kepenk > .6; b.nokta = p => { p.x = b.x; p.y = b.y + 2.6; p.z = b.z; };
       b.vur = (mk, x, y, z, tr) => {
         if (b.durum < 1 || b.durum > 5 || tr === 'yanma') return; const yetisti = tr === 'top' && b.durum === 1 && b.acildi && b.t < 1.5; /* açıkken atılan top yolda iken kepenk kapandıysa boşa gitmez */ if (!yetisti && (b.durum === 1 || b.kepenk > .6)) { if (S.t - (b.sekT || -9) > .18) { b.sekT = S.t; S.sektir(x, y, z); } if (!b.ipucu && tr === 'top') { b.ipucu = 1; if (KK.Hud.altyazi) KK.Hud.altyazi('Demir kepenkler kapalı. Nişan alırken açılıyorlar, o anı bekle.', 4); } return; }
-        const k = mk * (tr === 'nefes' ? a.nefes : a.top); hasar(b, k, x, y, z, tr); if (tr === 'nefes' && b.durum !== 5 && b.durum < 6) { b.isi = (b.isi || 0) + mk; if (b.isi > 16) { b.isi = 0; sersemlet(b); } }
+        const k = mk * (tr === 'nefes' ? a.nefes : a.top) * (b.ofke ? .15 : 1); hasar(b, k, x, y, z, tr); if (tr === 'nefes' && !b.ofke && b.durum > 1 && b.durum < 5) { b.isi = (b.isi || 0) + mk; if (b.isi > 16) { b.isi = 0; sersemlet(b); } }
       }; return b;
     },
     basla(b) { b.durum = 1; b.t = -1; S.hedefEkle(b); KK.yay('patronBasladi', b); },
@@ -43,13 +43,13 @@
       else if (b.durum === 3) {
         const s = M.clamp(b.t / a.nisan[e], 0, 1); b.parla = kilit ? 1 : .3 + .4 * s; if (dur) { b.durum = 4; b.t = 0; } S.tehdit(b.x, b.y + 2, b.z, .4 + .6 * s, a.nisan[e] - b.t + d / a.hiz, 'patron'); const n = e ? 3 : 1; for (let i = 0; i < n; i++) D.nisanCizgi(u, b.ny + (i - (n - 1) / 2) * a.yelpaze, b.ne, d, s, kilit, 1.7);
         if (!b.los && !kilit && b.t > .8) { b.durum = 1; b.t = a.kapali[e] * .5; } else if (b.t >= a.nisan[e]) ates(b, u, e); }
-      else if (b.durum === 4) { b.parla = 0; b.kur_ = 0; if (b.t >= a.acik[e]) kapan(b); }
+      else if (b.durum === 4) { b.parla = 0; b.kur_ = 0; if (b.t >= (b.ofke ? .4 : a.acik[e])) kapan(b); }
       else if (b.durum === 5) { b.parla = 0; b.ne = M.yaklas(b.ne, -.15, w * .5); if (b.t >= a.sersem) { tayfaGel(b); kapan(b); } }
       AP.nisanY = M.angDiff(b.yon, b.ny); AP.nisanE = b.ne; AP.kur = b.kur_; AP.parla = b.parla; AP.kepenk = b.kepenk; if (b.id >= 0) KK.Arac.ayar(b.id, AP); zincirAdim(b, w);
     },
     sil(b) { S.hedefSil(b); if (b.duman >= 0) KK.Efekt.dumanSil(b.duman); if (b.alev >= 0) KK.Efekt.alevSil(b.alev); if (b.id >= 0) KK.Arac.sil(b.id); KK.Arac.zincirSil(0); },
   };
-  const kapan = b => { b.durum = 1; b.t = 0; b.isi = 0; S.ses('demir_sek', b.x, b.y, b.z, 1.4, .48); };
+  const kapan = b => { b.durum = 1; b.t = 0; b.isi = 0; b.pen = 0; b.ofke = false; S.ses('demir_sek', b.x, b.y, b.z, 1.4, .48); };
   const ucAl = b => { const q = b.id >= 0 ? KK.Arac.durum(b.id) : null, u = q && q.uc; if (u && Math.abs(u[0] - b.x) < 20 && Math.abs(u[1] - b.y) < 20 && Math.abs(u[2] - b.z) < 20) { uc.x = u[0]; uc.y = u[1]; uc.z = u[2]; } else { uc.x = b.x + Math.sin(b.ny) * 6; uc.y = b.y + 4; uc.z = b.z - Math.cos(b.ny) * 6; } return uc; };
   const ates = (b, u, e) => {
     const a = b.a, n = e ? 3 : 1; for (let i = 0; i < n; i++) { const y = b.ny + (i - (n - 1) / 2) * a.yelpaze, c = Math.cos(b.ne), m = S.mermi(a.civata[e], u.x, u.y, u.z, Math.sin(y) * c * a.hiz, Math.sin(b.ne) * a.hiz, -Math.cos(y) * c * a.hiz); if (m && !e) { Z.m = m; Z.mt = m.no; } }
@@ -60,8 +60,9 @@
   const tayfaGel = b => { b.tayfa.length = 0; for (let i = 0; i < 3; i++) { const c = Math.cos(b.yon), s = Math.sin(b.yon), x = (i - 1) * 2.4, z = 3.4, k = D.birimKoy('tayfa', b.x + x * c - z * s, b.y, b.z + x * s + z * c, b.yon, null, 4); if (k) b.tayfa.push(k); } };
   const sersemlet = b => { const a = b.a; b.durum = 5; b.t = 0; b.kur_ = 0; tayfaYak(b); hasar(b, a.tayfa, b.x, b.y + 2, b.z, 'nefes'); S.ses('ciglik', b.x, b.y, b.z, 1); if (b.durum === 5 && b.ipucu < 2) { b.ipucu = 2; if (KK.Hud.altyazi) KK.Hud.altyazi('Tayfası yandı, balista sahipsiz. Çıkrığa vur!', 3); } };
   const hasar = (b, k, x, y, z, tr) => {
-    const q = b.a.sabir; if (b.sure > q[0]) k *= Math.min(2, 1 + (b.sure - q[0]) / q[1]); b.can -= k; if (b.id >= 0) KK.Arac.hasar(b.id, Math.min(k, b.can > 1 ? k : 0), x, y, z, tr === 'nefes' ? 'ates' : 'top'); if (tr === 'top') { KK.Efekt.kivilcim(x, y, z, 20, 16); S.ses('ahsap_kir', x, y, z, 1); S.ses('demir_sek', x, y, z, .8, .8); }
-    if (b.can <= 0) { ol(b); return; } if (b.evre === 1 && b.can <= b.azami * b.a.evre2) { b.evre = 2; EV.evre = 2; if (b.destek) D.uyandir(b.destek); S.ses('boru', b.x, b.y, b.z, 1.2); if (KK.Hud.altyazi) KK.Hud.altyazi('Üç civata birden kuruyor. Aralarından geç!', 3.5); KK.yay('patronEvre', EV); }
+    const q = b.a.sabir; if (b.sure > q[0]) k *= Math.min(3, 1 + (b.sure - q[0]) / q[1]); b.can -= k; if (b.id >= 0) KK.Arac.hasar(b.id, Math.min(k, b.can > 1 ? k : 0), x, y, z, tr === 'nefes' ? 'ates' : 'top'); if (tr === 'top') { KK.Efekt.kivilcim(x, y, z, 20, 16); S.ses('ahsap_kir', x, y, z, 1); S.ses('demir_sek', x, y, z, .8, .8); }
+    if (b.can <= 0) { ol(b); return; } b.pen = (b.pen || 0) + k; if (b.pen > b.azami * b.a.pencere && !b.ofke && b.durum > 1 && b.durum < 6) { /* bir açılışta ancak bu kadar yara alır: ağır yaralanınca öfkeyle hemen kilitlenip ateşler, sonra kepenklerini çarpar */ b.ofke = true; const n = b.a.nisan[b.evre - 1]; if (b.durum === 5) { tayfaGel(b); b.durum = 3; b.t = n - .95; } else if (b.durum < 4) { b.durum = 3; b.t = Math.max(b.t, n - .65); } if (KK.Kamera.salla) KK.Kamera.salla(.25, b.x, b.y, b.z); S.ses('demir_sek', b.x, b.y, b.z, 1.5, .7); }
+    if (b.evre === 1 && b.can <= b.azami * b.a.evre2) { b.evre = 2; EV.evre = 2; if (b.destek) D.uyandir(b.destek); S.ses('boru', b.x, b.y, b.z, 1.2); if (KK.Hud.altyazi) KK.Hud.altyazi('Üç civata birden kuruyor. Aralarından geç!', 3.5); KK.yay('patronEvre', EV); if (b.durum === 5) tayfaGel(b); if (b.durum > 1) kapan(b); b.t = -2.2; /* evre değişirken kapanır, soluklanır */ }
   };
   const ol = b => { b.can = 0; b.durum = 6; b.t = 0; b.bom = 0; koptu('sure'); S.hedefSil(b); S.sustur(); if (KK.Ana && KK.Ana.yavaslat) KK.Ana.yavaslat(.28, 1.5); if (b.id >= 0) KK.Arac.kir(b.id, b.x, b.y + 2, b.z, 1); S.ses('ahsap_kir', b.x, b.y, b.z, 1.4, .7); S.oldurdu('patron', b.x, b.y + 3, b.z, 'patron'); KK.Efekt.patla(b.x, b.y + 2, b.z, 2, 'ates'); KK.Efekt.sok(b.x, b.y + 2, b.z, 40); D.savur(b.x, b.y, b.z, 26, 16); };
   // üstünde durduğu kat çöker; kafes kulenin darağacında asılı kalır (yıkılmaz iç kalenin kendi yıkım izi: KK.Yapi.hasar 99999)

@@ -15,7 +15,7 @@ About 21 render passes. Every pass starts with a clear (tile GPUs load nothing),
 | far shadow (depth16), only when it is redrawn | 2048² | - | 8.0 | 0.0 |
 | main (RGBA16F + depth32) | 1237x571 | materials: 1 arz + 4 near + 6 far shadow taps | 8.1 | 0.0 |
 | velocity of dragons (RGBA16F) | 1/1 | - | 5.4 | 0.0 |
-| volume: depth copy + smoke, fire (RGBA16F) | 1/2 | 1 + 1 per card layer | 1.4 | 0.7 |
+| volume: depth copy + smoke, fire (RGBA16F) | 1/2, 3/4 while little is covered | 1 + 1 per card layer | 1.4 (3.1) | 0.7 (1.6) |
 | contact shade (R8) | 1/2 | 14 depth | 0.2 | 2.7 |
 | shafts + mist march (RGBA16F) | 1/4 | 1 depth + 14 x (arz + far shadow) | 0.3 | 0.7 |
 | shafts blur | 1/4 | 13 | 0.3 | 0.3 |
@@ -92,3 +92,11 @@ Memory of all targets, shadow maps and the canvas (three buffers): 33.0 MB.
 ## 4. Pictures and tests
 - In the test page a still picture (`KK.C.ciz(0)`) averages up to `KK.C.foto` (12) jittered renders within `KK.C.fotoSure` (2500 ms), so `foto.cjs` shows what the player sees after the temporal AA settled. `KK.C.foto = 0` switches that off.
 - `node atolye/motor/foto.cjs out.png --kod x.js --ortak atolye/motor/sahne.js` test scene; `atolye/motor/olc.js` compares the moving picture with a 32-sample ground truth (dB); `atolye/motor/oyunac.cjs out --adim 40,.95,1.4` steps the real game at even 60 Hz; `atolye/motor/kalite_dene.js` simulates the governor on model phones.
+
+## 5. Memory, download, robustness (finishing round, 26 Dec)
+- **GPU memory** measured by a hook on every texture, target and buffer (`node atolye/paket/denetim.cjs --is bellek --duzey 2 --hepsi 1`): Y 438 MB at the top resolution step (about 425 at the start step), O 251, D about 160. Textures are loaded at the size of the level: table `KK.Y.KUCUK` (largest width per level) and `KK.Y.hafiflet` (arrays built by modules) in `js/05-yukle.js`. New textures: add a line there if they are 1024 or larger. The water material uses 16 textures, the limit of iPhones: nothing more fits.
+- **Nothing is created in play**: `node atolye/paket/denetim.cjs --is gorev` plays a whole mission: 0 programs, 0 pipelines, 0 buffers, 0 textures, 0 blocking calls after the title. `C.isin` also draws every mesh once with zero triangles so that its buffers and vertex layouts exist.
+- **NaN shield**: `KK.GL.kalkan` replaces pow, sqrt, normalize, smoothstep, acos and asin by safe versions in every shader (macros). A shader that writes its own header puts it in front.
+- **Download**: `atolye/yayinla.py` packs only maps with `hazir: true`; before the title 28 MB of files, 25 MB on the wire with gzip on js/json/css. `atolye/paket/ilk.json` (written by `dene.cjs --ilk 1`, then `yayinla.py betik`) lists what the title needs: the loader asks for all of it at once, six at a time. A file with the wrong size (old copy in the phone's cache) is fetched again.
+- **Crash guard** (`js/61-kalite.js`): a page that was killed starts one level lower, with smaller textures. `node atolye/paket/iz_dene.js` (fake clock), `node atolye/paket/cokme.cjs` (real tab crashes).
+- Tests of the package: `dene.cjs` (rules of the page frame), `kaza.cjs` (network errors, stale files, lost context, hidden page, rotation), `gercek.cjs` (real time, whole flow with the bot), `yukle_profil.cjs --ag 30 --kez 2` (load time on a slow line, second visit), `yigin.cjs` (heap over ten minutes), `cpu.cjs` (CPU of the castle fight), `golge_dok.cjs <folder>` (all shaders, samplers, varyings).

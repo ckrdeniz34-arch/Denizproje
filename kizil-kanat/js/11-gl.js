@@ -86,7 +86,7 @@ float suIsigi(vec3 P, vec3 N, float gecir){ float n = -uGunYon.y * N.y + dot(uGu
 vec3 oyukRenk(float ao, vec3 r){ return max(vec3(ao), ((ao * (2.0404 * r - .3324) + (.6417 - 4.7951 * r)) * ao + (2.7552 * r + .6903)) * ao); }
 /* bir yüzeyin gözümüze yolladığı ışık: güneş + gök + yansıma + yakındaki alevler. g: güneş görünürlüğü */
 vec3 isikla(Yuzey y, float g){
-  vec3 f0 = mix(vec3(.04), y.renk, y.metal), dr = y.renk * (1. - y.metal); float a = max(y.puruz * y.puruz, .008), nv = max(dot(y.N, y.V), 1e-3), nl = dot(y.N, uGunYon); vec3 c = vec3(0.);
+  vec3 f0 = mix(vec3(.04), y.renk, y.metal), dr = y.renk * (1. - y.metal); float a = max(y.puruz * y.puruz, .008), nv = clamp(dot(y.N, y.V), 1e-3, 1.), nl = dot(y.N, uGunYon); vec3 c = vec3(0.);
   if (g > .002) { vec3 h = normalize(y.V + uGunYon); float l = max(nl, 0.), nh = max(dot(y.N, h), 0.), vh = max(dot(y.V, h), 0.); c += uGunRenk * g * l * (dr / PI + fresnel(f0, vh) * min(ggx(nh, a) * smith(nv, max(l, 1e-3), a), 40.));
     if (y.gecir > 0.) { float ark = max(-nl, 0.) * .75 + .25 * max(dot(-y.V, uGunYon), 0.); c += uGunRenk * g * y.gecRenk * y.gecir * ark / PI; } }
   vec3 F = f0 + (max(vec3(1. - y.puruz), f0) - f0) * pow(1. - nv, 5.); float ao2 = y.ao * y.ao; vec3 r = reflect(-y.V, y.N); vec2 ab = vec2(-1.04, 1.04) * (min((1. - y.puruz) * (1. - y.puruz), exp2(-9.28 * nv)) * (1. - y.puruz) + (y.puruz * -.0275 + .0425)) + vec2(y.puruz * -.572 + 1.04, y.puruz * .022 - .04);

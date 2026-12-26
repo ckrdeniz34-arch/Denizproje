@@ -73,10 +73,10 @@
   const sesAc = L => { sesKes(1.6); for (const q of L || []) { const o = { yer: q.yer, guc: q.guc || 1, id: -1 }; sesYer(o); o.id = S.dongu(q.ad, SP.x, SP.y, SP.z, o.guc); if (o.id !== -1) SL.push(o); } };
   const sesYer = o => { const e = o.yer === 'yumurta' && G.yumurta && G.yumurta.yer ? G.yumurta : null, y = e || G.Y[o.yer]; if (y) { SP.x = y.x; SP.y = y.y + (e ? 0 : 20); SP.z = y.z; } else { SP.x = O.p.x; SP.y = O.p.y; SP.z = O.p.z; } SP.guc = o.guc; };
   const sesAdim = () => { for (let i = 0; i < SL.length; i++) { const o = SL[i]; if (G.Y[o.yer]) continue; sesYer(o); KK.Ses.donguAyar(o.id, SP); } };
-  // yolun küçük anları (aşama.anlar): hedefe 'uz' metre kala ya da aşamanın 'sn'inci saniyesinde bir kez; yazi altyazı, ses, kus: [tür, adet] önünden kalkan sürü
+  // yolun küçük anları (aşama.anlar): hedefe 'uz' metre kala ya da aşamanın 'sn'inci saniyesinde bir kez; yazi altyazı, ses, kus: [tür, adet, kaç metre önünde (210)] önünden kalkan sürü
   const anAdim = w => {
     const L = as.anlar; if (!anI && DU.uzaklik > 1) { anI = true; for (let i = 0; i < L.length; i++) if (L[i].uz && DU.uzaklik < L[i].uz - 30) anB |= 1 << i; } /* yoldan sürdürende geçilmiş yerlerin sözü söylenmez */ for (let i = 0; i < L.length; i++) { const q = L[i]; if (anB >> i & 1 || !(q.uz ? DU.uzaklik > 1 && DU.uzaklik < q.uz && asT > 2 : asT >= q.sn) || q.kosul && !q.kosul(G)) continue; anB |= 1 << i; if (q.yazi && KK.Hud.altyazi) KK.Hud.altyazi(q.yazi, q.kal || 3.4); if (q.ses) S.ses(q.ses, O.p.x, O.p.y - 3, O.p.z, q.guc || 1);
-      if (q.kus && KK.Kal.suru) { const s = Math.sin(O.yon), c = Math.cos(O.yon), u = 210, x = O.p.x + s * u, z = O.p.z - c * u; KK.Kal.suru(q.kus[0], x, Math.max(O.p.y - 6, KK.Arazi.yuk(x, z) + 14, 14), z, 26, q.kus[1]); } if (q.f) q.f(G); return; } };
+      if (q.kus && KK.Kal.suru) { const s = Math.sin(O.yon), c = Math.cos(O.yon), u = q.kus[2] || 210, x = O.p.x + s * u, z = O.p.z - c * u; KK.Kal.suru(q.kus[0], x, Math.max(O.p.y - 6, KK.Arazi.yuk(x, z) + 14, 14), z, 26, q.kus[1]); } if (q.f) q.f(G); return; } };
   // yoldaş martılar: eve dönüşte aşağıdan kalkar, bir süre ejderhanın iki yanında kanat kanada uçar, HIZ'a yetişemez ya da süre dolunca açılıp giderler
   const YO = { L: [], t: 0, sure: 0 }, YK = { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, yoldasSil = () => { for (const b of YO.L) KK.Kal.sil(b.id); YO.L.length = 0; };
   G.yoldas = (n, sn) => { yoldasSil(); YO.t = 0; YO.sure = sn; const c = Math.cos(O.yon), s = Math.sin(O.yon), R = S.rast; for (let i = 0; i < n; i++) { const yan = i % 2 ? 1 : -1, k = (i >> 1) + 1, a = yan * (17 + k * 4), u = 62 + k * 5, x = O.p.x + c * a + s * u, z = O.p.z + s * a - c * u, y = Math.max(O.p.y - 17 + R() * 5, KK.Arazi.yuk(x, z) + 5, 4), id = KK.Kal.koy('marti', x, y, z, O.yon, { klip: 'uc', olcek: 1.75 + R() * .45 }); if (!(id >= 0)) break; YO.L.push({ id, sx: yan * (6.5 + k * 2.1 + R() * 1.6), sy: 3.4 + (k % 2) * 1.5 + R() * 1.4, sz: 13 - k * 3.6 + R() * 2.4, f: R() * 6.28, x, y, z, vx: O.v.x * .6, vy: 3, vz: O.v.z * .6, yon: O.yon, b: 0 }); } S.ses('marti', O.p.x + s * 40, O.p.y - 6, O.p.z - c * 40, 1); };
@@ -103,7 +103,7 @@
   };
   const bittiMi = (a, dt) => {
     const q = a.bitis; if (typeof q === 'function') return q(G); if (q.yok) { kalanT -= dt; if (kalanT <= 0) { kalanT = .2; DU.kalan = D.sag(q.yok); } DU.ilerleme = DU.toplam ? 1 - DU.kalan / DU.toplam : 1; return DU.kalan === 0; }
-    if (q.siyir) { if (O.siyir > .4) sayac += dt; DU.ilerleme = Math.min(1, sayac / q.siyir); return sayac >= q.siyir; } if (q.patron) return P.oldu(); if (q.tut) return O.tut === q.tut; if (q.sure) { sayac += dt; return sayac >= q.sure; }
+    if (q.siyir) { if (O.siyir > .4 || O.altSu && O.yer < (asT > 45 ? 40 : asT > 22 ? 13 : 0)) sayac += dt; /* zorlanana giderek hoşgörülü: suyun yakınında uçmak da yeter */ DU.ilerleme = Math.min(1, sayac / q.siyir); return sayac >= q.siyir; } if (q.patron) return P.oldu(); if (q.tut) return O.tut === q.tut; if (q.sure) { sayac += dt; return sayac >= q.sure; }
     if (q.varis) { const y = G.Y[q.varis[0]]; return uz3(y.x - O.p.x, y.y + 6 - O.p.y, y.z - O.p.z) < q.varis[1]; } return false;
   };
 

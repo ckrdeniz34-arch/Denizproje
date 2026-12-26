@@ -41,7 +41,7 @@
   /* ==================== durum sayıları ==================== */
   const S = {
     om: 0, hx: 0, ya: 0, yaV: 0, yu: 0, yuV: 0, hz: 26, f: 0, b: 0, vx: 0, vy: 0, vz: -26, ix: 0, iy: 0, iz: 0, basT: 0, t: 0,
-    su: 0, suT: 0, siyirT: 0, sek: 0, sekS: 0, sekV: 0, itki: .2, taT: -1, taY: 0, taB: 0, taSon: 1, temT: 0, temB: -9, hasB: 0, sik: 0, kac: 0, dar: 0, rx: 0, ry: 0, rz: 0, nx: 0, ny: 1, nz: 0, sinT: -9,
+    su: 0, suT: 0, siyirT: 0, sek: 0, sekS: 0, sekV: 0, itki: .2, taT: -1, taY: 0, taB: 0, taSon: 1, temT: 0, temB: -9, nisD: 0, hasB: 0, sik: 0, kac: 0, dar: 0, rx: 0, ry: 0, rz: 0, nx: 0, ny: 1, nz: 0, sinT: -9,
     yk: 0, yom: 0, yth: 0, yfr: 0, kIx: 0, kEn: 1e9, kOm: 0, kTh: 0, kTv: 0, kTvY: 0, kTr: 0, yanS: 1, kTaraf: 0, dR: 99, dL: 99, gR: 14, gL: 14, gec: 0, gecT: 0, yanV: 0, tb: 99, pv: 0, gv: 0, kay: false, kn: [0, 1, 0], ol: 0, olYer: false, gvT: 0, gx: 0, gy: 60, gz: 0, gyon: 0,
     kon: 0, tuT: 0, tuS: 0, kalk: 0, ux: 0, uy: 0, uz: 0, hizV: 0, film: null, yurut: null, ses: 0, kuT: 0, kuS: -9,
   };
@@ -129,6 +129,8 @@
     if (S.yurut) { const y = S.yurut, dx = y.x - p.x, dz = y.z - p.z, u = sqrt(dx * dx + dz * dz), f = M.angDiff(O.yon, atan2(dx, -dz)); gx = clamp(f * 1.6, -1, 1); gy = clamp((y.y - p.y) / max(u, 20) * 2.2 - S.yu * .4, -1, 1); hizli = y.hiz > 40; fr = false; }
     // sınır: 1830 m'den sonra karşı rüzgâr, ejderha usulca geri döner
     const r2 = sqrt(p.x * p.x + p.z * p.z), sn = smooth(A.sinir.ic, A.sinir.dis, r2); if (sn > 0) { const f = M.angDiff(O.yon, atan2(-p.x, p.z)); if (abs(f) > .35) gx = lerp(gx, f > 0 ? 1 : -1, min(1, sn * 1.6)); if (sn > .15 && S.t - S.sinT > 9) { S.sinT = S.t; KK.yay('sinir', O); if (KK.Hud.altyazi) KK.Hud.altyazi('Buradan ötesi fırtına. Rüzgâr seni geri çeviriyor.', 3); } }
+    // nişan desteği: ateş basılıyken çubuk ortadaysa gövde kilitli hedefe usulca döner; sol başparmak boşken de hedefin yanından geçip gidilmez
+    { const h = yrd && G.alev && !S.yurut && KK.Savas.nefes.acik && abs(gx) < .25 ? KK.Savas.hedef : null; let y = 0; if (h) { const dx = h.p.x - p.x, dz = h.p.z - p.z, u = sqrt(dx * dx + dz * dz), d = M.angDiff(O.yon, atan2(dx, -dz)); if (u < 200 && abs(d) < 1.2) y = clamp(d * 1.6, -.6, .6) * smooth(20, 45, u); } S.nisD = damp(S.nisD, y, 5, dt); if (abs(S.nisD) > .002) gx += S.nisD * (1 - min(1, abs(G.x) / .25)); }
     const sx = egri(clamp(gx, -1, 1)), sy = egri(clamp(gy, -1, 1));
 
     // ---- asılı kalma ve hız ----
