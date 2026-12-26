@@ -27,11 +27,12 @@ class Yer:
     def burc(s, ad):
         if not hasattr(s, '_b'): s._b = {}
         if ad not in s._b:
-            p = s.yer[ad]; u = 1 if ad == 'burc1' else -1; en = None  # burc1 doğuya, burc2 batıya (ağza)
-            for k in np.arange(0, 26, 1.):
-                X, Z = p['x'] + u * k, p['z']; y = float(np.median(np.concatenate([s.cevre(X, Z, r) for r in (3., 7., 11.)]))); h = s.cevre(X, Z, 13.) - y; ag = float(s.yuk(X + u * 34, Z)) - y
-                if h.min() > -6.2 and h.max() < 1.6 and y > p['y'] - 2.: en = (X, round(y, 2), Z, p['yon'], k); (None)
-                if en and ag < -9.: break  # zincirin altı açıldı: daha ileri gitme
+            p = s.yer[ad]; u = 1 if ad == 'burc1' else -1; en = None; L = abs(s.yer['burc2']['x'] - s.yer['burc1']['x']) / 2 - ZC[0]; d = np.arange(1.5, L, 1.5)  # burc1 doğuya, burc2 batıya (ağza)
+            for k in np.arange(-6, 26, 1.):  # taban örtülebilsin; zincir ağızdan çıkınca yere en az 1,8 m yukarıdan geçsin (sarkan zincir ~ parabol)
+                X, Z = p['x'] + u * k, p['z']; y = float(np.median(np.concatenate([s.cevre(X, Z, r) for r in (3., 7., 11.)]))); h = s.cevre(X, Z, 13.) - y
+                if h.min() < -6.2 or h.max() > 1.6 or y < p['y'] - 2.5: continue
+                ac = float((ZDIP + (y + ZC[1] - ZDIP) * (1 - d / L) ** 2 - s.yuk(X + u * (ZC[0] + d), np.full_like(d, Z - 2.5))).min()); puan = min(ac, 1.8) - abs(k) * .004
+                if en is None or puan > en[5] + 1e-6: en = (X, round(y, 2), Z, p['yon'], k, puan)
             s._b[ad] = en or (float(p['x']), float(p['y']), float(p['z']), p['yon'], 0.)
         return s._b[ad][:4]
     def zincir(s):

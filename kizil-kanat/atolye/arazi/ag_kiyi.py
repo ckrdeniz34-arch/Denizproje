@@ -3,7 +3,7 @@ Kullanım: python ag_kiyi.py liman parca [satır ...] | birlestir | hepsi   (ön
 import sys, time, os
 from yuzey_kiyi import *
 from sadelestir import sadelestir, kose_alan
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, label
 import ag
 PB = 256
 
@@ -17,10 +17,10 @@ def acik_deniz(H, n=256, uzak=1400.):
     A /= 24; _, (iy, ix) = distance_transform_edt(~su, return_indices=True); return gaussian_filter(np.clip(A[iy, ix] * 1.35, 0, 1), 1.2).astype('f8')
 def onem_kiyi(m, H, n=1024):
     """sadeleştirmede önem: üçgenler oyuncunun yanından geçtiği yığınlara, burunlara, limana gider; deniz dibi ve uzak tepeler seyrek. haritalar/<ad>.json 'onem': [[x, z, yarıçap, kat]]"""
-    k = H.shape[0] // n; h = H[::k, ::k]; d = 2 * YARI / n; su = h < 0; u = distance_transform_edt(~su) * d; c, _ = izgara(n); X, Z = np.meshgrid(c, c); w = .24 + .56 * np.exp(-np.maximum(u - 45, 0) / 170)
+    k = H.shape[0] // n; h = H[::k, ::k]; d = 2 * YARI / n; su = h < 0; u = distance_transform_edt(~su) * d; c, _ = izgara(n); X, Z = np.meshgrid(c, c); w = .18 + .58 * np.exp(-np.maximum(u - 45, 0) / 120)
     for a, y in m['yerler'].items():
         if y.get('en'): w = np.maximum(w, .85 * np.exp(-(np.maximum(np.hypot(X - y['x'], Z - y['z']) - y['en'] * .6, 0) / 120) ** 2))
-    w = np.where(su, .015 + .55 * smooth(-5, 0, h), w)
+    w = np.where(su, .03 + .55 * smooth(-5, 0, h), w)
     for x, z, r, kat in m.get('onem', []): w = w * (1 + (kat - 1) * np.exp(-(np.hypot(X - x, Z - z) / r) ** 4))
     return (w * (1 - .5 * smooth(1750, 2500, np.hypot(X, Z)))).astype('f8')
 class KurKiyi(ag.Kur):
@@ -28,7 +28,7 @@ class KurKiyi(ag.Kur):
         s.ad = ad; s.m = m = harita(ad); H = np.load(f'{CALISMA}/{ad}_h4096.npy') if H2 is None else gaussian_filter(H2.repeat(2, 0).repeat(2, 1), .9)
         s.H = H = H.astype('f8'); g1, g2 = np.gradient(gaussian_filter(H, 2.)); e = np.hypot(g1, g2); K = koru = ag.koru_haritasi(m); K = K.repeat(2, 0).repeat(2, 1); w = gaussian_filter(smooth(.9, 1.7, e), 2.) * K; s.H = H + (gaussian_filter(H, 2.2) - H) * w; del w, K, g1, g2  # dik yüzde veri gürültüsü silinir, yerine kaya biçimi gelir
         s.Hs = gaussian_filter(s.H, m.get('yon_yumusak', 3.2)); s.gz, s.gx = [q.astype('f4') for q in np.gradient(s.Hs)]; s.KORU = koru; h2 = s.H.reshape(2048, 2, 2048, 2).mean((1, 3)); e2 = np.degrees(np.arctan(e.reshape(2048, 2, 2048, 2).mean((1, 3)))); uz = distance_transform_edt(h2 > 0) * 2.
-        c, _ = izgara(2048); X, Z = np.meshgrid(c, c); kn = fbm(X, Z, 60, 3, 77); s.KAYA = np.maximum(smooth(41, 55, e2 + 5 * kn), smooth(100, 25, uz) * smooth(22, 36, e2 + 6 * kn)); s.KAYA = np.maximum(s.KAYA, smooth(3.4, 1.6, h2) * smooth(-14, -5, h2) * smooth(60, 24, uz) * smooth(4, 12, e2 + 4 * kn)).astype('f8'); s.ACIK = acik_deniz(h2); q = gaussian_filter(np.maximum(h2, 0), 5.5) / np.maximum(h2, 4); s.INCE = np.where(h2 > 8, .30 + .70 * smooth(.30, .72, q), 1.).astype('f8'); y = m.get('magara', {}); s.mag = magara_yap(h2, y.get('tohum', 5), y.get('sayi', 26), y.get('elle', ())); s.W = onem_kiyi(m, s.H); s.o = AYAR_KIYI.copy()
+        c, _ = izgara(2048); X, Z = np.meshgrid(c, c); kn = fbm(X, Z, 60, 3, 77); s.KAYA = np.maximum(smooth(41, 55, e2 + 5 * kn), smooth(100, 25, uz) * smooth(22, 36, e2 + 6 * kn)); s.KAYA = np.maximum(s.KAYA, smooth(3.4, 1.6, h2) * smooth(-14, -5, h2) * smooth(60, 24, uz) * smooth(4, 12, e2 + 4 * kn)).astype('f8'); L, n_ = label(h2 > .3); ada = (np.bincount(L.ravel()) * 4. < 45000)[L] & (L > 0); s.KAYA = np.maximum(s.KAYA, gaussian_filter(ada.astype('f8'), 2.) * .95); s.ACIK = acik_deniz(h2); q = gaussian_filter(np.maximum(h2, 0), 5.5) / np.maximum(h2, 4); s.INCE = np.where(h2 > 8, .30 + .70 * smooth(.30, .72, q), 1.).astype('f8'); y = m.get('magara', {}); s.mag = magara_yap(h2, y.get('tohum', 5), y.get('sayi', 26), y.get('elle', ())); np.save(f'{CALISMA}/{ad}_magara.npy', s.mag[0]); s.W = onem_kiyi(m, s.H); s.o = AYAR_KIYI.copy()
         for i, v in m.get('kaya_ayar', {}).items(): s.o[int(i)] = v
     def pencere(s, i0, i1, j0, j1): P, F, K = yuzey_agi(s.H, i0, i1, j0, j1, 1.); N = s.yon(P); P = P + N * yer_degis_kiyi(P, N, s.KORU, s.ACIK, s.KAYA, s.INCE, *s.mag, s.o)[:, None]; return P, F, K
     def parca(s, ti, tj):

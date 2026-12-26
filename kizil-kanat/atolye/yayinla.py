@@ -2,10 +2,11 @@
 python3 atolye/yayinla.py            hepsi (değişmeyen resimler önbellekten gelir)
 python3 atolye/yayinla.py betik      yalnız betik, biçim, sayfa (bir saniye)
 Resimler: adı _renk ile biten (ve gökler) renk resmidir -> kayıplı webp. Ötekiler veri dokusudur -> kanallar gri düzlemler halinde alt alta, webp (js/05-yukle.js birleştirir).
-.kkv ve .json: gzip + base64, en çok ~3 MB'lık paketler."""
+.kkv ve .json: gzip + base64, en çok ~3 MB'lık paketler. Yalnız bir haritanın kullandığı dosya kendi paketine girer: o haritaya geçilirken iner, ilk açılışı uzatmaz.
+Deneme: YAYIN_YERI=/tmp/.../klasor (yayin/ yerine), YAYIN_ACIK=gol,liman (hazir: true beklemeden)"""
 import os, re, sys, json, gzip, base64, hashlib, shutil, fnmatch, concurrent.futures as cf
 from PIL import Image
-K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, YS, Y = K + '/veri/', K + '/yayin', '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_yeni/'; ON = '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_onbellek/'; Image.MAX_IMAGE_PIXELS = None
+K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, YS = K + '/veri/', os.environ.get('YAYIN_YERI') or K + '/yayin'; Y = '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_yeni/' if YS == K + '/yayin' else YS + '_yeni/'; ON = '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_onbellek/'; Image.MAX_IMAGE_PIXELS = None
 RENK = lambda a: a.endswith('_renk') or a.startswith('gok_') and not a.endswith('_k')
 KALITE = [('arazi_*_renk', 76), ('arazi_*_katman', 76), ('arazi_*_iz', 76), ('gok_*_k', 88), ('gok_*', 95), ('ejder_*renk*', 82), ('ejder_*normal', 74), ('ejder_*_ek', 74), ('efekt_*', 80), ('yapi_doku_*', 74), ('yapi_kir', 74), ('yuva_ek', 78), ('arazi_doku_*', 78), ('arazi_tas*', 80), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
 BUYUK = {'ejder_kanat_normal': 1024, 'ejder_govde_normal': 1536, 'yapi_doku_*': 768}  # ad deseni -> en büyük en (piksel): yayında küçültülecekler (oyun bu boyda kullanır: js/05-yukle.js KUCUK, js/16-yapi.js AYAR.doku)
@@ -15,10 +16,17 @@ KKV_RESIM = {'bitki_ek': {'a': 88, 'e': 82}, 'bitki_uzak_ek': {'a': 86, 'e': 80}
 HARITA = {'liman': ['arazi_liman*', 'harita_liman*', 'kale_liman*', 'arac_liman*', 'arazi_doku_kiyi*', 'arazi_doku_cim*', 'yapi_fener*', 'yapi_burc*', 'yapi_rihtim*', 'yapi_vinc*', 'yapi_ambar*', 'yapi_liman_*', 'yapi_sandik*', 'yapi_zincir*', 'gok_sis*', 'liman.mp3'],
           'karli': ['arazi_karli*', 'harita_karli*', 'kale_karli*', 'gok_ayaz*', 'karli.mp3'], 'firtina': ['arazi_firtina*', 'harita_firtina*', 'kale_firtina*', 'gok_firtina*', 'firtina.mp3'], 'kul': ['arazi_kul.*', 'arazi_kul_*', 'harita_kul.*', 'kale_kul.*', 'gok_kul*', 'su_lav*', 'kul.mp3']}
 _b = open(K + '/js/34-bolumler.js', encoding='utf8').read(); ACIK = [h for h in ['gol'] + list(HARITA) if (m := re.search(r'\b' + h + r'\s*[:=]\s*\{.*?\bhazir: (true|false)', _b, re.S)) and m[1] == 'true']; assert 'gol' in ACIK, 'gol haritası hazır görünmüyor'
+if os.environ.get('YAYIN_ACIK'): ACIK = os.environ['YAYIN_ACIK'].split(',')
 ATLA = [d for h, L in HARITA.items() if h not in ACIK for d in L]   # yayına girmeyecek dosyalar
-# yapılar: açık haritaların kale dosyasında ya da oyunun kodunda adı geçmeyen yapı modeli pakete girmez (başka haritanınkidir)
-_t = ''.join(open(f'{V}kale_{h}.json', encoding='utf8').read() for h in ACIK if os.path.exists(f'{V}kale_{h}.json')); _k = ''.join(open(K + '/js/' + f, encoding='utf8').read() for f in os.listdir(K + '/js') if f.endswith('.js'))
-BOSTA = [f for f in sorted(os.listdir(V)) if (m := re.match(r'yapi_(\w+)\.kkv$', f)) and f'"{m[1]}"' not in _t and f"'{m[1]}'" not in _k and not re.search(r'[{,\s]' + m[1] + r':', _k)]; ATLA += BOSTA
+# yapılar haritalarının kale dosyasında yazar. Yalnız kapalı haritaların kullandığı, ya da hiçbir haritada ve kodda adı geçmeyen yapı modeli pakete girmez
+_kale = {h: open(f'{V}kale_{h}.json', encoding='utf8').read() if os.path.exists(f'{V}kale_{h}.json') else '' for h in ['gol'] + list(HARITA)}; _k = ''.join(open(K + '/js/' + f, encoding='utf8').read() for f in os.listdir(K + '/js') if f.endswith('.js'))
+yapi_ad = lambda f: (re.match(r'yapi_(\w+)\.kkv$', f) or [0, ''])[1]; kimde = lambda f: [h for h in _kale if yapi_ad(f) and f'"{yapi_ad(f)}"' in _kale[h]]
+def bosta(f): a, k = yapi_ad(f), kimde(f); return bool(a) and (not any(h in ACIK for h in k) if k else f"'{a}'" not in _k and not re.search(r'[{,\s]' + a + r':', _k))
+BOSTA = [f for f in sorted(os.listdir(V)) if bosta(f)]; ATLA += BOSTA
+def sahip(f):  # dosya yalnız bir haritanınsa onun adı; '' ortak ya da ilk harita
+    for h, L in HARITA.items():
+        if any(fnmatch.fnmatch(f, d) for d in L): return h
+    k = kimde(f); return k[0] if len(k) == 1 and k[0] != 'gol' else ''
 kal = lambda a: next(q for d, q in KALITE if fnmatch.fnmatch(a, d))
 def kucult(im, enb, kat):
     if kat == 1: return im.resize((enb, enb * im.height // im.width), Image.LANCZOS)
@@ -50,7 +58,7 @@ def resim(ad):
         json.dump(b, open(on + '.json', 'w'))
     shutil.copy(on + '.webp', f'{Y}veri/{ad}.webp'); return ad, json.load(open(on + '.json')), os.path.getsize(on + '.webp')
 def veri():
-    shutil.rmtree(Y + 'veri', ignore_errors=True); os.makedirs(Y + 'veri'); os.makedirs(ON, exist_ok=True); ads = [f for f in sorted(os.listdir(V)) if not any(fnmatch.fnmatch(f, d) for d in ATLA)]
+    shutil.rmtree(Y + 'veri', ignore_errors=True); os.makedirs(Y + 'veri'); os.makedirs(ON, exist_ok=True); ads = sorted((f for f in os.listdir(V) if not any(fnmatch.fnmatch(f, d) for d in ATLA)), key=lambda f: (sahip(f), f))
     with cf.ProcessPoolExecutor(3) as ex: R = list(ex.map(resim, [f[:-4] for f in ads if f.endswith('.png')]))
     # paketler: aynı ön ekten (modülden) gelenler yan yana; her paket tek ön ekin dosyalarını taşır ki harita değişince gereksiz veri inmesin
     liste, n, pk, boy, on, B, KR, KB = {}, 0, {}, 0, None, {}, {}, {}
@@ -61,7 +69,7 @@ def veri():
         if not f.endswith(('.kkv', '.json')): continue
         ham = open(V + f, 'rb').read()
         if f[:-4] in KKV_RESIM: ham, KR[f[:-4]], sb = kkv_ayir(f[:-4]); KB.update(sb)
-        t = base64.b64encode(gzip.compress(ham, 9, mtime=0)).decode(); o = re.split(r'[._]', f)[0] + ('_' + re.split(r'[._]', f)[1] if f.startswith(('arazi_', 'harita_', 'kale_', 'bitki_')) else '')
+        t = base64.b64encode(gzip.compress(ham, 9, mtime=0)).decode(); o = sahip(f) + ':' + re.split(r'[._]', f)[0] + ('_' + re.split(r'[._]', f)[1] if f.startswith(('arazi_', 'harita_', 'kale_', 'bitki_')) else '')
         if pk and (boy + len(t) > 3e6 or o != on): yaz()
         on = o; pk[f] = t; boy += len(t); liste[f] = n
     yaz(); R0 = {a: b for a, b, _ in R if b}; boyR = {a: s for a, _, s in R}; return dict(liste=liste, resim=R0, kkvR=KR, bayt={**{f'{a}.webp': s for a, s in boyR.items()}, **KB, **{f'paket-{i}.json': s for i, s in B.items()}})
@@ -88,7 +96,7 @@ if os.path.exists(IL):
 # her haritanın kendi dosyaları: oraya geçilirken hepsi birlikte istenir (js/91-oyun.js dunya -> KK.Y.onden)
 Y0['hl'] = {}
 for h in ACIK:
-    L = HARITA.get(h, [f'arazi_{h}*', f'harita_{h}*', f'kale_{h}*']); uy = lambda f: any(fnmatch.fnmatch(f, d) for d in L); Y0['hl'][h] = sorted({f"veri/paket-{n}.json" for f, n in Y0['liste'].items() if uy(f)} | {f'veri/{f}' for f in Y0['bayt'] if f.endswith('.webp') and uy(f)})
+    L = HARITA.get(h, [f'arazi_{h}*', f'harita_{h}*', f'kale_{h}*']); uy = lambda f: sahip(f) == h or any(fnmatch.fnmatch(f, d) for d in L); Y0['hl'][h] = sorted({f"veri/paket-{n}.json" for f, n in Y0['liste'].items() if uy(f)} | {f'veri/{f}' for f in Y0['bayt'] if f.endswith('.webp') and uy(f)})
 for k in ('ses',):  # seslerin boyu da: eski önbellek dosyası yakalansın (js/05-yukle.js indir)
     if os.path.isdir(Y + k): Y0['bayt'].update({f'../{k}/{f}': os.path.getsize(f'{Y}{k}/{f}') for f in sorted(os.listdir(Y + k))})
 # betikler: önce açılış (küçük: temel, ekran, yükleme, açılış resmi), sonra three.js, sonra oyunun kalanı

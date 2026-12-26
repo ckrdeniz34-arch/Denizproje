@@ -15,3 +15,5 @@
 - İnsan hareketlerinin bir bölümü (yürüme, koşu, düşüşler): Mesh2Motion insan klipleri, CC0 1.0. Kan ve Dolunay'daki kopyadan, yeniden biçimlendirildi (atolye/birlik/klipler.py); nişan, atış, kürek, çıkrık, pençede çırpınma ve bütün hayvan hareketleri kendi üretimimiz
 - Yapı modelleri, dokuları ve yıkılma izleri: kendi üretimimiz (atolye/yapi/), dış kaynak yok
 - Alev, patlama, duman, toz ve su sıçraması filmleri: kendi benzetimimiz (atolye/efekt/), dış kaynak yok
+- Sisli Liman yapıları (deniz feneri, burçlar, kasaba, rıhtım, zincir) ve yıkılma izleri: kendi üretimimiz (atolye/yapi/liman_*.py), dış kaynak ve yeni indirme yok
+- `liman` (Sisli Liman) arazisi: USGS 3D Elevation Program (3DEP) 1 m sayısal yükseklik modeli, kamu malı, proje OR_SouthCoast_2019_A19 (prd-tnm.s3.amazonaws.com): Oregon güney kıyısı, Samuel H. Boardman (taban), Port Orford Heads (batı burnu), Cape Sebastian (doğu burnu, aynalı), Secret Beach ve Whaleshead adacıkları (yığınların taban çizgisi); uzak dağlar AWS Terrain Tiles (ABD içi, kamu malı). Dokular kendi üretimimiz (atolye/arazi/doku_kiyi.py)

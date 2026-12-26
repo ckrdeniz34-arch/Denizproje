@@ -5,7 +5,7 @@ from ortak import *
 from scipy.ndimage import distance_transform_edt
 from paket import _bol, _sirala, _filigran, sekiz, pisir, morton, OY, OX
 
-def orman_kiyi(m, H, yerler, n=512):
+def orman_kiyi(m, H, yerler, n=512, yollar=()):
     """ağaç sıklığı 0-1 (8 m): yamaçta sık ladin ormanı; denize bakan burunlar, dar tepeler, kasabanın çevresi açık; rüzgâr altı yüzlerde kıyıya kadar iner"""
     c, d = izgara(n); X, Z = np.meshgrid(c, c); k = H.shape[0] // n; h = H.reshape(n, k, n, k).mean((1, 3)).astype('f4'); hs = gaussian_filter(H, 5 / (2 * YARI / H.shape[0])); gz, gx = np.gradient(hs, 2 * YARI / H.shape[0]); e = np.degrees(np.arctan(np.hypot(gx, gz))).reshape(n, k, n, k).mean((1, 3)); gx, gz = [q.reshape(n, k, n, k).mean((1, 3)) for q in (gx, gz)]
     o = m.get('orman', {}); a, b = o.get('egim', [38, 52]); s = o.get('tohum', 11); uz = distance_transform_edt(h > .3) * d; r = math.radians(o.get('ruzgar', 225)); yuz = (gx * math.sin(r) - gz * math.cos(r)) / (np.hypot(gx, gz) + .12) * -1  # >0: rüzgâra (güneybatıya) bakan yamaç
@@ -20,6 +20,9 @@ def orman_kiyi(m, H, yerler, n=512):
     for P in o.get('acik', []):  # ağaçsız çokgenler (kasaba)
         from kiyi import cokgen_uz, egri
         w = w * smooth(-4, 26, cokgen_uz(X, Z, egri(P)) + 14 * f(48, 3, 9))
+    for y in yollar:  # dere ve şelale yolu
+        p = np.array([[q[0], q[2], q[3]] for q in y], float)
+        for a, b in zip(p[:-1], p[1:]): ex, ez = b[0] - a[0], b[1] - a[1]; t = np.clip(((X - a[0]) * ex + (Z - a[1]) * ez) / (ex * ex + ez * ez + 1e-6), 0, 1); w = w * smooth(a[2] + 3.5, a[2] + 10, np.hypot(X - a[0] - ex * t, Z - a[1] - ez * t))
     for x, z, rr in [(q['x'], q['z'], 16) for q in m.get('oyun', {}).get('evler', []) if isinstance(q, dict)]: w = w * smooth(6, 15, np.hypot(X - x, Z - z))
     return np.clip(w * 255, 0, 255).astype('u1')
 
@@ -52,7 +55,7 @@ def alanlar(ad):
     from kiyi import yayinla
     from sekil_kiyi import kaba
     t0 = time.time(); m = harita(ad); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); P, F, A = Z['P'].astype('f8'), Z['F'], Z['A']; F = F[(A[F, 4] <= 0).all(1)] if A.shape[1] > 4 else F; I = Isin(P, F); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); n = 1024; c, d = izgara(n); X, Zz = np.meshgrid(c, c); o = np.stack([X.ravel(), np.full(n * n, 1500.), Zz.ravel()], 1); q = I.tam(o, np.tile([0, -1., 0], (n * n, 1))); h = np.where(q['primID'] < 0, ornek(H, X, Zz).ravel(), 1500 - q['tfar']).reshape(n, n).astype('f4'); fark = h - H.reshape(n, 2, n, 2).mean((1, 3)); print('ağ - alan farkı: ort', float(fark.mean()), 'yüzde 1/99', np.percentile(fark, [1, 99]), round(time.time() - t0, 1)); np.save(f'{CALISMA}/{ad}_h1024.npy', h)
-    O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); K = orman_kiyi(m, H, m['yerler']); K = np.round(K / 17.) * 17; sk = kaba(m); sd = np.concatenate([q[2].ravel() for q in sk]) if sk else np.zeros(1, 'i1')
+    O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); yh = f'{VERI}/harita_{ad}.json'; K = orman_kiyi(m, H, m['yerler'], yollar=[q['yol'] for q in (json.load(open(yh)).get('selale') or [])] if os.path.exists(yh) else ()); K = np.round(K / 17.) * 17; sk = kaba(m); sd = np.concatenate([q[2].ravel() for q in sk]) if sk else np.zeros(1, 'i1')
     kkv.yaz(f'{CIKTI}/arazi_{ad}.kkv', dict(ad=ad, n=n, adim=d, yari=YARI, olcek=1 / 16, sekil=[dict(lo=q[0].tolist(), n=q[1].tolist()) for q in sk], sekilAdim=2, sekilOlcek=.25), fark=('yer', 'acik', 'orman', 'sekil'), sekil=sd, yer=np.round(h * 16).clip(-32767, 32767).astype('i2'), acik=(np.round(O.clip(0, 1) * 85) * 3).astype('u1'), orman=K.clip(0, 255).astype('u1'))
     yayinla(ad, m, H); b = open(f'{CIKTI}/arazi_{ad}.kkv', 'rb').read(); print('alanlar gzip KB', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's')
 if __name__ == '__main__':

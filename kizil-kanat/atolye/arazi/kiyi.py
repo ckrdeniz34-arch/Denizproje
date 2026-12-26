@@ -1,10 +1,17 @@
 """Kıyı haritalarının yükseklik alanı ("Sisli Liman"): gerçek kıyı parçaları tek haritada buluşur, koy, kanal, liman ve deniz yığınları yontulur.
 Kullanım: python kiyi.py liman [--n 2048|4096] [--yerler: hesaplama, eldeki yükseklikle yalnız veri/harita_<ad>.json] [--resim: yalnız plan]   Çıktı: CALISMA/<ad>_h.npy (n 2048) ya da <ad>_h4096.npy, <ad>_plan.png
+Bütün zincir (boş makinede 6 dk, ARAZI_CALISMA çalışma klasörü, uzun işler ../sira.sh ile):
+  v/bin/python -I kaynak_kiyi.py AD; v/bin/python -I kaynak.py AD      gerçek parçalar ve uzak dağlar (rasterio'lu ortam, bkz. REHBER.md)
+  kiyi.py AD; kiyi.py AD --n 4096      yükseklik, plan resmi, yerlerin yayını
+  ag_kiyi.py AD parca [satır ...]; ag_kiyi.py AD birlestir; uzak.py AD      çizim ağı (yalnız değişen satırlar yenilenebilir), uzak halka
+  paket_kiyi.py AD alan; paket_kiyi.py AD ag; yerlestir.py AD; paket_kiyi.py AD alan      oyunun dosyaları; kayalar ve şelale; ağaç haritası dereyi bilsin diye 'alan' bir kez daha
+  node agac_dok.cjs AD; boya_kiyi.py AD; iz.py AD      renkler ve yollar (ağaç yerlerini bilir)      doku_kiyi.py yalnız dokunun kendisi değişince
+  node sina.cjs AD; node sina_kiyi.cjs AD      denemeler
 Girdi: haritalar/<ad>.json; parçalar kaynak_kiyi.py ile iner (CALISMA/ham/<ad>_<parça>.npy). Deniz y = 0'dır; su altı da yükseklik alanındadır (eksi).
 yukseklik.py'deki bütün işler burada da geçerlidir (duz, yuksel, raf, dik, yatak, carpan, gunesli, dolgu); yeniler:
   yama    başka bir gerçek kıyı parçasını döndürüp (ayna, ölçek) çokgen içine koyar     koy     denizi karaya oyar: çokgen içi su, dışı 'egim' ile yükselen kıyı
   yigin   deniz yığını: taban çizgisi gerçek bir adacıktan, duvarı ve eğik tepesi bizden   deniz   su altı: kıyıya uzaklıktan derinlik       kanal   gemi yolu: derin ve boş
-  yamac   suya inen basamaklı yerleşim yamacı (rıhtım yolu, set set mahalle)            set     dalga aşındırma düzlüğü: suyun hemen üstünde kaya, gelgit havuzları    kumsal  açık renk kum yayı"""
+  yamac   suya inen basamaklı yerleşim yamacı (rıhtım yolu, set set mahalle)            set     dalga aşındırma düzlüğü: suyun hemen üstünde kaya, gelgit havuzları    cep  yar dibinde küçük kumsal      asindir  deniz kıyıyı yer, dik yar bırakır"""
 import sys, time
 from yukseklik import *
 from yuzey_kiyi import yuz2_alan
@@ -101,7 +108,7 @@ class Kiyi(Alan):
         if 'cokgen' in o: P = np.array(o['cokgen'], float); p = o.get('gecis', 50) * 1.5 + o.get('oyna', 0) * 2 + o.get('etki', 60); r = (P[:, 0].min() - p, P[:, 1].min() - p, P[:, 0].max() + p, P[:, 1].max() + p)
         elif 'yol' in o: P = np.array(o['yol'], float); p = o.get('etki', 220); r = (P[:, 0].min() - p, P[:, 1].min() - p, P[:, 0].max() + p, P[:, 1].max() + p)
         elif o['tur'] == 'yigin': p = o.get('r', 90) * o['yatay'] + 40; r = (o['x'] - p, o['z'] - p, o['x'] + p, o['z'] + p)
-        elif 'en' in o and o['tur'] in ('duz', 'yuksel', 'raf', 'dik', 'carpan', 'dolgu', 'set'): p = math.hypot(o['en'], o['boy']) * (.5 if o['tur'] in ('duz', 'yuksel', 'raf', 'set') else .8) + o.get('gecis', 40) * 3 + (o.get('yan', 0) + o.get('rampa', 0)) * 1.8 + o.get('oyna', 9) * 2 + 40; r = (o['x'] - p, o['z'] - p, o['x'] + p, o['z'] + p)
+        elif 'en' in o and o['tur'] in ('duz', 'yuksel', 'raf', 'dik', 'carpan', 'dolgu', 'set', 'cep'): p = math.hypot(o['en'], o['boy']) * (.5 if o['tur'] in ('duz', 'yuksel', 'raf', 'set', 'cep') else .8) + o.get('gecis', 40) * 3 + (o.get('yan', 0) + o.get('rampa', 0)) * 1.8 + o.get('oyna', 9) * 2 + 40; r = (o['x'] - p, o['z'] - p, o['x'] + p, o['z'] + p)
         if r: a, dl = s.kes(*r); getattr(a, 'is_' + o['tur'])(o); s.H[dl] = a.H.astype('f4')
         else: getattr(s, 'is_' + o['tur'])(o); s.H = s.H.astype('f4')
         print(f"  {o['tur']:9s} {o.get('ad', ''):12s} {time.time() - t:.1f} s", flush=True)
@@ -150,20 +157,26 @@ class Kiyi(Alan):
         for a, b, ra, rb, dy in o.get('havuz', []): w = np.hypot((u - a) / ra, (v - b) / rb) + .16 * s.oyna(5, 85); k = smooth(1.55, 1.0, w); h = h * (1 - k) + np.minimum(h, .55) * k; k = smooth(1.05, .62, w); h = h * (1 - k) + dy * k
         for a, b, ra, rb, ky in o.get('kum', []): w = np.hypot((u - a) / ra, (v - b) / rb) + .12 * s.oyna(9, 86); k = smooth(1.12, .72, w); h = h * (1 - k) + (ky - .05 * np.maximum(v - b, 0)) * k
         w = 1 - smooth(L * 1.1, L * 2.6, q); s.H = np.where(q <= 0, np.where(s.H > y + 2.5, s.H * (1 - o.get('oy', 1)) + h * o.get('oy', 1), h), np.where(w > 0, ymax(s.H, h, 1.2), s.H))
-    def is_kumsal(s, o):
-        """kum yayı: çizgi boyunca en m genişlikte, sudan 'ust' yüksekliğine yatık çıkan kum; altı yavaş derinleşir. yol noktaları su çizgisindedir, kara solda"""
-        P = np.array(o['yol'], float); D, T = yol_uz(s.X, s.Z, P); i = np.argmin(np.stack([np.hypot(s.X - a, s.Z - b) for a, b in P[:-1]]), 0); ex, ez = (P[1:] - P[:-1]).T; yan = np.sign(-(s.X - P[i, 0]) * ez[i] + (s.Z - P[i, 1]) * ex[i]) * -1; t = D * yan + 5 * s.oyna(60, 87); en = o['en'] * (1 + .25 * s.oyna(90, 88)); h = np.where(t > 0, o['ust'] * smooth(0, 1, t / en) + .3 * smooth(0, 4, t), t * o.get('dip', .07)); w = smooth(0, .12, T) * smooth(1, .88, T) * smooth(en * 1.9, en * 1.1, t) * smooth(-90, -50, t); s.H = s.H * (1 - w) + np.where(t > en, np.maximum(h, np.minimum(s.H, h + (t - en) * .8)), h) * w
     def is_asindir(s, o):
         """deniz kıyıyı yer: yamacın eteği 'geri' metre çekilir, yerinde dalga düzlüğü, arkasında dik yar kalır. haric: [[x, z, r]] kumsallar; koy: içi ve çevresi korunan çokgen"""
         from scipy.ndimage import maximum_filter
-        k = max(1, s.n // 2048); d1 = s.d * k; H = s.H[::k, ::k]; X, Z = s.X[::k, ::k], s.Z[::k, ::k]; kara = H > .3; L, n_ = label(~kara); say = np.bincount(L.ravel()) * d1 * d1; ic = (say < 6000)[L] & ~kara; kara = kara | ic; d = (distance_transform_edt(kara) * d1).astype('f4');  # içeride kalan çukur kara sayılır, kıyıyı yemez
-        dm = maximum_filter(d[::2, ::2], size=int(80 / d1 / 2) | 1).repeat(2, 0).repeat(2, 1); w = np.ones(H.shape, 'f4')
+        k = max(1, s.n // 2048); d1 = s.d * k; H0 = H = s.H[::k, ::k]; X, Z = s.X[::k, ::k], s.Z[::k, ::k]; kara = H > .3; L, _ = label(~kara); ic = (np.bincount(L.ravel()) * d1 * d1 < 6000)[L] & ~kara; kara = kara | ic; H = np.where(ic, np.maximum(H, gaussian_filter(np.maximum(H, 0), 7.)), H)  # içeride kalan çukur kara sayılır, dolar
+        d = (distance_transform_edt(kara) * d1).astype('f4'); dm = maximum_filter(d[::2, ::2], size=int(80 / d1 / 2) | 1).repeat(2, 0).repeat(2, 1); w = np.ones(H.shape, 'f4')
         for x, z, r in o.get('haric', []): w *= smooth(r * .75, r * 1.15, np.hypot(X - x, Z - z))
         if 'koy' in o: w *= .55 + .45 * smooth(25, 75, cokgen_uz(X, Z, egri(o['koy'])))
         n1 = fbm(X, Z, 85, 3, 101); n2 = fbm(X, Z, 27, 3, 102); d0 = np.minimum(o['geri'] * (1 + .65 * n1 + .40 * n2), .32 * dm) * w; d0 = np.maximum(gaussian_filter(d0, 1.5), 0); t = gaussian_filter(d, .7) - d0; duz = -1.1 + 1.5 * fbm(X, Z, 19, 3, 103) + .7 * np.round(1.6 * n2) * .5 + 1.5 * smooth(-9, 0, t) - 1.6 * smooth(6, 0, d); q = o.get('dik', 5.) * (1 + .5 * fbm(X, Z, 33, 2, 104))
-        dolgu = gaussian_filter(np.maximum(H, 0), 7.); H = np.where(ic, np.maximum(H, dolgu), H); fark = np.where(kara & (d0 > .8), np.where(t < 0, np.minimum(duz, H), np.minimum(H, .7 + t * q)) - H, 0).astype('f4') + np.where(ic, H - s.H[::k, ::k], 0).astype('f4')
+        fark = (np.where(kara & (d0 > .8), np.where(t < 0, np.minimum(duz, H), np.minimum(H, .7 + t * q)), H) - H0).astype('f4')
         if k > 1: g = (np.arange(s.n) + .5) / k - .5; fark = map_coordinates(fark, np.meshgrid(g, g, indexing='ij'), order=1, mode='nearest').astype('f4')
         s.H = s.H + fark
+    def is_cukur(s, o):
+        """çıkışı olmayan çukurları taşma kotuna kadar doldurur (parçaların ekinde ve eski yol dolgularının arkasında kalanlar)"""
+        from skimage.morphology import reconstruction
+        k = max(1, s.n // 2048); H = s.H[::k, ::k].astype('f4'); t = H.copy(); t[1:-1, 1:-1] = H.max(); D = reconstruction(t, H, method='erosion').astype('f4') - H; D = np.where((D > o.get('enaz', .8)) & (H > .5), D - .25, 0); D = np.maximum(gaussian_filter(D, .8), D * (D > 0)); print('    çukur', int((D > .5).sum() * (s.d * k) ** 2), 'm2, en derin', float(D.max()))
+        if k > 1: g = (np.arange(s.n) + .5) / k - .5; D = map_coordinates(D, np.meshgrid(g, g, indexing='ij'), order=1, mode='nearest').astype('f4')
+        s.H = s.H + D
+    def is_cep(s, o):
+        """yar dibinde cep kumsal: koyun dibini kumla doldurur. x, z orta; yon: denize baktığı yön; en, boy; ust: arkada kumun kotu"""
+        u, v = s.yerel(o); n = 2.5 * s.oyna(26, 111) + 1. * s.oyna(9, 112); t = (v + n + o['boy'] / 2) / o['boy']; h = o['ust'] - np.clip(t, -.6, 1.6) ** 1. * (o['ust'] + 2.6) + .16 * s.oyna(12, 113); h = np.minimum(h, o['ust'] + .5); w = smooth(o['en'] / 2 + 6, o['en'] / 2 - 6, np.abs(u + n)) * smooth(1.55, 1.25, t); h = h * w - 30 * (1 - w); s.H = ymax(s.H, h, .5)
     def is_resif(s, o):
         """su yüzüne çıkan küçük kayalar: kıyıya uz metre içinde serpilir; 'bos' yollardan uzak durur"""
         r = np.random.default_rng(o.get('tohum', 9)); H = s.H[::4, ::4] if s.n == 4096 else s.H[::2, ::2]; d = 4.; su = H < 0; u = distance_transform_edt(su) * d; a, b = o['uz']; k = (u > a) & (u < b); X, Z = np.meshgrid(*(np.arange(1024) * d + d / 2 - YARI,) * 2); k &= np.hypot(X, Z) < 1950
@@ -177,7 +190,7 @@ class Kiyi(Alan):
         """su altı: kıyıdan uzaklaştıkça iner; dik kıyının önü dik, kumsalın önü sığ. egimler: [x, z, yarıçap, eğim]"""
         k = max(1, s.n // 2048); H = s.H[::k, ::k]; d1 = s.d * k; su = H < 0; d, (iy, ix) = distance_transform_edt(su, return_indices=True); d = (d * d1).astype('f4'); g = gaussian_filter(np.maximum(H, 0), 7 / d1); e = np.hypot(*np.gradient(g, d1)).astype('f4'); eg = np.clip(gaussian_filter(e[iy, ix], 16 / d1) * o.get('egim', 1.1), o.get('enaz', .09), o.get('encok', 1.5)); del iy, ix, e, g; X, Z = s.X[::k, ::k], s.Z[::k, ::k]
         for x, z, r, v in o.get('egimler', []): w = np.exp(-((X - x) ** 2 + (Z - z) ** 2) / (r * r)); eg = eg * (1 - w) + v * w
-        D = o.get('derin', 34) * (1 + .18 * fbm(X, Z, 420, 3, 71)); z = -D * (1 - np.exp(-eg * d / D)); z = z * (1 + .16 * fbm(X, Z, 46, 3, 72)); z = np.where(su, np.minimum(np.minimum(z, np.maximum(H, -D)), -.05), 0).astype('f4'); zs = gaussian_filter(z, 9.); a_ = smooth(-7, -15, z); z = z * (1 - a_) + zs * a_  # derinde kırışıksız: dip görünmez, üçgen yemesin
+        D = o.get('derin', 34); z = -D * (1 - np.exp(-eg * d / D)); z = z * (1 + .16 * fbm(X, Z, 46, 3, 72) * smooth(-13, -5, z)); z = np.where(su, np.minimum(np.minimum(z, np.maximum(H, -D)), -.05), 0).astype('f4'); zs = np.maximum(gaussian_filter(z, 13.), -D * .93); a_ = smooth(-7, -14, z); z = z * (1 - a_) + zs * a_  # derinde kırışıksız: dip görünmez, üçgen yemesin
         if k > 1: z = np.asarray(map_coordinates(z, np.meshgrid((np.arange(s.n) + .5) / k - .5, (np.arange(s.n) + .5) / k - .5, indexing='ij'), order=1, mode='nearest'), 'f4')
         s.H = np.where(s.H < 0, np.minimum(z, -.04), s.H)
     def is_kanal(s, o):
@@ -190,6 +203,8 @@ def yayinla(ad, m, H):
     from yayin import yerler_yaz
     for o in m['isler']:
         if o['tur'] == 'yamac': m['oyun']['kasaba'] = kasaba_plani(o)
+    mg = f'{CALISMA}/{ad}_magara.npy'
+    if os.path.exists(mg): m['oyun']['magara'] = [[round(float(q[0])), round(float(q[1])), round(math.atan2(-q[2], q[3]), 2), round(float(q[4]) * 2), round(float(q[5]))] for q in np.load(mg) if q[4] > 6]  # x, z, ağzın baktığı yön (rad), en, boy
     y = f'{VERI}/harita_{ad}.json'; es = json.load(open(y)) if os.path.exists(y) else {}; return yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer'))
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; n = int(sys.argv[sys.argv.index('--n') + 1]) if '--n' in sys.argv else 2048; t = time.time(); m = harita(ad); y = f'{CALISMA}/{ad}_h.npy' if n == 2048 else f'{CALISMA}/{ad}_h{n}.npy'

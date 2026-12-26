@@ -250,7 +250,7 @@ void main(){ float r = length(vQ), a; if (r >= 1. || vI.x < .01) discard; vec2 p
   /* ---------------- 7. nefes hacmi ---------------- */
   // Ejderhanın alevi kart değil gerçek hacimdir: gazın yolu (omurga) boyunca kıvrılan bir koninin içinde ışın yürütülür. Kabarmalar gazla birlikte akan üç boyutlu gürültüden gelir: ağızda uzun kızgın teller, ileride yuvarlanan topaklar, uçta kopan diller ve kara duman.
   // Omurga (P.hortum.a): HK nokta, yedişer sayı: x y z, yarıçap, yaş (sn), güç 0-1, akış yeri (gazla akan metre). n = 0: yok. Ekranda yalnız koniyi saran dörtgen boyanır.
-  const HK = 12, H0 = Array.from({ length: HK }, () => new T.Vector4()), H1 = Array.from({ length: HK }, () => new T.Vector4()), H2 = Array.from({ length: HK }, () => new T.Vector3(1, 0, 0)), uHa = V4(22, .36, 1, 0), HO = P.hortum = { a: new Float32Array(HK * 7), n: 0, K: HK, sis: 1 }; let tG = null, mH = null, mHa = null, hH = null, hHa = null;
+  const HK = 12, H0 = Array.from({ length: HK }, () => new T.Vector4()), H1 = Array.from({ length: HK }, () => new T.Vector4()), H2 = Array.from({ length: HK }, () => new T.Vector3(1, 0, 0)), HTd = new Float32Array(HK * 12), HT = new T.DataTexture(HTd, HK, 3, T.RGBAFormat, T.FloatType), uHa = V4(22, .36, 1, 0), HO = P.hortum = { a: new Float32Array(HK * 7), n: 0, K: HK, sis: 1 }; let tG = null, mH = null, mHa = null, hH = null, hHa = null;
   // döşenen 3 boyutlu gürültü, 64^3: R G B bağımsız düzgün gürültü (kıvırma ve ısı), A yuvarlak kabarmalar (hücre gürültüsü)
   // ağır hesap (~0,2 sn) dilimlere bölünür: yükleme çizgisi donmasın
   const hacimGurultu = async () => { let t0 = performance.now(); const ara = async () => { if (performance.now() - t0 > 14) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } }, n = 64, d = new Uint8Array(n * n * n * 4), r = M.RNG(41), s3 = t => t * t * (3 - 2 * t), F = new Float32Array(n * n * n), yaz3 = (k, en, orta) => { for (let i = 0; i < F.length; i++) d[i * 4 + k] = Math.max(0, Math.min(255, (F[i] - orta) * en * 255 + 127.5)); };
@@ -261,23 +261,25 @@ void main(){ float r = length(vQ), a; if (r >= 1. || vI.x < .01) discard; vec2 p
     }
     tG = new T.Data3DTexture(d, n, n, n); tG.format = T.RGBAFormat; tG.type = T.UnsignedByteType; tG.wrapS = tG.wrapT = tG.wrapR = T.RepeatWrapping; tG.minFilter = T.LinearMipmapLinearFilter; tG.magFilter = T.LinearFilter; tG.generateMipmaps = true; tG.unpackAlignment = 4; tG.needsUpdate = true; KK.C.r.initTexture(tG); tG.source.data = { data: null, width: n, height: n, depth: n }; };
   // uHa: adım sayısı, adım boyu (yarıçapa göre), ısı, akış kıvrık mı
-  const HORT = `uniform vec4 uH0[${HK}], uH1[${HK}], uHa; uniform vec3 uH2[${HK}]; uniform mat4 uTers;`;
+  // Omurga küçük bir dokudan okunur: Safari'de döngü içinde değişken sırayla dizi (uniform) okumak sayfayı kilitleyebiliyor (WebKit 234926)
+  HT.minFilter = HT.magFilter = T.NearestFilter; HT.generateMipmaps = false;
+  const HORT = `uniform highp sampler2D uHT; uniform vec4 uHa; uniform mat4 uTers; vec4 om0(int i){ return texelFetch(uHT, ivec2(i, 0), 0); } vec4 om1(int i){ return texelFetch(uHT, ivec2(i, 1), 0); } vec3 om2(int i){ return texelFetch(uHT, ivec2(i, 2), 0).xyz; }`;
   const VSH = `in vec3 position; out vec3 vD; flat out vec3 vT0, vT1, vS0, vS1; ${HORT}
 void main(){ vec2 ol = vec2(length(vec3(uGP[0][0], uGP[1][0], uGP[2][0])), length(vec3(uGP[0][1], uGP[1][1], uGP[2][1]))), or = vec2(ol.y / ol.x, 1.), a = vec2(0.), b = vec2(0.); bool tam = false; float dz = 1.;
-  vec4 s0 = uGP * vec4(uH0[0].xyz, 1.), s1 = uGP * vec4(uH0[${HK - 1}].xyz, 1.); if (s0.w < 2. || s1.w < 2.) tam = true; vec2 e0 = s0.xy / max(s0.w, .5) * or, e1 = s1.xy / max(s1.w, .5) * or, u = e1 - e0; float ul = length(u); u = ul > .01 ? u / ul : vec2(1., 0.); vec2 v = vec2(-u.y, u.x), mn = vec2(9e3), mx = vec2(-9e3);
-  for (int i = 0; i < ${HK}; i++) { vec4 q = uH0[i], s = uGP * vec4(q.xyz, 1.); float R = q.w * 1.5 + .3; if (s.w < R * 1.15 + .6) { tam = true; break; } vec2 c = s.xy / s.w * or; float r = R * ol.y / sqrt(max(s.w * s.w - R * R, .01)); vec2 p = vec2(dot(c, u), dot(c, v)); mn = min(mn, p - r); mx = max(mx, p + r); dz = min(dz, s.z / s.w); }
+  vec3 p0 = om0(0).xyz, p1 = om0(${HK - 1}).xyz; vec4 s0 = uGP * vec4(p0, 1.), s1 = uGP * vec4(p1, 1.); if (s0.w < 2. || s1.w < 2.) tam = true; vec2 e0 = s0.xy / max(s0.w, .5) * or, e1 = s1.xy / max(s1.w, .5) * or, u = e1 - e0; float ul = length(u); u = ul > .01 ? u / ul : vec2(1., 0.); vec2 v = vec2(-u.y, u.x), mn = vec2(9e3), mx = vec2(-9e3);
+  for (int i = 0; i < ${HK}; i++) { vec4 q = om0(i), s = uGP * vec4(q.xyz, 1.); float R = q.w * 1.5 + .3; if (s.w < R * 1.15 + .6) { tam = true; break; } vec2 c = s.xy / s.w * or; float r = R * ol.y / sqrt(max(s.w * s.w - R * R, .01)); vec2 p = vec2(dot(c, u), dot(c, v)); mn = min(mn, p - r); mx = max(mx, p + r); dz = min(dz, s.z / s.w); }
   vec2 k = position.xy * .5 + .5, n = tam ? position.xy : (u * mix(mn.x, mx.x, k.x) + v * mix(mn.y, mx.y, k.y)) / or;
 #ifdef YANSIMA
   gl_Position = vec4(n, tam ? -.5 : dz, 1.);
 #else
   gl_Position = vec4(n, -.9999, 1.);
 #endif
-  vec4 f = uTers * vec4(n, 1., 1.); vD = f.xyz / f.w; vS0 = sis(vec3(0.), uH0[0].xyz); vT0 = max(sis(vec3(1.), uH0[0].xyz) - vS0, 0.); vS1 = sis(vec3(0.), uH0[${HK - 1}].xyz); vT1 = max(sis(vec3(1.), uH0[${HK - 1}].xyz) - vS1, 0.); }`;
+  vec4 f = uTers * vec4(n, 1., 1.); vD = f.xyz / f.w; vS0 = sis(vec3(0.), p0); vT0 = max(sis(vec3(1.), p0) - vS0, 0.); vS1 = sis(vec3(0.), p1); vT1 = max(sis(vec3(1.), p1) - vS1, 0.); }`;
   const FSH = `in vec3 vD; flat in vec3 vT0, vT1, vS0, vS1; ${HORT} uniform highp sampler3D tG; uniform vec3 uAlev; out vec4 oRenk; ${ALEV}
 void main(){
-  vec3 d = normalize(vD), A = uH0[0].xyz, X = uH0[${HK - 1}].xyz - A; float Lc = max(length(X), .5), Rb = 0.; X /= Lc; for (int i = 0; i < ${HK}; i++) { vec3 q = uH0[i].xyz - A; Rb = max(Rb, length(q - X * dot(q, X)) + uH0[i].w * 1.45); }
+  vec4 son = om0(${HK - 1}); vec3 d = normalize(vD), A = om0(0).xyz, X = son.xyz - A; float Lc = max(length(X), .5), Rb = 0.; X /= Lc; for (int i = 0; i < ${HK}; i++) { vec4 hi = om0(i); vec3 q = hi.xyz - A; Rb = max(Rb, length(q - X * dot(q, X)) + hi.w * 1.45); }
   /* saran silindir ve uç kapaklar */
-  vec3 o = uGoz - A; float od = dot(o, X), dd = dot(d, X), pay = uH0[${HK - 1}].w * 1.4; vec3 oo = o - X * od, dp = d - X * dd; float a = max(dot(dp, dp), 1e-6), b = dot(oo, dp), h2 = b * b - a * (dot(oo, oo) - Rb * Rb); if (h2 < 0.) discard; h2 = sqrt(h2); float t = (-b - h2) / a, t1 = (-b + h2) / a, ds = abs(dd) < 1e-4 ? 1e-4 : dd, k0 = (-pay - od) / ds, k1 = (Lc + pay - od) / ds; t = max(max(t, min(k0, k1)), .4); t1 = min(t1, max(k0, k1));
+  vec3 o = uGoz - A; float od = dot(o, X), dd = dot(d, X), pay = son.w * 1.4; vec3 oo = o - X * od, dp = d - X * dd; float a = max(dot(dp, dp), 1e-6), b = dot(oo, dp), h2 = b * b - a * (dot(oo, oo) - Rb * Rb); if (h2 < 0.) discard; h2 = sqrt(h2); float t = (-b - h2) / a, t1 = (-b + h2) / a, ds = abs(dd) < 1e-4 ? 1e-4 : dd, k0 = (-pay - od) / ds, k1 = (Lc + pay - od) / ds; t = max(max(t, min(k0, k1)), .4); t1 = min(t1, max(k0, k1));
 #ifndef YANSIMA
   vec3 il = -vec3(uG[0][2], uG[1][2], uG[2][2]); t1 = min(t1, sahneUzak(gl_FragCoord.xy) / max(dot(d, il), .05));
 #endif
@@ -292,12 +294,12 @@ void main(){
   for (int i = 0; i < 48; i++) { if (i >= n || t >= t1 || g < .02) break;
     vec3 P = uGoz + d * t; float x = dot(P - A, X), u, ac = 1e9; int k = 0;
     /* omurganın en yakın parçası: düz akışta yer eksenden bulunur; ejderha başını çevirirken akış kıvrılır, o zaman bütün parçalara bakılır */
-    if (uHa.w > .5) { float en = 1e9; u = 0.; for (int j = 0; j < ${HK - 1}; j++) { vec3 a = uH0[j].xyz, s = uH0[j + 1].xyz - a; float q = clamp(dot(P - a, s) / max(dot(s, s), 1e-4), 0., 1.), R = mix(uH0[j].w, uH0[j + 1].w, q), w = length(P - a - s * q); ac = min(ac, w - R * 1.45); if (w < en * R) { en = w / R; k = j; u = q; } } }
+    if (uHa.w > .5) { float en = 1e9; u = 0.; vec4 a = om0(0); for (int j = 0; j < ${HK - 1}; j++) { vec4 b4 = om0(j + 1); vec3 s = b4.xyz - a.xyz; float q = clamp(dot(P - a.xyz, s) / max(dot(s, s), 1e-4), 0., 1.), R = mix(a.w, b4.w, q), w = length(P - a.xyz - s * q); ac = min(ac, w - R * 1.45); if (w < en * R) { en = w / R; k = j; u = q; } a = b4; } }
     else { float f = clamp(x / Lc, 0., 1.) * ${HK - 1}.; k = min(int(f), ${HK - 2}); u = f - float(k); }
-    vec4 q0 = mix(uH0[k], uH0[k + 1], u), q1 = mix(uH1[k], uH1[k + 1], u); vec3 e = P - q0.xyz, tg = normalize(uH0[k + 1].xyz - uH0[k].xyz + X * .01); if (uHa.w < .5 && x > 0. && x < Lc) e -= tg * dot(e, tg);
+    vec4 ka = om0(k), kb4 = om0(k + 1), q0 = mix(ka, kb4, u); vec3 e = P - q0.xyz, tg = normalize(kb4.xyz - ka.xyz + X * .01); if (uHa.w < .5 && x > 0. && x < Lc) e -= tg * dot(e, tg);
     float r = max(q0.w, .05), m = length(e) / r, dis = min((m - 1.45) * r, ac); if (dis > r * .12) { t += max(dis * .92, r * .3); continue; }
-    float h = min(r * uHa.y, .22 + t * .03);
-    vec3 U = normalize(mix(uH2[k], uH2[k + 1], u)), W = cross(tg, U);
+    float h = min(r * uHa.y, .22 + t * .03); vec4 q1 = mix(om1(k), om1(k + 1), u);
+    vec3 U = normalize(mix(om2(k), om2(k + 1), u)), W = cross(tg, U);
     /* gürültü gazla birlikte akar: enine yer yarıçapa bölünür (kabarmalar koniyle büyür), boyuna yer gazın doğduğu andır */
     vec2 l = vec2(dot(e, U), dot(e, W)) / r; float ya = q1.x, dn = ya * 2.4 + q1.z * .012, cs = cos(dn), sn = sin(dn); l = vec2(l.x * cs - l.y * sn, l.x * sn + l.y * cs);
     float lo = log2(max(t * pk / r, 1e-4)); vec4 n1 = textureLod(tG, vec3(l * .30, q1.z * .021), max(lo - 1.7, 0.)); vec3 w2 = vec3(l * .62 + (n1.rg - .5) * .42, q1.z * .058 + (n1.b - .5) * .34 + ya * .35); vec4 n2 = textureLod(tG, w2, max(lo - .7, 0.));
@@ -313,10 +315,11 @@ void main(){
       float du = (1. - smoothstep(.08, .30, is)) * smoothstep(.24, .62, ya), al = 1. - exp(-y * mix(3.4, 2.6, yu) * h / r); vec3 re = mix(alevRenk(is * uHa.z), vec3(.030, .025, .022) + vec3(.50, .10, .012) * max(1. - m * .6, 0.) * is, du); c += re * (al * g); xo += x * al * g; ag += al * g; g *= 1. - al; }
     t += h; }
   if (ag < .004) discard; float s = clamp(xo / ag / Lc, 0., 1.); float a1 = 1. - g; oRenk = vec4(min(c * mix(vT0, vT1, s) + mix(vS0, vS1, s) * a1, vec3(64.)), a1 * .96); }`;
-  const hortumKur = () => { const C = KK.C, un = { uH0: u(H0), uH1: u(H1), uH2: u(H2), uHa: u(uHa), tG: u(tG), uAlev: u(uAlev) }, ay = Object.assign({}, C.hacimAyar, { side: T.DoubleSide }), ay2 = Object.assign({}, ay, { depthTest: false }), vs = isikVS() + VSH, g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(DORT, 3)); g.setIndex(DORTI); mH = C.malzeme({ vs, fs: KK.GL.derin + FSH, isik: false, u: un, ayar: ay2 }); mHa = C.malzeme({ vs, fs: FSH, isik: false, tanim: '#define YANSIMA', u: un, ayar: ay }); hH = mesh(g, mH, 'hacim', 45); hHa = mesh(g, mHa, 'yansima', 72); };
+  const hortumKur = () => { const C = KK.C, un = { uHT: u(HT), uHa: u(uHa), tG: u(tG), uAlev: u(uAlev) }, ay = Object.assign({}, C.hacimAyar, { side: T.DoubleSide }), ay2 = Object.assign({}, ay, { depthTest: false }), vs = isikVS() + VSH, g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(DORT, 3)); g.setIndex(DORTI); mH = C.malzeme({ vs, fs: KK.GL.derin + FSH, isik: false, u: un, ayar: ay2 }); mHa = C.malzeme({ vs, fs: FSH, isik: false, tanim: '#define YANSIMA', u: un, ayar: ay }); hH = mesh(g, mH, 'hacim', 45); hHa = mesh(g, mHa, 'yansima', 72); };
   // omurga boyunca burulmadan taşınan enine eksen (gürültü akışla birlikte döner) ve akışın kıvrıklığı
   const vt = new T.Vector3(), ve = new T.Vector3(), catiYaz = () => { ve.set(H0[HK - 1].x - H0[0].x, H0[HK - 1].y - H0[0].y, H0[HK - 1].z - H0[0].z).normalize(); let en = 1; for (let i = 0; i < HK; i++) { const a = H0[i < HK - 1 ? i : i - 1], b = H0[i < HK - 1 ? i + 1 : i], q = H2[i]; vt.set(b.x - a.x, b.y - a.y, b.z - a.z); const l = vt.length(); if (l > 1e-3) vt.multiplyScalar(1 / l); else vt.copy(ve); if (l > .2) en = Math.min(en, vt.dot(ve)); if (i) q.copy(H2[i - 1]); else q.set(-vt.z, 0, vt.x); q.addScaledVector(vt, -q.dot(vt)); const m = q.length(); if (m > .02) q.multiplyScalar(1 / m); else if (Math.abs(vt.y) > .7) q.set(1, 0, 0); else q.set(-vt.z, 0, vt.x).normalize(); } uHa.w = en < .82 ? 1 : 0; };
   const hortumCiz = () => { const v = HO.n > 0; hH.visible = v; const A = ayar(); hHa.visible = v && A.yans > 0; if (!v) return; const a = HO.a; for (let i = 0, o = 0; i < HK; i++, o += 7) { H0[i].set(a[o], a[o + 1], a[o + 2], a[o + 3]); H1[i].set(a[o + 4], a[o + 5], a[o + 6], 0); } uHa.x = A.adim; uHa.y = A.adimB; uHa.z = HO.isi || .90; catiYaz();
+    for (let i = 0, o = 0; i < HK; i++, o += 4) { const p = H0[i], q = H1[i], r = H2[i]; HTd[o] = p.x; HTd[o + 1] = p.y; HTd[o + 2] = p.z; HTd[o + 3] = p.w; HTd[o + HK * 4] = q.x; HTd[o + HK * 4 + 1] = q.y; HTd[o + HK * 4 + 2] = q.z; HTd[o + HK * 8] = r.x; HTd[o + HK * 8 + 1] = r.y; HTd[o + HK * 8 + 2] = r.z; } HT.needsUpdate = true;
     // kapladığı yer (yarı boy ekran sayısı): bir kart katmanından pahalıdır, iki sayılır
     let al = 0, ex = 0, ey = 0, er = 0; for (let i = 0; i < HK; i++) { const q = H0[i], x = q.x - gz.x, y = q.y - gz.y, z = q.z - gz.z, f = x * gz.fx + y * gz.fy + z * gz.fz; if (f < 1) { al += .05; er = 0; continue; } const k = gz.px / f, u1 = (x * gz.rx + y * gz.ry + z * gz.rz) * k, v1 = (x * gz.ux + y * gz.uy + z * gz.uz) * k, r = q.w * k; if (er > 0) al += Math.sqrt((u1 - ex) ** 2 + (v1 - ey) ** 2) * (r + er) + r * r * .8; ex = u1; ey = v1; er = r; } P.say.alan += Math.min(2 * al / (KK.C.pw * KK.C.ph * .25), 4);
     // alev boyunca bakılıyorsa (oyuncunun kamerası) hortum kartların önünde, karşıdan bakılıyorsa uçtaki duman hortumun önünde kalır

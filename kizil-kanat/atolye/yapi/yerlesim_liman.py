@@ -1,16 +1,20 @@
-"""Sisli Liman'ın yerleşimi: veri/kale_liman.json. Biçim kale_gol.json ile aynı (KK.Yapi.yerlestir okur): yer başına { yapilar, makineler, mangalar, canlilar, esyalar } + isiklar (sis ışığı için fenerlerin yeri).
+"""Sisli Liman'ın yerleşimi: veri/kale_liman.json. Biçim kale_gol.json ile aynı (KK.Yapi.yerlestir okur): yer başına { yapilar, makineler, mangalar, canlilar, esyalar } + üç ek liste, DÜNYA koordinatıyla: isiklar [[x, y, z, yarıçap]] (duran fenerler: KK.Sis.fenerler'e olduğu gibi verilir), acik [[x, z, r]] (KK.Bitki.ac: yapıların içinden ağaç çıkmasın), fener.mercek { x, y, z } (huzmenin kaynağı).
 Yerler veri/harita_liman.json'dan okunur, kasaba gerçek arazinin setlerine oturtulur: arazi değişince yeniden çalıştırmak yeter. Denetim: node atolye/yapi/denet_liman.js   Plan: --plan cikti.png
 Yer adları ve gruplar: fener (yapı kimlik/grup 'fener') · burc1, burc2 (yapı grup 'burc1'/'burc2', balistalar grup 'savunma') · liman (kasaba: grup 'liman'; rıhtım sessiz) · zincir: burc1 yerinde tur zincir1, zincir2 (grup 'zincir', kimlik 'zincir1'/'zincir2')"""
 import json, math, os, sys, random, numpy as np
 from liman_yer import Yer, KOK, ZC
 PI = math.pi; yuv = lambda v, n=2: round(float(v), n); YR = Yer(); R = random.Random(7)
-def yer(): return dict(yapilar=[], makineler=[], mangalar=[], canlilar=[], esyalar=[], isiklar=[])
+def yer(): return dict(yapilar=[], makineler=[], mangalar=[], canlilar=[], esyalar=[], isiklar=[], acik=[])
+ACIK = dict(liman_ev1=[(8., 0.)], liman_ev2=[(7.4, 0.)], liman_ev3=[(9., 0.)], balikci=[(7.5, 0.)], kulube=[(4.2, 0.)], ambar=[(10., -8.), (10., 8.)], liman_kilise=[(10., -8.), (10., 7.)], kule_y1=[(7., 0.)], burc_kule=[(6., 0.)], basamak=[(6., 0.)], cadir2=[(4.5, 0.)])  # tür -> [(yarıçap, eksende kayma)]
 class Koyucu:
     """dünya koordinatıyla yazar, yerin kendi eksenine çevirir"""
     def __init__(s, ad): s.ad = ad; s.p = YR.yer[ad]; s.K = yer(); s.c, s.q = math.cos(s.p['yon']), math.sin(s.p['yon'])
     def yerel(s, x, z): dx, dz = x - s.p['x'], z - s.p['z']; return dx * s.c + dz * s.q, dx * s.q - dz * s.c
     def _o(s, x, z, yon, kot): a, f = s.yerel(x, z); d = (yon - s.p['yon'] + PI) % (2 * PI) - PI; o = dict(sag=yuv(a), ileri=yuv(f), don=yuv(d, 3)); o.update(kot=yuv(kot)) if kot is not None else o.update(zemin=1); return o
-    def yapi(s, tur, x, z, yon, kot=None, **k): e = dict(tur=tur, **s._o(x, z, yon, kot), **k); s.K['yapilar'].append(e); return e
+    def yapi(s, tur, x, z, yon, kot=None, **k):
+        e = dict(tur=tur, **s._o(x, z, yon, kot), **k); s.K['yapilar'].append(e)
+        for r, boy in ACIK.get(tur, ()): s.acik(*don(x, z, yon, *((boy, 0.) if tur == 'ambar' else (0., boy))), r)
+        return e
     def makine(s, tur, x, z, yon, kot=None, **k): s.K['makineler'].append(dict(tur=tur, **s._o(x, z, yon, kot), **k))
     def manga(s, x, z, yon, n, grup, kot=None, hat=None, **k):
         o = dict(**s._o(x, z, yon, kot), n=n, grup=grup, **k)
@@ -18,7 +22,8 @@ class Koyucu:
         s.K['mangalar'].append(o)
     def esya(s, tur, x, z, yon=0., kot=None): s.K['esyalar'].append(dict(tur=tur, **s._o(x, z, yon, kot)))
     def canli(s, tur, x, z, n, r, **k): a, f = s.yerel(x, z); s.K['canlilar'].append(dict(tur=tur, sag=yuv(a), ileri=yuv(f), n=n, r=r, **k))
-    def isik(s, x, y, z, r=9.): a, f = s.yerel(x, z); s.K['isiklar'].append([yuv(a), yuv(f), yuv(y), r])
+    def isik(s, x, y, z, r=9.): s.K['isiklar'].append([yuv(x), yuv(y), yuv(z), r])
+    def acik(s, x, z, r): s.K['acik'].append([yuv(x, 1), yuv(z, 1), r])
 def don(x, z, yon, lx, lz): c, q = math.cos(yon), math.sin(yon); return x + lx * c - lz * q, z + lx * q + lz * c  # yapının yerel noktası -> dünya
 KULLANILAN = []  # (x, z, yarı en, yarı boy, yon): yapılar birbirine girmesin
 def kutu_deger(a, b):  # iki yatık kutu değiyor mu (ayıran eksen)
@@ -40,7 +45,7 @@ def liman():
     G = Koyucu('liman'); p = G.p; X0, ZR, ZK = p['x'], YR.rihtim_z(), YR.yer['iskele1']['z']; QY = YR.yer['iskele1']['y']; ev = dict(sinif='ev', grup='liman', onem=.3, say='ev', nisan=True)
     # rıhtım: taş yüz, iki uçta köşe; vinçler kenarda
     n = 8; x0 = X0 - 12 * n + 12; cins = YR.yer['iskele1'].get('uzun', 160)
-    for i in range(n): G.yapi('rihtim', x0 + 24 * i, ZR, PI, 0., sessiz=1); KULLANILAN.append((x0 + 24 * i, ZR - 1.5, 12, 1.4, 0.))
+    for i in range(n): G.yapi('rihtim' if i in (1, 4, 6) else 'rihtim_duz', x0 + 24 * i, ZR, PI, 0., sessiz=1); KULLANILAN.append((x0 + 24 * i, ZR - 1.5, 12, 1.4, 0.))
     G.yapi('rihtim_kose', x0 - 12 - 4.5, ZR - 4.5, PI, 0., sessiz=1); G.yapi('rihtim_kose', x0 + 24 * (n - 1) + 12 + 4.5, ZR - 4.5, PI / 2, 0., sessiz=1)  # -X ucu; +X ucunda çeyrek dönük: yüzleri güneye ve doğuya bakar
     for x, a in ((X0 - 51, .10), (X0 + 45, -.12)): G.yapi('vinc', x, ZR - 4.7, PI + a, QY, sinif='yapi', grup='liman', kimlik='vinc%d' % (1 + (x > X0)), can=120, onem=.45, boy=15., r=4., ad='Liman vinci'); KULLANILAN.append((x, ZR - 4.7, 4.2, 4.2, 0.))
     # ahşap iskeleler
@@ -164,8 +169,18 @@ def liman():
     # iki uçta liman kuleleri (üstü açık, balistalı) ve arkadaki sur: yalnız karaya karşı
     KUL = (min(q[0] for q in ambarlar) - 32., max(q[0] for q in ambarlar) + 30.)
     for q, ad in ((0, 'lk1'), (1, 'lk2')): x, z = KUL[q], ZK - 12.; h = float(YR.yuk(x, z)); G.yapi('kule_y1', x, z, PI, h, sinif='kule', kimlik=ad, grup='limanKule', can=250, onem=.9, boy=18., r=5.4, gizle=['cati'], ad='Liman kulesi'); G.makine('balista', x, z, PI, h + 18.03, grup='limanBalista', ust=ad); KULLANILAN.append((x, z, 6., 6., 0.))
-    kot, L = setler[-1]; W = [(X0 + dx, (ara(L, X0 + dx) or (None, None))[1]) for dx in range(-150, 151, 24)]; W = [(x, z + 2.) for x, z in W if z is not None]
-    for i, ((xa, za), (xb, zb)) in enumerate(zip(W[:-1], W[1:])): x, z = (xa + xb) / 2, (za + zb) / 2; yo = math.atan2(-(zb - za) * -1, -(xb - xa) * -1) if False else math.atan2(zb - za, xb - xa); sx = math.hypot(xb - xa, zb - za) / 24; G.yapi('sur', x, z, yo, float(np.median(YR.yuk(np.linspace(xa, xb, 5), np.linspace(za, zb, 5)))), sinif='sur', grup='limanSur', can=400, onem=.15, boy=10.2, r=11., sx=yuv(sx, 3), gizle=['hurdic'], sessiz=1); (G.yapi('kule_y1', xa, za, yo, float(np.median(YR.cevre(xa, za, 4.))) + .9, sinif='kule', grup='limanSur', can=250, onem=.2, boy=18., r=5.4, sessiz=1) if i % 3 == 0 else None)
+    # sur: son setin ardında, yamacın kotunu en az değiştiren çizgide yürür (z her 4 m'de seçilir), 12 m'lik parçalar; her üç parçada bir kule
+    kot, L = setler[-1]; xs = np.arange(X0 - 152., X0 + 153., 4.); z0 = np.array([(ara(L, x) or (None, np.nan))[1] for x in xs], float); iyi = ~np.isnan(z0)
+    if iyi.sum() > 12:
+        z0 = np.interp(xs, xs[iyi], z0[iyi]); z0 = np.convolve(np.pad(z0, 6, 'edge'), np.ones(13) / 13, 'valid') + 2.; ZZ = z0[:, None] + np.arange(-14., 9., 1.)[None]; HH = np.stack([YR.yuk(np.full(ZZ.shape[1], x), z) for x, z in zip(xs, ZZ)]); n = ZZ.shape[1]; M = np.zeros((len(xs), n)); G_ = np.zeros((len(xs), n), int)
+        for q in range(1, len(xs)):
+            D = np.abs(HH[q][:, None] - HH[q - 1][None]) * 1.5 + .12 * (ZZ[q][:, None] - ZZ[q - 1][None]) ** 2 + M[q - 1][None]; G_[q] = D.argmin(1); M[q] = D.min(1) + .02 * np.abs(np.arange(n) - 14)
+        a = int(M[-1].argmin()); yol = [a]
+        for q in range(len(xs) - 1, 0, -1): a = int(G_[q][a]); yol.append(a)
+        W = [(float(xs[q]), float(ZZ[q][a])) for q, a in enumerate(yol[::-1])][::3]
+        for i, ((xa, za), (xb, zb)) in enumerate(zip(W[:-1], W[1:])):
+            yo = math.atan2(zb - za, xb - xa); u = np.linspace(0, 1, 7); e = np.array([-1.8, 0, 1.8]); h = YR.yuk((xa + (xb - xa) * u)[:, None] - math.sin(yo) * e, (za + (zb - za) * u)[:, None] + math.cos(yo) * e); lo, hi = float(h.min()), float(h.max()); G.yapi('sur_k', (xa + xb) / 2, (za + zb) / 2, yo, min(max(float(np.median(h)), hi - 1.6), lo + 2.8), sinif='sur', grup='limanSur', can=300, onem=.12, boy=10.2, r=6.5, sx=yuv(math.hypot(xb - xa, zb - za) / 12, 3), gizle=['hurdic'], sessiz=1)
+            if i % 4 == 0 or i == len(W) - 2: x, z = (xa, za) if i % 4 == 0 else (xb, zb); h = YR.cevre(x, z, 4.8); G.yapi('kule_y1', x, z, yo, min(float(np.median(h)) + .9, float(h.min()) + 2.8), sinif='kule', grup='limanSur', can=250, onem=.2, boy=18., r=5.4, sessiz=1)
     # askerler ve halk
     for x, n_ in ((X0 - 68, 6), (X0 - 2, 6), (X0 + 66, 6)): G.manga(x, ZR - 5.2, PI, n_, 'limanAsker', QY + .03, hat=[x - 7, ZR - 3.6, x + 7, ZR - 3.6])
     for q, ad in ((0, 'lk1'), (1, 'lk2')): x, z = KUL[q], ZK - 12.; G.manga(x, z, PI, 4, 'limanOkcu', float(YR.yuk(x, z)) + 18.03, ust=ad, kule=3.2)
@@ -183,6 +198,7 @@ def burc(ad):
     for tur, lx, lz, dn in (('cadir2', q * -13, 20, .5), ('cadir2', q * -10.5, 24.5, .7), ('sandik', 1.5, 18.6, PI + .1), ('odun', q * 5.5, 19.6, .2), ('mangal', -3.2, 16.2, 0), ('mangal', 3.2, 16.2, 0), ('bayrak', q * -5.5, 17.2, 0), ('yigin', q * 9.5, 23.5, 1.)): x, z, h = duz(lx, lz); G.yapi(tur, x, z, yo + dn, h, sessiz=1)
     for lx, lz in ((-1.2, 20.4), (0.1, 20.9), (-.6, 21.6)): x, z, h = duz(lx, lz); G.esya('fici', x, z, 0., h)
     x, z, h = duz(q * 2.5, 22); G.manga(x, z, yo, 6, 'burcAsker')
+    G.acik(X, Z, 34.)
     if no == '1':  # zincirin iki yarısı bu yerle gelir
         from liman_yapilar import zincir_eksen
         for i in (1, 2): L, (cx, cz, a) = zincir_eksen(i); G.yapi('zincir%d' % i, cx, cz, a, 0., sinif='yapi', kimlik='zincir%d' % i, grup='zincir', can=500, onem=.05, nisan=False, boy=6., r=6., sessiz=1)
@@ -196,9 +212,23 @@ def fener():
     for tur, lx, lz, dn in (('balikci', -9., 25., .25), ('odun', -2.6, 27.5, 1.7), ('kuyu', 4.5, 22., .4), ('ag', 9.5, 27., -.5), ('sandik', 6., 31.5, 2.4), ('fanus', 2.2, 13.2, PI), ('fanus', -4.2, 20.6, PI + .4), ('mangal', 6.2, 14.4, 0)):
         x, z, h = duz(lx, lz); G.yapi(tur, x, z, yo + dn, h - (.06 if tur == 'balikci' else 0), **(dict(sinif='ev', grup='bekci', can=60, onem=.2, boy=6.3, r=5., ad='Bekçi evi') if tur == 'balikci' else dict(sessiz=1)))
         if tur == 'fanus': G.isik(x, h + 3.1, z, 9.)
+    # kayadan aşağı inen basamaklar: arazinin eğimi merdivene en çok uyan hat aranır (üç kol, yoksa iki)
+    en = None
+    for n in (3, 2):
+        for b in range(0, 360, 4):
+            a = math.radians(b); sx, cz = math.sin(a), -math.cos(a)
+            for r0 in range(22, 46, 2):
+                for px in (-12, -6, 0, 6, 12):
+                    ox, oz = X + px * math.cos(a), Z + px * math.sin(a); r = np.linspace(r0, r0 + 9.6 * n, 8 * n + 1); g = YR.yuk(ox + sx * r, oz + cz * r); y0 = float(g[0]); f_ = y0 + .05 - (r - r0) * 4.3 / 9.6 - g
+                    if f_.min() > -.3 and f_.max() < 2.6 and (en is None or f_.max() - f_.min() < en[0]): en = (f_.max() - f_.min(), n, a, r0, ox, oz, y0)
+        if en: break
+    if en:
+        _, n, a, r0, ox, oz, y0 = en; W2 = lambda r, q=0.: (ox + math.sin(a) * r + math.cos(a) * q, oz - math.cos(a) * r + math.sin(a) * q)
+        for i in range(n): G.yapi('basamak', *W2(r0 + 9.6 * (i + .5)), a + PI, y0 + .05 - 4.3 * (i + 1), sessiz=1)
+        for r, q in ((r0 - 1.2, 2.5), (r0 + 9.6 * n + 1.5, -2.4)): x, z = W2(r, q); h = float(YR.yuk(x, z)); G.yapi('fanus', x, z, a, h, sessiz=1); G.isik(x, h + 3.1, z, 9.)
     for lx, lz, n in ((3.5, 17.5, 5), (-10, 17, 4)): x, z, h = duz(lx, lz); G.manga(x, z, yo, n, 'fenerOkcu')
     for lx, lz in ((8.2, 18.4), (9.4, 19.)): x, z, h = duz(lx, lz); G.esya('fici', x, z, 0., h)
-    G.K['mercek'] = dict(sag=yuv(G.yerel(X, Z)[0]), ileri=yuv(G.yerel(X, Z)[1]), kot=yuv(Y + 32.02)); return G.K
+    G.acik(X, Z, 46.); G.K['mercek'] = dict(x=yuv(X), y=yuv(Y + 32.02), z=yuv(Z)); return G.K
 def plan(K, yol, x0=0, x1=660, z0=-1130, z1=-640, o=2.4):
     from PIL import Image, ImageDraw
     X, Z = np.meshgrid(np.arange(x0, x1, 1 / o), np.arange(z0, z1, 1 / o)); H = YR.yuk(X, Z); gy, gx = np.gradient(H, 1 / o); s = np.clip((gx * .5 + gy * .5 + .7) / np.sqrt(1 + gx ** 2 + gy ** 2), 0, 1); im = np.stack([s * 200] * 3, -1); im[H < 0] = [30, 60, 110]; im = Image.fromarray(im.astype('u1')); D = ImageDraw.Draw(im); RN = dict(basamak=(255, 220, 90), istinat=(170, 120, 80), rihtim=(150, 150, 170), rihtim_kose=(150, 150, 170), fanus=(255, 250, 120), sur=(120, 60, 60))

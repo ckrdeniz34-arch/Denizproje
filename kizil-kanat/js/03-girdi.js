@@ -71,9 +71,9 @@
 
   // ---- dinleyiciler ----
   G.kur = el => {
-    if (!web || G.kuruldu) return; G.kuruldu = true; el = el || KK.Ekran.kok; const nokta = KK.Ekran.nokta, bizim = e => { const t = e.target; return t === el || t.id === 'c' || t.id === 'kat' || t.id === 'arayuz'; }, avuc = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 110, an = e => e.timeStamp || performance.now();
+    if (!web || G.kuruldu) return; G.kuruldu = true; el = el || KK.Ekran.kok; const nokta = KK.Ekran.nokta, bizim = e => { const t = e.target; return t === el || t.id === 'c' || t.id === 'kat' || t.id === 'arayuz'; }, avuc = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 170 /* avuç içi; geniş basan başparmak (110-130) parmaktır, düğmeye inen hiç elenmez */, an = e => e.timeStamp || performance.now();
     el.addEventListener('pointerdown', e => {
-      if (!G.acik || !bizim(e) || avuc(e) || e.pointerType === 'mouse' && e.button !== 0) return; if (par.has(e.pointerId)) son(e, 'iptal'); const [x, y] = nokta(e), p = { x, y, x0: x, y0: y, t: an(e), t0: an(e), rol: 'bak', on: new Set(), kaydi: false }; try { el.setPointerCapture(e.pointerId); } catch (_) { /* parmak çoktan kalkmış */ }
+      if (!G.acik || !bizim(e) || e.pointerType === 'mouse' && e.button !== 0) return; const [x, y] = nokta(e); if (avuc(e) && !bul(x, y)) return; if (par.has(e.pointerId)) son(e, 'iptal'); const p = { x, y, x0: x, y0: y, t: an(e), t0: an(e), rol: 'bak', on: new Set(), kaydi: false }; try { el.setPointerCapture(e.pointerId); } catch (_) { /* parmak çoktan kalkmış */ }
       par.set(e.pointerId, p); G.parmak = Math.max(G.parmak, par.size); G.dokunuldu = true; const b = bul(x, y); if (b) { p.rol = 'tus'; bas(b, p); } else if (!cub && e.pointerType !== 'mouse' && cubukta(x, y)) cubukAl(p); }, { passive: true });
     addEventListener('pointermove', e => {
       let p = par.get(e.pointerId); if (!p) { // oyun açılmadan konmuş ya da kenardan içeri giren parmak: çubuk ondan doğar

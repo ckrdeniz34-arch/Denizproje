@@ -71,7 +71,7 @@ def _magara(x, y, z, M, bas, say, ad):
         for b in range(max(cj - 1, 0), min(cj + 2, n)):
             for e in range(bas[a, b], bas[a, b] + say[a, b]):
                 m = M[e]; dx = x - m[0]; dz = z - m[1]; ic = dx * m[2] + dz * m[3]; u = (dx * -m[3] + dz * m[2]) / m[4]
-                if abs(u) > 1.5 or ic < -14 or ic > 26: continue
+                if abs(u) > 1.5 or ic < -16 or ic > 34: continue
                 u += .16 * g3(x / 5, y / 6, z / 5, int(m[7])); t = max(y + 1.5, 0.) / m[5] * (1 + .12 * g3(x / 4, y / 4, z / 4, int(m[7]) + 1)); r = (abs(u) ** 2.2 + t ** 2.0) ** .5; d = max(d, m[6] * _ss(1.06, .52, r))
     return d
 
@@ -92,14 +92,15 @@ def yer_degis_kiyi(P, N, KORU, ACIK, KAYA, INCE, M, mb, ms, mad, o):
     return D
 
 def magara_yap(H, tohum, sayi, elle=(), enaz=16., n=1024):
-    """mağara yerleri: suya dik inen yüksek duvarların dibi. elle: [[x, z, yarı en, yükseklik, derinlik] ...] (içe yön duvardan bulunur)"""
-    k = H.shape[0] // n; h = gaussian_filter(H[::k, ::k], 1.2); d = 2 * YARI / n; gz, gx = np.gradient(h, d); g = np.hypot(gx, gz); r = np.random.default_rng(tohum); from scipy.ndimage import maximum_filter; ust = maximum_filter(h, int(26 / d) | 1); kiyi = (h > -3) & (h < 3) & (g > 1.1) & (ust > enaz); s = np.argwhere(kiyi); o = []; yer = []
+    """mağara yerleri: suya dik inen yüksek duvarların dibi. elle: [[x, z, yarı en, yükseklik, derinlik] ...] (en yakın duvara oturur). Döner: liste [x, z, içe yön x z, yarı en, yükseklik, derinlik, tohum], 64 m'lik kovalar"""
+    from scipy.ndimage import maximum_filter
+    k = H.shape[0] // n; d = 2 * YARI / n; h = gaussian_filter(H[::k, ::k], .8); gz, gx = np.gradient(gaussian_filter(h, 2.6), d); g = np.hypot(*np.gradient(h, d)); r = np.random.default_rng(tohum); ust = maximum_filter(h, int(30 / d) | 1); alt = -maximum_filter(-h, int(22 / d) | 1); s = np.argwhere((h > 1.5) & (h < 13) & (g > 1.35) & (np.hypot(gx, gz) > .7) & (ust > enaz) & (alt < -1.5)); o = []; yer = []  # duvar: önü su, arkası yüksek
     def ekle(i, j, en, yk, de): t = np.array([gx[i, j], gz[i, j]]); t /= np.hypot(*t) + 1e-6; o.append([(j + .5) * d - YARI, (i + .5) * d - YARI, t[0], t[1], en, yk, de, r.integers(1, 9999)]); yer.append((i, j))
-    for x, z, en, yk, de in elle: i, j = int((z + YARI) / d), int((x + YARI) / d); q = s[np.argmin((s[:, 0] - i) ** 2 + (s[:, 1] - j) ** 2)]; ekle(q[0], q[1], en, yk, de)
+    for x, z, en, yk, de in elle: i, j = (z + YARI) / d - .5, (x + YARI) / d - .5; q = s[np.argmin((s[:, 0] - i) ** 2 + (s[:, 1] - j) ** 2 - 1.5 * np.minimum(ust[s[:, 0], s[:, 1]], 40))]; ekle(q[0], q[1], en, yk, de)
     for q in s[r.permutation(len(s))]:
         if len(o) >= sayi + len(elle): break
         if any((q[0] - a) ** 2 + (q[1] - b) ** 2 < (52 / d) ** 2 for a, b in yer): continue
-        en = r.uniform(3.2, 7.5); ekle(q[0], q[1], en, en * r.uniform(1.1, 1.9), min(en * r.uniform(1.0, 1.7), 10))
+        en = r.uniform(3.5, 8); ekle(q[0], q[1], en, en * r.uniform(1.1, 1.9), min(en * r.uniform(1.2, 1.8), 13))
     o = np.array(o).reshape(-1, 8); ad = 64.; m = int(4096 / ad); bas = np.zeros((m, m), 'i4'); say = np.zeros((m, m), 'i4')
     if len(o): ci = ((o[:, 1] + YARI) // ad).astype(int).clip(0, m - 1); cj = ((o[:, 0] + YARI) // ad).astype(int).clip(0, m - 1); sr = np.lexsort((cj, ci)); o = o[sr]; np.add.at(say, (ci[sr], cj[sr]), 1); bas.ravel()[1:] = np.cumsum(say.ravel())[:-1]
     return o, bas, say, ad

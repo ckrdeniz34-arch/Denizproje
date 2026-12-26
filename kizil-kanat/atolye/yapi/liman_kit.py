@@ -16,12 +16,16 @@ def csatir(y0, y1):  # y0'dan başlayan çevrim: taş sıralarının kotları (y
             if v >= y1 - .16: return np.array(o + [y1])
             o.append(round(v, 4))
         k += 1
+def dmal(v0, sh, **k): m = mal('demir', serit=(v0, sh), **k); m['dar'] = True; return m  # halat (2.4,.06), deri/tunç (3.,.6), çuval (3.65,1.1)
 CAMG = [(2.55, 3.933), (3.45, 3.933), (.75, 4.366), (1.2, 4.149), (.15, 3.933), (4.35, 3.933), (2.1, 4.149), (2.55, 4.366)]  # kurşunlu camın parlak gözleri (u, v metre)
 class YapiL(Yapi):
+    def _uv(s, m, a, b, h, ofs):  # dar: 'demir' katmanının sağ yarısı (halat, deri, çuval: u 2,4-4,8 m); sol yarıdaki sancağa taşmasın
+        if not m.get('dar'): return super()._uv(m, a, b, h, ofs)
+        a = np.asarray(a, float); a0 = a.min(); L = max(a.max() - a0, 1e-6); q = min(1., 2.2 / L); v0, sh = m['serit']; return np.stack([(2.45 + ((a0 + ofs) % max(2.3 - L * q, .01)) + (a - a0) * q) / KARO[m['kat']], (v0 + np.asarray(b, float) * min(1., sh / max(h, 1e-4))) / KARO[m['kat']]], -1)
     def _dok(s, m, u, v, j, i, k):
         c = m.get('cevrim')
         if not c: return super()._dok(m, u, v, j, i, k)
-        a, b, v0 = c; t = k.V[j]; n = math.floor((t - v0 + 1e-4) / b); us = k.satir_us[j] if k.satir_us is not None else m['us']; return ((u * us + m['uo'] + n * 1.93) / KARO[m['kat']], (a + (t - v0 - n * b) + min(v - t, b)) / KARO[m['kat']])
+        a, b, v0 = c; t = k.V[j]; n = math.floor((t - v0 + 1e-4) / b); us = k.satir_us[j] if k.satir_us is not None else m['us']; return ((u * us + m['uo'] + n * 1.93) / KARO[m['kat']], min(a + (t - v0 - n * b) + min(v - t, b), a + b - .004) / KARO[m['kat']])
     def akinti(s, k, u, v1, boy, en, guc, dal=.0, sapma=.0, kume=None, sinif='ayrinti', bag=None, tur=1):
         """duvardan aşağı akan iz: tepesi v1'de, guc 0-1. tur 1: pas, 2: koyu kir ve yosun, 3: beyaz tuz"""
         V = [v for v in k.V if v1 - boy + .08 < v < v1 - .08]; V = np.array([v1 - boy] + V + [v1])[::-1]; m = dict(k.dis, _k=KNO[k.dis['kat']]); m['ton'] = m['ton'] + 1000. * tur; L = k.U[-1]; ofs = s.r.uniform(0, 9); mrk = lambda v: u + dal * math.sin(v * 1.7 + ofs) + sapma * (v1 - v)
@@ -51,7 +55,7 @@ def gur(x, y=0., z=0., s=0):  # ucuz düzgün gürültü (-1..1): birkaç eğik 
 def gelgit(P, renk, ton, kat, y0=1.4, y1=3.4, koyu=.38, tas=None):  # suya yakın taş: ıslak koyu kuşak, üstünde tuz
     h = P[:, 1] + gur(P[:, 0], P[:, 2], 0, 3) * .35; a = 1 - ss(y0, y1, h); t = tas if tas is not None else np.isin(kat, (KNO['kesme'], KNO['blok'], KNO['moloz'])); renk = renk * np.where(t, 1 - (1 - koyu) * a, 1); tuz = ss(y1 - .2, y1 + .5, h) * (1 - ss(y1 + .8, y1 + 2.6, h)) * (.5 + .5 * gur(P[:, 0] * 1.7, P[:, 1] * 2.3, P[:, 2] * 1.7, 5)); return renk * np.where(t, 1 + .35 * tuz, 1), ton - np.where(t, .25 * a, 0)
 def halat(s, A, B, sark, r, m=None, n=8, kn=4, **kw):  # iki nokta arasında sarkan ip
-    A, B = np.asarray(A, float), np.asarray(B, float); n = bol(s.d, n, 4, 2); T = np.linspace(0, 1, n + 1); s.kati(s.boru([A + (B - A) * t - a3(0, 4 * sark * t * (1 - t), 0) for t in T], r, m or mal('demir', serit=(2.4, .06)), bol(s.d, kn, 3, 3)), **kw)
+    A, B = np.asarray(A, float), np.asarray(B, float); n = bol(s.d, n, 4, 2); T = np.linspace(0, 1, n + 1); s.kati(s.boru([A + (B - A) * t - a3(0, 4 * sark * t * (1 - t), 0) for t in T], r, m or dmal(2.4, .06), bol(s.d, kn, 3, 3)), **kw)
 def katid(s, Y, tur, ns, sira=None, **kw):
     """dönel yüz listesini ns dilime bölüp ayrı katılar olarak ekler (yıkılınca bütün halka tekerlek gibi yuvarlanmasın). tur: bir turdaki yüz sayısı; sira(i) -> dilimdeki yer 0-1"""
     if s.d or ns < 2: return s.kati(Y, **kw)
