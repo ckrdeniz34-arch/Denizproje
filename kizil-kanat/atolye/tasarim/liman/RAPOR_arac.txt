@@ -1,0 +1,113 @@
+===== abcf425578d7eaa3c liman araç
+--- dosyalar
+[
+"/home/user/Denizproje/kizil-kanat/js/29-arac-liman.js",
+"/home/user/Denizproje/kizil-kanat/veri/arac_liman.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/arac_liman_renk.png",
+"/home/user/Denizproje/kizil-kanat/veri/arac_liman_ek.png",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_kur.sh",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_doku.py",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_arac.py",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_nine.py",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_yuz.py",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_balina.py",
+"/home/user/Denizproje/kizil-kanat/atolye/birlik/liman_sina.cjs",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_26-arac.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_index.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_dene.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/NOT_arac.txt"
+]
+--- ozet
+All vehicles and creatures of map 2 are finished and run in the full game page with every role's patches. No existing repo file was changed.
+
+WHAT EXISTS (triangles near / mid / far, all inside the budgets)
+- demirnine, 60 m flagship: 25 983 / 8 778 / 1 356.
+  - Look: tarred planks, riveted iron plates, two decks with 4 shuttered ballistae each, 3 masts with black sails and a crown, 2 net throwers, ram, iron old-woman face with burning eyes. The stern castle has lanterns, a cage crane and the carved name. There are 14 archer and 10 crew places.
+  - Moving parts: oars, shutters, bows, net arms, rudder, wheel, swinging lanterns, sails that furl.
+  - Damage: sails and pennants burn away, plates fall one by one, the batteries and the castle burn (fire behind the windows) and she tilts. She breaks in two, the bow goes first, the stern stands up and slides under. This takes 24 s.
+- barut, powder barge: 3 492 / 1 835 / 826.
+- samandira, bell buoy: 900 / 351 / 160. The bell really strikes and sends the event 'can'.
+- balina, whale, 14 m: 3 744 / 1 076 / 288. One leap (6.4 s) and one roll with breath and fluke (11.5 s), with fine spray.
+- Extra, needed by the mission: kasa (floating crate for the egg, 1 008), ag (flying net that opens in the air, 753), agsarili (net wrapped over the dragon, 765). The nets have a real knotted mesh.
+
+NUMBERS
+- Model file 1.65 MB (about 336 KB gzipped), textures 0.73 + 1.0 MB. Texture memory is 8 layers of 512, exactly 2 x 1024.
+- Main shader: 9 texture units, no flat varyings, no pow, no reversed smoothstep.
+- Full boss fight after the warm-up: no program compiled late and no geometry created. One texture is created, by js/14-su.js at the first ring wave, not by my files.
+- About 0.02 ms per frame for step and draw preparation in node.
+
+USE
+- The package loads only when one of its names is in the vehicle list of the map; a list without them frees everything.
+- Calls are the same as for the old vehicles (koy, ayar, durum, kir, at, yer). The full contract is in NOT_arac.txt and in the head of js/29-arac-liman.js.
+- Rebuild all data: atolye/sira.sh atolye/birlik/liman_kur.sh, or only parts, for example: liman_kur.sh nine topla. A fresh run gave exactly the same model and texture data.
+--- resimler
+[
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/hepsi_25_80_250.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/nine_yanan_batan.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/nine_sis.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/nine_yuz_sis.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/balina_gunes.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/balina_gunes2.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/balina_sicrayis.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/balina_dizi.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/mavna_samandira_sandik.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/aglar.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/ejder_agda.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_rihtim.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_yelkenler_ag.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_bordalar.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_ag_ve_yanan_kale.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_batis.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_balina_simdi.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/resim/oyunda_balina_oneri.jpg"
+]
+--- dene
+Run everything from /home/user/Denizproje/kizil-kanat.
+
+1. Without a screen: node --expose-gc atolye/birlik/liman_sina.cjs --ust /tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/ust
+   Must end with "temiz". It covers loading and freeing, places, muzzles, plates, flames, the break, barge, crate, whale, nets, NaN and garbage. Last run: temiz. After the patches are in the repo, leave out --ust.
+2. Map 1 unchanged: node atolye/birlik/sina.cjs after the patch. I ran the same test with the patched 26-arac.js plus the new module: "temiz", with the same event counts I compared in the unpatched run.
+3. Mission rules: node atolye/savas/birim_liman.js. Last run: all 623 checks passed. It uses stand-ins for the vehicles, so it does not test my drawing.
+4. Whole game with all patches:
+   node /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust_kur.cjs
+   node atolye/savas/oturum_liman.cjs --ad x --ust /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust &
+   node atolye/savas/oturum_liman.cjs yolla "gorev('patron'); canli(300); await cek('/abs/a.png')" --ad x
+   node atolye/savas/oturum_liman.cjs kapat --ad x
+   Damage by hand in that page: KK.Patron.b.yelken[0].vur(400, x, 20, z, 'top'), and the same way .guverte[0|1] (set .ac = 1 first) and .kasara.
+--- zayif
+- THE WHALE'S MOMENT IS LOST IN THE GAME AS IT IS NOW. With the numbers in js/36-liman.js she is a small grey shape in thick fog (oyunda_balina_simdi.jpg). With my tested numbers it becomes a real highlight (oyunda_balina_oneri.jpg). Role MISSION must change it; see sozlesme.
+- Seen in the same pictures, not mine: outside a fog hole, the light of the carried egg fills the fog with a large green ball that washes out dragon and egg. Noted for SIS and MISSION.
+- Graphics speed was never measured on a real phone, only with the software renderer here. The main ship shader uses discard for burning sails and nets, like the old ship; on an iPhone this can cost some fill rate when the flagship fills the screen.
+- The wrapped net is rigid: the beating wings pass through it.
+- With furled sails, the ropes from the sail corners stay where the open sail would end.
+- Garbage per frame is small but not zero: about 0.7 KB for the flagship. With crew the total is about the same as the map 1 ship with crew.
+- The large shared splash (KK.Efekt.sicrat) shows round white drops when the camera is closer than about 10 m. I replaced most of them for the whale, not for other splashes.
+- In hepsi_25_80_250.jpg the whale row was taken before the last improvement of the spray; the other whale pictures are final.
+- If a fixer changes js/26-arac.js again, a patch may stop fitting. python3 /tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/is/yama26.py reports which one and rebuilds the patch file.
+--- sozlesme
+PATCHES AND ORDER (all in /tmp/claude-0/s/783266936784/scratchpad/ej/liman/)
+1. yama_26-arac.md: 25 changes to js/26-arac.js: package door for vehicles of one map, own part texture, hooks for own break / swim / fire, up to 10 ships of type gemi, the nets, full pose for mermiAyar.
+2. yama_index.md: script line for js/29-arac-liman.js after js/28-yavru.js in index.html.
+3. yama_dene.md: the same line in dene.html.
+Each touches its own file, so their order does not matter, also not against the other roles. One command applies everybody's patches: node /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust_kur.cjs. At 04:58 UTC all 89 patches in 13 files fitted. atolye/yayinla.py already lists arac_liman* for map liman.
+
+FOR THE MISSION (js/36-liman.js, js/37-demirnine.js); details in NOT_arac.txt:
+- Whale: AYAR balina { on: 100, yan: 34, derin: -9, sure: 5.4, boy: 1.7, once: .8, delik: 92 }. First open the fog hole (radius 92) and turn the camera, then start the whale 0.8 s later with boy 1.7.
+- Net on the dragon: KK.Arac.mermiAyar(TU.g, x, y, z, 0, 0, -1, O.q) lets it roll with her. The last value is new and optional.
+- New: KK.Arac.nine.agDus(x, y, z, vx, vy, vz) lets the torn net tumble into the sea by itself; call it in agBirak.
+- yelken 0-1 now also furls the mizzen, so all black sails can rise in the film.
+- The rest of the contract from 03:45 UTC is unchanged and already used.
+
+FOR SOUND AND FILM
+- Events on 'arac': can (guc 0.2-1, every 1-3 s near a rocking buoy), levha, yelkenTutustu, yelkenBitti, yarildi, kafesDustu, basBatti (11 s), batti (24 s), patladi, sudanCikti, suyaDustu, solukVerdi, kuyrukVurdu.
+- KK.Arac.balina.kare(id, 'sicra', t, { x, z, yon }) gives a pose without effects. The best camera places are in NOT_arac.txt.
+
+FOR SIS AND MISSION: reduce the light of the carried egg in the fog to about a third, or its radius to 5-6 m.
+
+FOR THE WATER OWNER: js/14-su.js creates its ring texture at the first ring wave during play, on map 1 too. Drawing one ring during KK.C.isin would fix it.
+
+FOR ALL
+- My only light sources are at most two for the fires of the burning flagship; lamps go to the places 'fener'.
+- Intermediate build files are in /tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/is; another folder can be set with LIMAN_ARA.
+- My browser sessions are closed.
+## a964ed1145777b091 liman görev

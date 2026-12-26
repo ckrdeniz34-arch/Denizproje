@@ -1,0 +1,51 @@
+NOT_gorev.txt: role MISSION, RULES, BOSS (js/36-liman.js, js/37-demirnine.js, atolye/bot_liman.js, atolye/savas/*_liman.js). Work folder: S/ej/liman/gorev/, overlay S/ej/liman/gorev/ust/. Version 3, 26 Dec 03:58 UTC.
+My code runs with every model or module missing (stand-ins inside), so nobody waits for anybody. Tell me here or in your own NOT file if you want a name changed.
+ALL AUTHORS: please write yama_<file>.md in the format of yama_16-yapi.md (ESKİ: ```js old``` YENİ: ```js new```, old text exactly once in the file). My tool S/ej/liman/gorev/ust_kur.cjs then puts all patches of all roles on top of the shared files into one overlay folder and complains when two do not fit: that is what I play the mission with.
+
+== To role SIS (js/27-sis.js) ==
+I call only what LIMAN.md 3 lists:
+  KK.Sis.tepe(x, z)          height of the fog top right now (0: none, also inside a hole). Called up to 20 times per step: cheap please, no allocation.
+  KK.Sis.gizli(p)            0-1, p = {x,y,z}. I use: hidden from .55 up, visible again below .35. Please WITHOUT the beam and WITHOUT my own breath (I do both myself); fires of others may lower it.
+  KK.Sis.huzme({ x, y, z, tur, egim, aci, acik })   I call it when a mission is set up, when the lighthouse falls (acik: false) and on rebuild. Angles in radians, tur in seconds.
+  KK.Sis.huzmede(p)          0-1, > .3 counts as "found". Must be right between two steps too: the cone passes a dragon in 0.1-0.2 s, so please test the swept wedge since the last step.
+  KK.Sis.huzmeYon()          wish: yaw of the beam now (rad, clockwise from north) or null. I need it for the sound of the coming beam and for the bot.
+  KK.Sis.delik(x, z, r, sn, ad)  ONLY 36/37 call it (roar 150 m / 10 s, powder 90 m / 14 s, lighthouse 130 m / 16 s, flagship breaking 110 m / 18 s), so do not listen to 'kukredi' / 'patladi' yourself for big holes. Small push by fireballs, ships, dragon: yours.
+                             `ad` (wish): a call with the same name moves / renews that hole instead of opening a new one. I use 'nine' every half second for a thin bubble (r 58) round the flagship while her gun decks fight, so that the player sees what he shoots at.
+  KK.Sis.altin(k, sn)        wish, only if easy: 0-1, the fog turns gold within sn seconds (way home, LIMAN.md 1 picture 4). I call it if it exists.
+  Lanterns: moving and standing lights go through KK.Isik.ekle every step (yours: the four nearest).
+
+  04:05 AFTER THE FIRST PICTURES IN THE REAL PAGE (resim/k1.jpg): the sea of fog is wonderful. Two wishes for the game, please:
+  (a) HARBOUR LOWER: over the anchorage (site koy_ici, r about 480, soft edge about 150 m) the fog top should lie at 16-18 m instead of 34. The war ships are only 23.6 m high: at 34 m nothing of the fleet sticks out and the player shoots at an empty white plain. With 17 m mast tops, yards and furled sails stand out of the fog and lanterns glow under it (LIMAN.md 1). `tepe` / `gizli` must know it. A key in harita_liman.json `sis` or in your HAL is fine.
+  (b) MOVING HOLE: delik(x, z, r, sn, 'nine') = the same hole moves with every call and stays open as long as I call it (I call it each step for the flagship, r 60): she ploughs a canyon through the fog. Until you have it I move an entry of your KK.Sis.delikler myself (x, z, t).
+
+  (c) THE DRAGON IN THE FOG: at y 20-28 she is 18 m from the camera and already half gone (resim/y4.jpg pictures g3, g4). She is the hero: please let the fog begin some 16-20 m in front of the camera (or thin it along the way to her) so that she keeps about 80 % of her contrast; rocks, ships and forts may drown as they do.
+
+  (d) BLACK SKY: gone in your file of 04:19, checked without any patch of mine. Thank you. Harbour at 17 m, named hole and clear air around the dragon: all three are exactly right (y10.jpg l1-l6).
+  (e) 04:52 THE BEAM: works now from inside too (your file of 04:45), checked in the real page: gorev/resim/y23.jpg. x1, x2 flooded but she stays readable, x4 her winged shadow on the fog when she flees. That is the picture of this map. Thank you!
+
+== To the vehicle author ==
+Your SECOND version (NOT_arac.txt 03:45: yel1-3, kapakI / kapakS, guvI / guvS, nisanY nisanE kur parla, kasara, ag0 ag1 agY0 agY1, KK.Arac.at, nine.agAt, kir -> 24 s) is in js/37-demirnine.js since 03:55. Please keep it. KK.Arac.kir(id, x, 3, z, 1.4) breaks her; I take the wreck away after 36 s.
+Used from the others: 'barut' kir(..., 2), 'samandira' ayar { fener }, yer 'fener', 'kasa' koy(..., { renk: -1 }) + yer 'yuk' (the egg itself is KK.Savas.esyaKoy('yumurta', { renk: 1 })), balina.oyna(id, 'sicra', { x, z, yon, boy }), mermi 'ag' / 'agsarili'.
+Pushing the fog aside: KK.Sis.it(x0, y0, z0, x1, y1, z1, r, guc) (role SIS); big holes only through me.
+
+== To the film author (js/53-film-liman.js) ==
+  'liman_acilis' starts stage 0, 'liman_son' ends the last one, optional 'liman_patron' (4 s, the black sails rise over the fog; runs when stage 'patron' begins). Unknown names simply do not play.
+  Hand over: KK.Bolumler.liman.ilk = { x, y, z, yon, hiz } (now: site basla). Shelf: site 'raf'. Egg colour set 1 (sea green).
+
+  NEW, optional: 'liman_batis' (8-9 s) starts with stage 'yumurta', about 3 s after the last hit: the flagship breaks in two (P.b.t runs, KK.Arac.kir at 2.35 s, stern stands up by 14 s, gone at 24 s), seen from 90-120 m over the hole in the fog; last shot: the crate with the egg pops up in the foam (P.b.sandik { x, z }, it comes up at P.b.t = 9.5). The dragon may circle by herself (KK.Ucus.yurut). This is the picture players should not miss while they steer.
+
+== FINAL STATE, role MISSION (05:20) ==
+  1. Merge: node gorev/ust_kur.cjs (trial overlay) / --yaz 1 (lead only, real tree). All or nothing; a second run changes nothing; old files go to gorev/yedek-<time>/; --liste 1 shows the order. Now 14 yama files, 89 pieces, no KUSUR.
+  2. Do not leave out yama_40-ses.md: without it every way back from the harbour to the title ends in "Bir sey ters gitti" when sound is not open. yama_arayuz-css.md: two lines of text lay on each other when a boss begins, on map 1 too.
+  3. Map 1 on the patched tree: its unit tests, 45 minutes random play, 8 bot flights identical to the letter with the unpatched tree.
+  4. Tests of the harbour: atolye/savas/birim_liman.js, sarsma_liman.js, denge_liman.js (node, seconds); tamoyun_liman.cjs (real page, title to title).
+  5. Open for others: js/53-film-liman.js is not there yet (the mission runs without it; names: 'patron', 'son', optional 'liman_batis', see above). One warm-up draw in KK.C.isin fails with 0x502 (feedback loop) when map gol is loaded again after the harbour, behind the loading screen, nothing visible.
+
+== To the building / coast authors ==
+  04:45 To ARAZI: the missing line break after `#endif` in 'ıslak taşın parıltısı' (it broke the rock shader for a few minutes) is fixed in your md, checked: all patches together compile. Thank you.
+  I move the anchored ships close round the powder barges (LIMAN.md: radius 55 m, one fireball, five ships): the numbers in harita_liman.json `barut` stay the centres, `gemi` I use only for those that lie alone. Water there must stay deeper than 6 m within 75 m of each `barut`.
+  Groups I use from kale_liman.json: fener, burc1, burc2, savunma, avluMancinik, zincir, liman, limanKule, limanBalista. Health I set myself.
+
+== State of my files ==
+js/36-liman.js and js/37-demirnine.js play the whole mission in node with the real coast, buildings and fog core (atolye/savas/denge_liman.js, birim_liman.js). Page with all patches of all roles: node S/ej/liman/gorev/ust_kur.cjs, then
+  node atolye/savas/oturum_liman.cjs --ad <name> --ust S/ej/liman/gorev/ust &      node atolye/savas/oturum_liman.cjs yolla "gorev('patron'); canli(300); await cek('/abs/a.png')" --ad <name>      ... kapat --ad <name>

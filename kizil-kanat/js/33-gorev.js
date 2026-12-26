@@ -150,7 +150,7 @@
   /* ==================== serbest uçuş ==================== */
   // yıkıntının üstündeyken yeniden kurulan yapının içinde kalınmasın: boş yer bulunana kadar yükselir
   const bosY = (x, y, z) => { for (let i = 0; i < 24; i++, y += 4) { YN.x = x; YN.y = y; YN.z = z; YI.x = YI.y = YI.z = 0; if (!(KK.Yapi.carp && KK.Yapi.carp(YN, 5, YI)) && !(KK.Arazi.carp && KK.Arazi.carp(YN, 5, YI))) break; } return y; };
-  G.yenile = () => { if (!G.hazir) return; const p = { x: O.p.x, y: O.p.y, z: O.p.z, yon: O.yon, hiz: O.hiz }, a = !D.baris; kurDunya(); S.basla({ kukre: O.kukreVar }); D.baris = !a; S.yerlestir(p.x, bosY(p.x, p.y + 6, p.z), p.z, p.yon, p.hiz); };
+  G.yenile = () => { if (!G.hazir) return; const p = { x: O.p.x, y: O.p.y, z: O.p.z, yon: O.yon, hiz: O.hiz }, a = !D.baris; kurDunya(); S.basla({ kukre: O.kukreVar }); D.baris = !a; S.yerlestir(p.x, bosY(p.x, p.y + 6, p.z), p.z, p.yon, p.hiz); bosS = false; bosT = 6; };
   G.dusmanlar = ac => { D.baris = !ac; G.uyku = false; };
 
   /* ==================== adım ==================== */

@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+// Bütün rollerin yamalarını (S/ej/liman/yama_*.md) ada göre sırayla, paylaşılan dosyaların şimdiki hâline uygular.
+//   node ust_kur.cjs                 sonucu gorev/ust/ klasörüne yazar (deneme üstü); paylaşılan dosyalara dokunmaz
+//   node ust_kur.cjs --yaz 1         YALNIZ LİDER: gerçek dosyalara yazar. Ya hepsi ya hiçbiri: tek yama bile uymazsa ya da bir dosya sözdizimi denetiminden geçmezse hiçbir şey yazılmaz. Eski hâller gorev/yedek-<zaman>/ altına kopyalanır
+//   --cikti klasör   başka deneme klasörü      --kok klasör   başka ağaç (deneme)      --sus 1   yalnız kusurları yaz      --liste 1   yama yama döküm
+// md biçimi: ilk satırda dosyanın yolu (yoksa adından); her değişiklik "ESKİ:" ```eski``` "YENİ:" ```yeni``` (ya da BUL / YERİNE). Eski metin dosyada tam bir kez geçmeli. Yeni metin zaten oradaysa yama uygulanmış sayılır: iki kez çalıştırmak zararsızdır.
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), a = process.argv.slice(2), s = { cikti: path.join(__dirname, 'ust'), kok: '/home/user/Denizproje/kizil-kanat' }; for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) s[a[i].slice(2)] = a[++i];
+const KOK = path.resolve(s.kok), L = path.resolve(__dirname, '..'), oku = f => fs.readFileSync(f, 'utf8'), D = {}, dokum = []; let kotu = 0, n = 0, zaten = 0; const kusur = m => { kotu++; console.log('KUSUR ' + m); };
+const MD = fs.readdirSync(L).filter(f => /^yama_.*\.md$/.test(f)).sort();
+for (const f of MD) {
+  const m = oku(path.join(L, f)), y = /((?:js|atolye|css|veri)\/[\w./-]+\.(?:js|cjs|css|py|json)|index\.html|dene\.html)/.exec(m.split('\n')[0]), ad = y ? y[1] : 'js/' + f.slice(5, -3) + '.js', g = path.join(KOK, ad); if (!fs.existsSync(g)) { kusur(`dosya yok: ${ad} (${f})`); continue; }
+  if (D[ad] === undefined) D[ad] = oku(g); const re = /(?:ESK[İI]|BUL):?[^\n]*\n+```\w*\n([\s\S]*?)\n```\s*\n+(?:YEN[İI]|YER[İI]NE):?[^\n]*\n+```\w*\n([\s\S]*?)\n```/g; let q, k = 0, u = 0, z = 0;
+  while ((q = re.exec(m))) {
+    k++; if (q[2].length > q[1].length && D[ad].includes(q[2])) { z++; zaten++; continue; } const i = D[ad].indexOf(q[1]); if (i < 0) { if (q[2] && D[ad].includes(q[2])) { z++; zaten++; continue; } kusur(`${f} #${k}: eski metin ${ad} içinde yok -> ${q[1].slice(0, 90)}`); continue; } if (D[ad].indexOf(q[1], i + 1) >= 0) { kusur(`${f} #${k}: eski metin birden çok yerde -> ${q[1].slice(0, 90)}`); continue; }
+    const son = D[ad].slice(i + q[1].length); let yeni = q[2]; if (/(^|\n)[ \t]*#(?:endif|else|if|ifdef|ifndef|define)[^\n]*$/.test(yeni) && son[0] !== '\n') { yeni += '\n'; console.log(`NOT ${f} #${k}: '#...' satırının arkasına satır sonu eklendi (yoksa gölgelendirici derlenmez)`); } D[ad] = D[ad].slice(0, i) + yeni + son; n++; u++;
+  }
+  if (!k) kusur(`${f}: içinde yama bulunamadı (biçim?)`); dokum.push(`${f} -> ${ad}: ${u} uygulandı${z ? `, ${z} zaten vardı` : ''}`);
+}
+// yeni betikler sayfalara: dosyası olup da sayfada adı geçmeyenler sırasına konur (yama_index.md / yama_dene.md koyduysa dokunulmaz)
+const YENI = [['27-sis', '26-arac'], ['29-arac-liman', '28-yavru'], ['36-liman', '34-bolumler'], ['37-demirnine', '36-liman'], ['53-film-liman', '52-film']]; for (const h of ['index.html', 'dene.html']) { let t = D[h] || oku(path.join(KOK, h)); for (const [y, on] of YENI) { if (!fs.existsSync(path.join(KOK, 'js', y + '.js')) || t.includes(y + '.js')) continue; const e = `<script src="js/${on}.js"></script>`; if (!t.includes(e)) { kusur(`${h}: ${on}.js satırı yok, ${y}.js konamadı`); continue; } t = t.replace(e, e + `\n<script src="js/${y}.js"></script>`); } for (const [y] of YENI) { const c = t.split(`js/${y}.js`).length - 1; if (c > 1) kusur(`${h}: ${y}.js ${c} kez var`); } D[h] = t; }
+// sözdizimi: js dosyaları geçici yerde denetlenir; gölgelendirici satırlarında '#endif' arkasına yapışan kod aranır
+const G = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ust-')); for (const ad in D) { if (!ad.endsWith('.js')) continue; const f = path.join(G, path.basename(ad)); fs.writeFileSync(f, D[ad]); const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' }); if (r.status) kusur(`${ad}: sözdizimi bozuk\n${r.stderr.split('\n').slice(0, 5).join('\n')}`); const y = /#(?:endif|else)[ \t]+[a-zA-Z{(][^\n]*/.exec(D[ad]); if (y && !/^#(?:endif|else)[ \t]*\/\//.test(y[0])) kusur(`${ad}: '#endif' satırına kod yapışmış -> ${y[0].slice(0, 80)}`); } fs.rmSync(G, { recursive: true, force: true });
+if (s.liste) console.log(dokum.join('\n')); const ozet = `${n} yama uygulandı${zaten ? `, ${zaten} zaten vardı` : ''}, ${Object.keys(D).length} dosya${kotu ? ', KUSUR ' + kotu : ''}: ${Object.keys(D).join(' ')}`;
+if (s.yaz && kotu) { console.log(ozet + '\nHİÇBİR ŞEY YAZILMADI: önce kusurlar düzelmeli.'); process.exit(1); }
+if (s.yaz) { const Y = path.join(__dirname, 'yedek-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)); for (const ad in D) { const h = path.join(Y, ad); fs.mkdirSync(path.dirname(h), { recursive: true }); fs.copyFileSync(path.join(KOK, ad), h); } console.log('eski hâller: ' + Y); }
+for (const ad in D) { const f = path.join(s.yaz ? KOK : s.cikti, ad); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, D[ad]); } if (!s.sus) console.log(ozet); process.exit(kotu ? 1 : 0);

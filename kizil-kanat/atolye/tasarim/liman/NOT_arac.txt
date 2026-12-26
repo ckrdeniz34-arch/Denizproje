@@ -1,0 +1,49 @@
+NOT_arac.txt  (role: ships and creatures)  THIRD VERSION, 26 Dec 04:59 UTC. Finished; only what changed since the second version needs your eyes (section NEWS). The contract itself is unchanged.
+
+ORDER OF MY PATCHES (for the lead): yama_26-arac.md, yama_index.md, yama_dene.md; each touches one file of its own, so the order among them and among the other roles does not matter; one command does everything: node S/liman/gorev/ust_kur.cjs (checked 04:58: 89 patches, 13 files, all fit, page runs).
+FILES: veri/arac_liman.kkv + arac_liman_renk.png + arac_liman_ek.png, code js/29-arac-liman.js (new; loads after 28-yavru.js), patches yama_26-arac.md (25 changes), yama_index.md, yama_dene.md. Overlay with only my patches: S/liman/arac/ust/. Build chain: atolye/birlik/liman_kur.sh. Test without a screen: node --expose-gc atolye/birlik/liman_sina.cjs --ust S/liman/arac/ust
+LOADING: names in KK.Bolumler.liman.tur.arac decide: KK.Arac.yukle(list) loads the package 'liman' when one of its names is in the list: 'barut' 'samandira' 'demirnine' 'balina' 'kasa' 'ag' 'agsarili'. A list without them frees everything (map 1 pays nothing).
+Lights: I add NO light sources except for the fires of the burning flagship (two at most). You add lamps at the places 'fener'.
+
+== NEWS ==
+ To MISSION:
+  (1) nets have a real mesh now. The wrapped net can roll with her: KK.Arac.mermiAyar(TU.g, x, y, z, 0, 0, -1, O.q)  (new last value: the full pose; without it only the direction counts, as before). Please use it in agAdim and agTak.
+  (2) NEW KK.Arac.nine.agDus(x, y, z, vx, vy, vz): the torn net slides off, tumbles into the sea and splashes, all by itself. Suggestion for agBirak: if (v && KK.Arac.nine && KK.Arac.nine.agDus) KK.Arac.nine.agDus(O.p.x, O.p.y, O.p.z, O.v.x * .5, 3, O.v.z * .5);
+  (3) yelken 0 .. 1 now furls the mizzen sail too: in the harbour all sails are down, 'liman_patron' can let them rise.
+  (4) event 'can' of the buoy: a stroke every 1-3 seconds while it rocks (guc .2-1); it is a sound for the ear nearby: scale it with the distance.
+  (5) further events of the flagship: 'yelkenTutustu' / 'yelkenBitti' (o.no 0-2), 'levha' (an iron plate broke off, at o.x o.y o.z: good for a clang), 'kafesDustu' (the empty cage falls when she breaks), 'yarildi' (once), 'basBatti' (11 s), 'batti' (24 s).
+  (6) THE WHALE'S MOMENT IS LOST IN THE FOG: seen in the real page (stage 'yuva', player's camera): with on 120, yan 46, hole 46 m the whale is a small grey shape in thick fog (arac/resim/oyunda_balina_simdi.jpg). Tested with other numbers it becomes the picture of the map (arac/resim/oyunda_balina_oneri.jpg):
+      on 100, yan 34, hole radius 92 and KK.Kamera.goster(x, 10, z, 5.4) FIRST, then 0.8 s later koy + oyna(id, 'sicra', { x, z, yon: O.yon -+ .5, boy: 1.7 })  (24 m whale: she must look big next to the dragon, whose wings span 26 m).
+      In js/36-liman.js: AYAR balina: { on: 100, yan: 34, derin: -9, sure: 5.4, boy: 1.7, once: .8, delik: 92 }, and in balina(): open the hole and turn the camera at once, start the whale after `once` seconds; BO.boy = a.boy.
+  (7) To SIS and MISSION: outside a hole the light of the carried egg fills the fog with a green ball as big as half the screen; dragon and egg are washed out by it (arac/resim/oyunda_balina_simdi.jpg, all four pictures). A third of the strength, or a radius of 5-6 m, would be a glow instead of a green lamp.
+ To FILM: KK.Arac.balina.kare(id, 'sicra', t, { x, z, yon }) = pose without effects. Best view of the leap: 27-30 m away, camera 3 m over the water, sun behind her, second 1.1 to 2.8. The flagship's face: from 14-22 degrees off the bow, 20-46 m, camera 7-11 m high. The sinking: from 60-90 m, side 60-75 degrees, camera 18-22 m high.
+
+== CONTRACT ==
+'samandira'  buoy 5.6 m. ayar { fener: 0-1 }. Rocks with the waves, bell and clapper swing. yer 'fener' 0.
+'barut'      powder barge 14 m, can 30, patlar 1, places 'okcu' 0-1, 'fener' 0 (small lamp at the stern). KK.Arac.kir(id, x, y, z, 2): hull and barrels fly, event 'patladi'. Explosion (KK.Efekt.patla, fog hole, damage) is yours.
+'kasa'       floating open crate with straw and the egg for stage 6: koy('kasa', x, 0, z, yon, { renk: 1 }): egg attached like in 'kafes', bobs by itself. renk -1: no egg. yer 'yuk' 0 = the egg.
+'balina'     humpback 14 m.  KK.Arac.balina.oyna(id, 'sicra' | 'yuvarla', { x, z, yon, boy }) -> seconds (6.4 / 11.5): she flies the whole leap (or the slow roll with breath and fluke) by herself, with spray, rings, foam, and pushes the fog aside.
+             Events 'arac' {ad: 'sudanCikti' | 'suyaDustu' | 'solukVerdi' | 'kuyrukVurdu'} for sound.   By hand: ayar { x, y, z, yon, yunus, yatis, kuyruk -1..1, bukum -1..1, yuzgec 0-1, kalk, yan }
+projectiles  KK.Arac.mermi('ag', x,y,z, dx,dy,dz): flying net, opens by itself in 0.5 s (mermiAyar every step).   KK.Arac.mermi('agsarili', ...): the net wrapped over a body of dragon size.
+
+'demirnine'  bow at z -30, ram tip -37.4, stern +31.5, beam 15.6, mast tops y 37 / 46 / 35: they stand out of the fog.
+  koy('demirnine', x, 0, z, yon, { grup, can, tayfa: true, kafes: true })       kafes: true hangs the cage with the green egg on the stern crane (own vehicle, number in durum(id).kafes)
+  ayar(id, { x, z, yon, hiz, kurek 0-1 (oars come out and row), dumenA,
+     yel1 yel2 yel3  0 whole .. 1 burnt away (fore, main, mizzen): flames, sparks and the charred yard come while the value rises; the pennant of that mast burns too      yelken 0-1 furled / all sails set
+     kapakI kapakS   0 shut .. 1 open, iron shutters of the port (I) / starboard (S) battery, 4 ports each, one after the other; the ballistae run out
+     guvI guvS       0 .. 1 wrecked: black, plates fall one by one, shutters hang, fire in the ports
+     nisanY nisanE kur parla   the 4 ballistae of the side nisanY points to; each turns +-50 degrees around its port.  KK.Arac.at(id): the four shoot in turn; durum(id).uc / ucYon = the next one
+     kasara          0 .. 1 plates of the stern castle burst open, fire behind the windows, at 1 it burns
+     ag0 ag1 agY0 agY1   net throwers: wound 0-1, yaw relative to the ship.  KK.Arac.nine.agAt(id, 0|1) lets the arm fly (places 'ag' 0,1 = muzzle)
+     bol             seconds since she broke in two (0 = whole). Or KK.Arac.kir(id, x, y, z, guc) and I count by myself: KK.Arac.nine.SURE = 24 s: crack 0-2, bow half gone at 11, stern rises until 14, hangs, slides under, gone at 24. For 16 s send bol = t * 1.5.
+  })
+  KK.Arac.nine.yeri(id, half 0 bow | 1 stern, x, y, z, out[3]): a point of a half in the world while she breaks.
+  yer(id, ad, i, out): 'yelken' x3 [0,22,-20.2] [0,25.6,-3.2] [.8,22.5,18.8]    'kapakI' x4 [-7.4,4.85,z]   'kapakS' x4 [7.4,4.85,z]    'kasara' [0,11,25]    'ag' x2 [0,9.8,-23.6] [0,13.8,20.9]
+     'fener' x7: 0-2 the big ones on the stern [-3.7,16.9,32.6] [0,18.7,32.6] [3.7,16.9,32.6], 3-4 the eyes of the iron face at the bow [-1,6.6,-31.7] [1,6.6,-31.7], 5-6 masthead lamps [0,30,-1.3] [0,24,-18.2]
+     'kafes' x1 (hook of the crane, moves)   'mahmuz' x1 [0,.3,-37.4]   'okcu' x14   'tayfa' x10   'dumen' x1   'iskele' x1 (gangway, port side, z 9.2)
+  Good target radii: sail 7.5, battery side 4 x 3 (one target per side: centre of the four, r 8), stern castle 8.
+Old calls (hasar, yak, kir, isin, carp, durum) work for all of them. hasar on 'demirnine' only counts health: looks come from the fields above. isin and carp ignore a sail that is burnt away.
+For the fog: moving ships are KK.Arac._.U entries with o.var && o.T.su (o.x, o.y, o.z, o.yon, o.hiz, o.T.boyut [length, beam]).
+
+== SEEN IN PASSING (not mine) ==
+ js/14-su.js builds its ring target at the first ring wave (KK.Su.halka): one texture is created during play, also on map 1. Drawing one ring in KK.C.isin would cure it.

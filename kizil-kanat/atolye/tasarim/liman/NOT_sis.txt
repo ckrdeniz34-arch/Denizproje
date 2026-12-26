@@ -1,0 +1,19 @@
+NOTES OF ROLE SIS (sea of fog and beam, js/27-sis.js)      state 05:35 UTC, contract final
+
+LOADING ORDER  after arazi, gok, su, bitki, yapi, arac, efekt:   await KK.Sis.yukle(true)      leaving the map: KK.Sis.birak()  (gives back the sun map, the particles, the mirror)
+PATCHES (format of gorev/ust_kur.cjs), all needed: yama_10-cizer.md (call list after the main pass: WITHOUT IT THERE IS NO FOG), yama_12-gok.md, yama_13-arazi_sis.md (after the coast patch), yama_14-su.md.
+SKY  three new files: S/ej/liman/sis/ust/veri/gok_sis.kkv, gok_sis.png, gok_sis_k.png -> veri/ (dawn, high cloud deck, CC0).
+
+QUESTIONS (core runs in node too)
+  tepe(x,z) top of the fog in m, 0 = none      gizli(p) 0-1      huzmede(p) 0-1 (> .3 = found; the slice swept in this step counts)      huzmeYon() yaw or null
+ORDERS
+  delik(x,z,r,sn,ad)   hole; same ad = same hole, it moves and stays open      it(x0,y0,z0,x1,y1,z1,r,guc)  moving thing cuts a furrow (dragon, fireballs, explosions 'patladi', ships do it by themselves)
+  huzme({x,y,z,tur,egim,aci,acik,yon})   huzmeTut(p,sn)   follow a living point      fenerler([[x,y,z,r,[r,g,b]],...]) up to 96 lamps   fenerAyar(i,x,y,z,guc)
+  altin(k,sn)  home flight: fog turns gold      doldur()  closes everything at a cut      suGor()  false = nobody sees the water, no mirror pass
+FACTS
+  Harbour (koy_ici, r 480, soft edge 170 m): top at 17 m, open sea 34 m +-6. From inside 40-90 m of sight; the first 18-50 m in front of the camera are thin, the dragon stays clear.
+  The beam's haze keeps away from the camera (4-40 m); the dragon is lit by it, her shadow is thrown from a virtual lamp 130 m behind her, so it is larger than life.
+  While the fog is on KK.U.uArz.value is a render target (no .image): rocks, houses, ships, water and dragon under the fog lose the sun by themselves. Read heights from KK.Arazi.yuk, never from that texture.
+  Draw order in the scene 'hacim': shimmering air 30, FOG 32, lamps 33, breath 38/45, flames and smoke 40. Something of yours behind the fog: below 32.
+  Own particles or cards: take their light from KK.GL.isikV and call sis(c, P): it counts the sea of fog too.
+TESTS  node atolye/sis/sina.js (core, 1 s)      atolye/sis/oturum.cjs + alet.js (open page), denet.js (programs, textures, memory), say.js (cost), table: atolye/sis/BUTCE_SIS.md

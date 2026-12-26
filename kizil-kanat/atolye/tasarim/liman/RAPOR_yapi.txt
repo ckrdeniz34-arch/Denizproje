@@ -1,0 +1,159 @@
+===== a8e0d41a535b1d8b4 liman yapı
+--- dosyalar
+[
+"/home/user/Denizproje/kizil-kanat/veri/kale_liman.json",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_fener.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_burc.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_burc_kule.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_rihtim.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_rihtim_duz.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_rihtim_kose.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_vinc.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_ambar.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_liman_kilise.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_zincir1.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_zincir2.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_sandik.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_ag.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_odun.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_fanus.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_balikci.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_basamak.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_istinat.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_bahce.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_kulube.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_sandal.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_liman_ev1.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_liman_ev2.kkv",
+"/home/user/Denizproje/kizil-kanat/veri/yapi_liman_ev3.kkv",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/liman_yapilar.py",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/liman_kit.py",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/liman_yikim.py",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/liman_yer.py",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/yerlesim_liman.py",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/uret_liman.sh",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/bak_yapi.py",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/goster_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/denet_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/yapi/sina_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/KAYNAK.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_16-yapi.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/NOT_yapi.txt"
+]
+--- ozet
+All harbour buildings of LIMAN.md section 3 exist, are placed on the coast author's FINAL mesh (his FERTIG; terrain file 03:59:13, my placement 04:03) and run in the game renderer. No file that map 1 uses was changed. The only existing file touched is atolye/KAYNAK.md (one line: own geometry, no downloads, no new texture layers).
+
+WHAT EXISTS: 24 new kinds, each with three detail levels and a fracture track (the fixed pieces basamak, istinat, bahce have none).
+- fener, the star: 38 m, weathered white stone, rust under the iron gallery, bare granite at the foot, faceted lens with bright and dark prism rings, bronze fog bell, keeper's yard, stone steps down the rock.
+- burc (two, 3 ballistae each, fire basket, lower gallery, chain port) and burc_kule.
+- rihtim (with stairs), rihtim_duz (plain), rihtim_kose, vinc, ambar, liman_kilise (the bell is its own falling piece), sandik.
+- Harbour chain in two halves (zincir1, zincir2).
+- Town kinds: liman_ev1-3, balikci, kulube, ag, odun, fanus, basamak, istinat, bahce, sandal.
+
+LIGHTHOUSE FALL: five simulated directions on the real cliff. The side that was hit decides. It tilts, breaks at half height about 2.4 s after the hit, the lamp house and head go over the brink, and the first pieces reach the water at about 4 s. Total 9.5 s. The stump stays and smokes.
+
+SIZES
+- Triangles level 0 / 1 / 2: fener 16,312 / 1,670 / 532; burc 13,228 / 2,370 / 1,136; church 8,898 / 1,489 / 120; warehouse 5,610 / 470 / 132; tall house (ev3) 4,398 / 1,218 / 140; crane 3,030 / 918 / 464.
+- Files: 10.6 MB raw, 2.15 MB gzip for all 24 kinds (fener 507 KB, burc 374 KB). kale_liman.json is 50 KB, 8 KB gzip.
+- Memory for the map's 33 kinds: 5.6 MB models + 6.7 MB track texture.
+
+PLACEMENT: 380 buildings, 88 targets, 10 machines, 77 soldiers, 16 props, 61 lantern lights. The town has 51 tall houses, 11 cottages, 11 sheds, 4 warehouses, a church, 2 cranes, 2 quay towers with ballistae, retaining walls, stairs, and a town wall that follows the slope.
+
+COST: in six views the buildings' share of the main pass is 17,000-158,000 triangles (budget 180,000) and 16-47 draw calls.
+
+TEST RESULTS
+- denet_liman.js: "kusur yok". It checks foundations, overlaps, ballista fields of view, soldiers' footing, chain clearance, ship route and quay depth. All eight ballistae see 97-100 % of their field.
+- sina_liman.js in the game with every yama file applied: 14 of 14 checks passed. Load 0.75 s; ray 2.3 us; collision 0.5 us; starting 240 collapses in one frame 25 ms; longest later step 7 ms; no new shaders, no leaked geometry.
+
+HOW TO USE: KK.Yapi.yukle(null, K) with K = kale_liman.json loads every kind it names. Then call KK.Yapi.yerlestir(L, harita.yer[site], K[site]) for the sites fener, burc1, burc2, liman.
+--- resimler
+[
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/s2-fener.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/s2-kilise.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/s2-mercek.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/p1_d.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/s1_d.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/p3-burc1.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/s1-burc.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/s1-sokak.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/p4-baca2.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/p4_a.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/p2_a.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/p3_a.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/o7_k.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/h1.jpg"
+]
+--- dene
+Run from /home/user/Denizproje/kizil-kanat.
+
+1) Placement check, no browser, a few seconds:
+   node atolye/yapi/denet_liman.js
+   It must end with "kusur yok".
+
+2) Overlay with everyone's patches (changes no shared file):
+   node /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust_kur.cjs --cikti /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/hepsi
+
+3) In-game self-test, about 15 s once it has a slot; all lines must say "tamam":
+   atolye/sira.sh node atolye/motor/foto.cjs /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/sina.png --kod atolye/yapi/sina_liman.js --ust /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/hepsi --sure 290
+
+4) Pictures (lighthouse with beam, church above the fog, burning warehouse, chain), about 2 min:
+   atolye/sira.sh node atolye/motor/foto.cjs /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/x.png --kod atolye/yapi/goster_liman.js --ortak /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/ayar15.js --ust /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yapi/hepsi --sure 290
+   Other camera files in the same folder: ayar10.js lighthouse fall without fog, ayar13.js fall into the fog, ayar14.js cranes, chimney smoke and cost figures.
+
+5) If terrain or harita_liman.json ever changes (one core, 1-3 minutes):
+   atolye/yapi/uret_liman.sh yer
+   It simulates lighthouse and chain again on the new rock, writes the placement and runs the check.
+
+6) Rebuild one kind: atolye/yapi/uret_liman.sh vinc    Without new simulation: atolye/yapi/uret_liman.sh --hizli vinc
+   uret_liman.sh uses the Python environment in /tmp/claude-0/s/783266936784/scratchpad/kd/bl.
+--- zayif
+- No phone measurement. Triangles and draw calls are counted in the game renderer here; frame time on a device is unknown. The lowest quality level was not looked at.
+- Not played in the real mission yet: only loading, rays, collisions, standing places, collapse and rebuild are tested.
+- The chain hangs 29 m down to 5 m high, inside the fog. From above nobody sees it drop unless the mission tears a hole at that moment.
+- Fog against effects (role SIS, written in my note): dust and rubble below the fog top is drawn over the fog (s1-d4.png, s1-d5.png). Flames and smoke of a warehouse burning inside the fog cut a clear window into it (s2-ambar.png).
+- The two fort catapults stand in the yards behind the forts, so the wall blocks part of their front (38-48 % open near, 63-78 % sky view). My check requires a free front only for ballistae.
+- After the crane burns, a few beams and one wheel segment stay leaning high on the pile. After fort collapse 0 the fire basket lies 4.9 m up on the ruin. My offline test flags these; they look acceptable to me, but they are not perfect physics.
+- Detail switches were compared closely only for lighthouse and fort. The last change there (dimmer far windows and lens) was not photographed again; houses, church and crane were judged only in ordinary views.
+- The church bell falls but makes no sound of its own; the mission has to play it.
+- The town still uses three tall house types plus a cottage. In clear air from above, the rows on the terraces look somewhat regular.
+- Two small boulders (r 1.2 and 1.5 m) still touch house plots at (397, -869) and (368, -899).
+- The pictures were taken between 02:55 and 04:00 on slightly earlier versions of terrain and fog; the o7 sheet is the oldest.
+--- sozlesme
+The full contract for the other roles is in /tmp/claude-0/s/783266936784/scratchpad/ej/liman/NOT_yapi.txt.
+
+FINAL POSITIONS (always read them from the file)
+- Lighthouse foot (-248.2, 40.8, 452.6), lens (-248.2, 72.8, 452.6), gallery deck y 68.7, r 4.95.
+- burc1 (134, 26.0, 228), deck y 44. burc2 (590, 33.9, 230), deck y 51.9.
+- Chain from (148, 29, 226) down to y 5.2 at (347, 226) and up to (576, 37, 228).
+- Quay deck y 3.6, water face z -749.7, x 225 to 435. Cranes at x 279 and 375, z -754.7, jibs over the water to z -743. Keep the flagship's side at least 1.5 m from the face.
+
+GROUPS (grup) AND IDS (kimlik)
+- fener. burc1, burc2 (kimlik the same). savunma = their 3 ballistae each (they die with the fort through `ust`). burcKule, avluMancinik, burcOkcu, burcAsker, fenerOkcu, bekci.
+- liman (kimlik 'kilise', 'vinc1', 'vinc2'), limanKule (lk1, lk2), limanBalista, limanOkcu, limanAsker, limanSur.
+- zincir: kinds zincir1 and zincir2, `sessiz`, so not targets; find them with KK.Yapi.liste.find(e => e.t.ad === 'zincir1').
+
+CHAIN: when burc1 falls call KK.Yapi.yik(id, 0, 0, 'top', 0) on both halves; when burc2 falls the same with 1 as last argument. Tear the fog open with it: KK.Sis.delik(150, 226, 120, 12) or KK.Sis.delik(575, 228, 120, 12).
+
+EXTRA KEYS in kale_liman.json, WORLD coordinates (yerlestir ignores them)
+- isiklar [[x, y, z, r], ...]: 61 lanterns, for KK.Sis.fenerler(Object.values(K).flatMap(s => s.isiklar || [])). The 8 of site burc1 hang on the chain: dim them when it falls.
+- fener.mercek { x, y, z }: source of the beam for KK.Sis.huzme.
+- acik [[x, z, r], ...]: no trees there.
+
+CHURCH BELL: bilgi.zil; it falls 1.4-3 s after 'yikildi' of kind liman_kilise: a good moment for one stroke of 'can'.
+
+PATCH WANTED, only js/16-yapi.js, 7 pieces, no effect on map gol. Ready for the tool in /tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_16-yapi.md; each old text occurs exactly once in the current file and it fits together with all other yama files (81 pieces, no conflict). Without it everything still runs, but the lighthouse falls to one of only two sides, the chain makes stone dust, small props are drawn at every distance and trees may grow through houses.
+
+1) Insert before `  Y.yik = (id, dx, dz, neden, sec) => {` :
+  const yonSec = (Q, X, Z) => { if (hyp(X, Z) < 1e-4) return Q.length >> 1; let en = 9; const ara = a => { let k = 0; en = 9; for (let i = 0; i < Q.length; i++) { const f = Math.abs(M.wrap(Q[i] - a)); if (f < en) { en = f; k = i; } } return k; }, i = ara(Math.atan2(-X, Z)); return en < 1.31 ? i : ara(Math.atan2(X, -Z)); };
+2) `if (sec !== undefined && t.iz[sec]) v = sec; e.iz = t.iz[v];` becomes
+`if (b.yonler) v = yonSec(b.yonler, X, Z); if (sec !== undefined && t.iz[sec]) v = sec; e.iz = t.iz[v];`
+3) `const oy = e.y + 1.5; KK.Efekt.toz(` becomes
+`if (b.yikSes) { cal(b.yikSes, e.x, e.y + 5, e.z, 1.5, .55); KK.yay('yikildi', { id, tur: t.ad, x: e.x, y: e.y, z: e.z, grup: e.d.grup, boy: h }); return; } const oy = e.y + 1.5; KK.Efekt.toz(`
+4) After `kir = c.ky && (e.durum > 1 || e.durum === 1 && d < A.kirik);` add ` if (t.b.uzak && d > t.b.uzak) continue;`
+5) `if (d < A.aynaUz && gorur(e.x, -cy, e.z, r))` becomes `if (d < A.aynaUz && !t.b.uzak && gorur(e.x, -cy, e.z, r))`
+6) `const e = t.ornek[i]; if (hyp(e.x - B.x, e.z - B.z) > B.r * 1.5 + t.rk + 320) continue;` becomes `const e = t.ornek[i]; if (t.b.uzak || hyp(e.x - B.x, e.z - B.z) > B.r * 1.5 + t.rk + 320) continue;`
+7) `if (K.patron) Lt.patron = cv(K.patron);` becomes `if (K.acik && KK.Bitki && KK.Bitki.ac) for (const q of K.acik) KK.Bitki.ac(q[0], q[1], q[2]); if (K.patron) Lt.patron = cv(K.patron);`
+
+ORDER: load KK.Bitki before the placement (33-gorev.js already does), otherwise piece 7 has nothing to clear.
+AFTER ANY TERRAIN OR SITE CHANGE run atolye/yapi/uret_liman.sh yer: the falls of lighthouse and chain are simulated on the real rock.
+## a5a0b943ec9754b8e liman arazi

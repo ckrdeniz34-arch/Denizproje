@@ -1,0 +1,97 @@
+===== a964ed1145777b091 liman görev
+--- dosyalar
+[
+"/home/user/Denizproje/kizil-kanat/js/36-liman.js",
+"/home/user/Denizproje/kizil-kanat/js/37-demirnine.js",
+"/home/user/Denizproje/kizil-kanat/atolye/bot_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/ortam_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/birim_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/sarsma_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/denge_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/ayirma_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/alet_liman.js",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/oturum_liman.cjs",
+"/home/user/Denizproje/kizil-kanat/atolye/savas/tamoyun_liman.cjs",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_31-dusman.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_33-gorev.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_40-ses.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_arayuz-css.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust_kur.cjs",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/NOT_gorev.txt"
+]
+--- ozet
+The mission of Sisli Liman is complete and playable from the title to the result screen, in the overlay with everybody's patches. No shared file was changed by me.
+
+WHAT EXISTS
+- js/36-liman.js: KK.Bolumler.liman with 8 stages (sis, can, fener, burc, filo, patron, yumurta, yuva), checkpoints, 5 medals, hints, small moments and free flight. It holds the sight rule of fog and beam, bells, powder barge chains, two fleeing ships, the egg crate picked up by skimming, and the whale on the way home. All numbers are in one table on top.
+- js/37-demirnine.js: the flagship, with sails, two gun decks, stern castle, nets, mortar, ram and sinking. Its numbers are in P.AYAR.demirnine on top.
+- Köpük's gift (skimming heals) was already in the shared engine and is tested. Nothing had to be added.
+- New rules since the first version: (1) who stays out of the fog for more than 6 s is fired at up to 32 % faster, one dive resets it, and free flight is exempt; (2) targets weaken earlier for players who are stuck in a long stage.
+
+BALANCE (bots, node, real terrain, buildings and fog, final rules; 64 of 64 flights finished)
+- Two upgrades, 12 flights each: clumsy 15.6 min / 0.3 falls, beginner 9.8 / 0.8 (0-2), average 7.2 / 0, expert 6.6 / 0.
+- No upgrades, 8 flights each: beginner 11.3 min / 2.0 falls (1-3), average 7.8 / 0.
+- Players bring 700-1000 embers from map 1, enough for one or two upgrades.
+
+TESTS
+- birim_liman.js: 1825 checks, all pass.
+- Random player: 45 min each with 6 seeds, clean. It found one real bug (alarm bell kept ringing after the map was closed), fixed.
+- Real index.html with the average and the beginner bot: harbour, result, free flight, title. Beginner 10.9 min with 2 falls.
+- One complete mission with 871 drawn frames: no error, no program compiled during play.
+- Map 1 on the patched tree: its 635 unit checks, 45 min random play, and 8 bot flights identical to the letter with the unpatched tree.
+
+FOUND ON THE WAY
+- Every return from the harbour to the title crashed into 'Bir şey ters gitti' when sound was not open (fault in js/40-ses.js, patch written).
+- I reported the black sky and the beam that was invisible from inside to role SIS; both are fixed in their file.
+--- resimler
+[
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/y23.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/y10.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/y11.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/y19.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/y21.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/y24.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/resim/ku1.png"
+]
+--- dene
+All from /home/user/Denizproje/kizil-kanat. S = /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev
+1. Build the overlay: node $S/ust_kur.cjs (writes only to $S/ust).
+2. Rules: node --expose-gc atolye/savas/birim_liman.js [part of a test name] (about 40 s).
+3. Random player: node atolye/savas/sarsma_liman.js 45 11 (about 20 s).
+4. Balance: node atolye/savas/denge_liman.js --usta sakar,acemi,orta,usta --kac 4 --gercek yapi,sis --guc 2 --tohum 141
+5. Whole game in the real page: node atolye/savas/tamoyun_liman.cjs <folder> --ust $S/ust --usta orta --tohum 24 --gec 1. Add --kisa 1 to stop after the mission. It took 22 minutes on the loaded machine because it really draws two frames per game second; --ciz 60 makes it lighter.
+6. Pictures of single moments: node atolye/savas/oturum_liman.cjs --ad g --ust $S/ust & and then ... yolla "<js>" --ad g. Helpers are gorev('patron'), canli(n), cek(path) and durum(). End with ... kapat --ad g.
+--- zayif
+OPEN
+1. js/53-film-liman.js does not exist yet, so the harbour has no films. The mission runs without them. Names expected: 'patron', 'son'; 'liman_batis' (sinking of the flagship) is a suggestion, described in NOT_gorev.txt.
+2. In the 871-frame flight exactly one texture was created during play (76 s, start of stage burc), against the contract. Two targeted runs did not reproduce it, so its source is unknown.
+3. When map 1 is loaded again after the harbour, one draw in the warm-up (KK.C.isin) fails with 0x502 (feedback loop). It is behind the loading screen and I saw no visible effect. Cause not searched further.
+4. Average and expert bots never fall. That is inside the target (0-1), but tension for good players is unproven. Clumsy players need 14-17 min (map 1: 12.9).
+5. Inside the fog between the forts there is often only the marker to steer by. I left it, because it is the idea of the map, but it is the emptiest part.
+
+LIMITS OF THE EVIDENCE
+- Nothing was tested on a real iPhone. Pictures and page runs use the software renderer; frame rate on the phone was not measured.
+- Balance comes from bots, not from people.
+- tamoyun.cjs of map 1 calls KK.Ana.ciz while KK.Kalite.bos is on, which draws nothing. Its 'no late compiled programs' therefore rests on the picture frames only. I fixed this in my copy, not in the shared tool.
+- yama_10-cizer.md grew from 2 to 4 pieces shortly before my report. The merged files pass the syntax check, and the last short page run probably had them, but the full page runs did not.
+--- sozlesme
+MERGE WITH ONE COMMAND: node /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust_kur.cjs --yaz 1
+- It is all or nothing: one piece that does not fit, one syntax error, or code glued behind '#endif', and nothing is written.
+- A second run changes nothing. Old files are copied to gorev/yedek-<time>/. --liste 1 shows every file. Without --yaz it writes only the trial overlay.
+- Writing was tested on a copy of the tree, not on the real one. State at 05:33: 90 pieces applied, 1 already there, no misfit.
+
+ORDER (alphabetical, done by the tool): yama_10-cizer, 12-gok, 13-arazi, 13-arazi_sis (must follow 13-arazi), 14-su, 15-bitki, 16-yapi, 26-arac, 31-dusman, 33-gorev, 40-ses, arayuz-css, dene, index. The tool adds missing script tags: 27 after 26, 29 after 28, 36 after 34, 37 after 36, 53 after 52 once that file exists.
+
+MINE
+- 31-dusman (8 pieces): D.gor, the question whether an enemy can see the dragon.
+- 33-gorev (8 pieces): stage hooks, birth places, egg position and light, loading and unloading of KK.Sis.
+- 40-ses (1 piece): do NOT leave it out, otherwise the way back from the harbour ends in the error screen when sound is not open.
+- arayuz-css (1 piece): two text lines lay on each other at the start of a boss, on map 1 too. Somebody has already put it into the shared file.
+
+OTHERS MUST KNOW
+- Site numbers are read from veri/harita_liman.json and veri/kale_liman.json. Berth and route of the flagship are computed from site iskele1 and rota.
+- Only 36-liman.js opens holes in the fog and turns the beam on. The flagship calls KK.Sis.delik(..., 'nine') every step.
+- On this map 36-liman.js writes D.yavas, S.kolay and S.sabirK after 33-gorev.js (step order 31 after 30).
+- Events for sound and films: isikBuldu, mavnaPatladi, gemiKacti, gizlendi, balina, zincirTakildi, zincirKoptu.
+- Without KK.Sis the same rules run on a picture-less stand-in.
+- Full contract: /tmp/claude-0/s/783266936784/scratchpad/ej/liman/NOT_gorev.txt

@@ -1,0 +1,21 @@
+NOT_arazi.txt: role TERRAIN (atolye/arazi/*_kiyi.py, haritalar/liman.json, veri/arazi_liman*, veri/harita_liman.json). Work folder S/ej/liman/arazi/, overlay S/ej/liman/arazi/kok/. 26 Dec 05:01 UTC.
+
+SITES ARE FINAL since 03:32 (veri/harita_liman.json `yer`; read them, do not copy them):
+  basla (-1300, 60, 1500) 40 deg    fener (-240, 40.1, 430)    burc1 (127, 26.0, 228)    burc2 (600, 34.0, 230)
+  liman (330, 3.6, -768) quay street, front = sea; quay edge z -752, water 6.8 m deep right in front    iskele1-3 (330 / 170 / 520, 3.6, -752)
+  raf (-955, 2.5, 931) shelf 36 x 26 m, front 38 deg = towards the sun; tide pools 20-30 m in front of its middle, water y 0; small beach behind    koy_ici    yiginlar    kemer1, kemer2 { acik: [width, height] }    selale1: waterfall into the cove between lighthouse and burc1, 30 m high (sound, mist)
+  FERTIG. Height field of 03:59 (veri/arazi_liman.kkv: what everybody stands on and bumps into) is final and has not changed since; placements made on it stay valid.
+  04:59 only the DRAWN mesh was reduced once more: 350 000 triangles, coarser below the fog top except in the town. Under the houses it lies as close to the 1 m heights as before (95 % within 0.11 m, worst 0.42 m; under the forts within 0.24 m), lighthouse and forts need no new placement.
+  Boulders standing inside buildings are gone (19; read from `acik` in kale_liman.json: after a new placement run  python atolye/arazi/yerlestir.py liman sil ).
+EXTRA KEYS in harita_liman.json (world coordinates):
+  serit    the main lane from the start through kemer1, between the stacks, to the lighthouse: at least 19 m free on both sides at 8, 16 and 26 m height (tested)
+  samandira 3 buoys on that lane: 1 before kemer1, 2 just behind it (straight on = through the arch), 3 behind the highest stack. kemer2 lies left of the line from 2 to the lighthouse: medal for the curious
+  rota     flagship: deeper than 26 m, at least 113 m free on both sides (tested)     barut 3 centres: deeper than 8 m within 75 m (tested)     gemi 8 anchorages [x, z, degrees], close round them
+  kasaba   flat plots on the terraces (houses, warehouses, church) { tur, x, z, y, yon, en, boy }: only a proposal, the building author has his own placement
+  magara   sea caves [x, z, yaw of the mouth (rad), width, height] for dripping and echoes; the big one (26 x 19 m) opens right under the lighthouse at (-306, 478)
+  iz       trodden streets of the town, yards of forts and lighthouse     kiyi: 1  switches the coast material on (yama_13-arazi.md)
+TESTS: node atolye/arazi/sina.cjs liman   (flat sites, rays, collisions, memory, holes)     node atolye/arazi/sina_kiyi.cjs liman   (arches, lane, route, depths, sun on shelf and fog: one second, no browser; run it after every change of the terrain)
+PATCHES: yama_13-arazi.md (coast rock: black wet basalt, tilted strata, lichen; without it the rock looks like the granite of map gol, everything works), yama_15-bitki.md (spruce coast, trees bent by the wind).
+  yama_13 also halves the reach of the fine mesh while the camera is inside the fog (reads KK.Sis.acik and `sis.tepe` of the map file): 70 000 triangles less in the lanes.
+To role SIS: the ground under the fog is dark on purpose; stacks between 44 and 112 m high, town y 3.6 to 46, forest tops on the low neck behind the lighthouse headland reach y 25-35, so they should show through the fog there.
+  Seen in my last pictures (S/liman/arazi/is/o19.jpg, donus and raf): the white foam line along the shore shines through fog that already hides the rock beside it. Please give the foam the same fog as the rock (js/14-su.js).
