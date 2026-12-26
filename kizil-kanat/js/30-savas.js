@@ -31,8 +31,8 @@
   };
   // Oyuncuya gelen her vuruş: can, itme (m/sn), sarsıntı, ses, kıvılcım
   const VUR = {
-    ok: [1.2, 0, .06, 'ok_saplan', 2], civata: [14, 9, .5, 'civata_saplan', 12], kucuk: [8, 5, .32, 'civata_saplan', 8], yelpaze: [16, 9, .5, 'civata_saplan', 12],
-    dev: [28, 16, .95, 'civata_saplan', 24], fici: [10, 8, .5, null, 0], buyu: [12, 8, .5, null, 10], carpma: [6, 0, .5, 'carpma', 16],
+    ok: [1.2, 0, .06, 'ok_saplan', 2], civata: [13, 9, .5, 'civata_saplan', 12], kucuk: [8, 5, .32, 'civata_saplan', 8], yelpaze: [16, 9, .5, 'civata_saplan', 12],
+    dev: [25, 16, .95, 'civata_saplan', 24], fici: [10, 8, .5, null, 0], buyu: [12, 8, .5, null, 10], carpma: [6, 0, .5, 'carpma', 16],
   };
   // Oyuncunun her kazancı: kor, zincire katkısı, ses, sarsıntı
   const OLUS = {
@@ -102,7 +102,7 @@
     if (h.nisansiz) return 0; const p = h.p; if (h.nokta) h.nokta(p);
     const dx = p.x - B.gx, dy = p.y - B.gy, dz = p.z - B.gz, il = dx * B.bx + dy * B.by + dz * B.bz, ex = p.x - O.p.x, ey = p.y - O.p.y, ez = p.z - O.p.z, uz = h._uz = uz3(ex, ey, ez);
     if (il < 4 || uz > A.nisan.menzil + h.r || ex * F[0] + ey * F[1] + ez * F[2] < -6 - h.r * .5) return 0;
-    const r = h.r * .6, a = Math.atan2(Math.max(0, Math.abs(dx * B.sx + dy * B.sy + dz * B.sz) - r), il) / A.nisan.yan, b = Math.atan2(Math.max(0, Math.abs(dx * B.ux + dy * B.uy + dz * B.uz) - r), il) / A.nisan.dik, gn = KK.Girdi.alev && uz < A.nisan.yakin[1] ? 1 + A.nisan.yakin[2] * M.smooth(A.nisan.yakin[1], A.nisan.yakin[0], uz) : 1, q = (a * a + b * b) / (gn * gn);
+    const r = h.r * .6, a = Math.atan2(Math.max(0, Math.abs(dx * B.sx + dy * B.sy + dz * B.sz) - r), il) / A.nisan.yan, b = Math.atan2(Math.max(0, Math.abs(dx * B.ux + dy * B.uy + dz * B.uz) - r), il) / A.nisan.dik, gn = KK.Girdi.alev && uz < A.nisan.yakin[1] ? 1 + A.nisan.yakin[2] * M.smooth(A.nisan.yakin[1], A.nisan.yakin[0], uz) : 1, gd = .5 + .5 * gn /* aşağısı gövdenin ardında: orada daha az genişler */, q = a * a / (gn * gn) + b * b / (gd * gd);
     if (q > (h === N.h ? 1.7 : 1)) return 0; let s = (h.onem || 1) * (1.25 - Math.min(q, 1)) / (1 + uz / 130);
     if (h.grup && h.grup === S.onemGrup) s *= h.tur === 'ejderkiran' ? 2.4 : 1.7; /* patron dövüşünde halka kulelere kaymasın */ if (h === N.h) s *= 1.4; if (h._kor > t) s *= .12;
     if (KK.Girdi.alev && (uz > menzil() * 1.25 + h.r || h.madde === 'tas')) s *= .35; // alev tutarken taşa ve alevin yetişmediğine değil, yakındaki yanana bak
@@ -359,7 +359,7 @@
   };
   // uçan civata ve varil de tehdittir; varilin patlayacağı yer halkayla gösterilir (en çok iki halka: fazlası okunmaz)
   let halkaSay = 0; const HO = { x: 0, y: 0, z: 0 };
-  const mermiTehdit = m => { if (m.bos || m.gecti) return; const dx = O.p.x - m.x, dy = O.p.y - m.y, dz = O.p.z - m.z, L = uz3(dx, dy, dz), C = KK.SavasCiz; if (m.T.patlar) { if (!(m.sure > 0)) return; const k = M.clamp(m.t / m.sure, 0, 1), R = m.T.patlar; S.tehdit(m.hx, m.hy, m.hz, .2 + .7 * k, m.sure - m.t, m.tur); const tl = m.sure - m.t; if (C && halkaSay < 2 && tl < 1.7) { /* yalnız gerçekten üstüne gelecek olan, son anda: ince, kızıl, soluk. Sarı ve hep yanan halka 'içinden geç' diye okunuyordu */ S.onGor(Math.max(tl, 0), HO); const u = uz3(HO.x - m.hx, HO.y - m.hy, HO.z - m.hz); if (u < R + 20) { halkaSay++; const g = (.7 + 1.5 * k) * M.clamp((1.7 - tl) * 3, 0, 1) * M.clamp((R + 20 - u) / 12, 0, 1) * (.8 + .2 * Math.sin(tl * 26)); C.halka(m.hx, m.hy, m.hz, R, g, g * .15, g * .03, k); } } } else if (dx * m.dx + dy * m.dy + dz * m.dz > 0) S.tehdit(m.x, m.y, m.z, 1, L / (uz3(m.vx, m.vy, m.vz) || 1), m.tur); };
+  const mermiTehdit = m => { if (m.bos || m.gecti) return; const dx = O.p.x - m.x, dy = O.p.y - m.y, dz = O.p.z - m.z, L = uz3(dx, dy, dz), C = KK.SavasCiz; if (m.T.patlar) { if (!(m.sure > 0)) return; const k = M.clamp(m.t / m.sure, 0, 1), R = m.T.patlar; S.tehdit(m.hx, m.hy, m.hz, .2 + .7 * k, m.sure - m.t, m.tur); const tl = m.sure - m.t; if (C && halkaSay < 2 && tl < 1.7) { /* yalnız gerçekten üstüne gelecek olan, son anda: ince, kızıl, soluk. Sarı ve hep yanan halka 'içinden geç' diye okunuyordu */ S.onGor(Math.max(tl, 0), HO); const u = uz3(HO.x - m.hx, HO.y - m.hy, HO.z - m.hz); if (u < R + 20) { halkaSay++; const g = (.5 + .8 * k) * M.clamp((1.7 - tl) * 3, 0, 1) * M.clamp((R + 20 - u) / 12, 0, 1) * (.8 + .2 * Math.sin(tl * 26)); C.halka(m.hx, m.hy, m.hz, R, g, g * .15, g * .03, k); } } } else if (dx * m.dx + dy * m.dy + dz * m.dz > 0) S.tehdit(m.x, m.y, m.z, 1, L / (uz3(m.vx, m.vy, m.vz) || 1), m.tur); };
 
   /* ==================== adım ==================== */
   const bakAl = () => { // ejderhanın hareketine: başın bakacağı yön (gövde uzayı), alev, uzanma, tutma
@@ -403,7 +403,7 @@
       fs: `in vec2 vQ; in vec3 vR, vO; flat in float vT, vD; out vec4 o; void main(){ float k, d = dot(vQ, vQ);
         if (vT < .5) k = d > 1. ? 0. : (exp(-d * 26.) + .10 * exp(-d * 5.)) * (1. - d);
         else if (vT < 1.5) { float e = 1. - vQ.x * vQ.x; float s = vQ.y * .5 + .5; k = e * e * (vD > .5 ? (1. - smoothstep(.12, .8, s)) * (.5 + .5 * smoothstep(0., .03, s)) : 1. - .6 * smoothstep(-.5, 1., vQ.y)) * smoothstep(5., 34., distance(vO, uGoz)); }
-        else if (vT < 2.5) { float r = sqrt(d), w = fwidth(r) * 1.1 + .013, a = (r - .95) / w; k = exp(-a * a) * .5 + (.06 * exp(-(.95 - r) * 9.) + .022 * smoothstep(vD + .02, vD - .3, r)) * step(r, .95); /* ince halka, içe doğru sönen pus */ }
+        else if (vT < 2.5) { float r = sqrt(d), w = fwidth(r) * 1.1 + .005, a = (r - .95) / w; k = exp(-a * a) * .5 + (.06 * exp(-(.95 - r) * 9.) + .022 * smoothstep(vD + .02, vD - .3, r)) * step(r, .95); /* ince halka, içe doğru sönen pus */ }
         else { vec2 q = abs(vQ); float y = exp(-q.y * 46.) * pow(max(1. - q.x, 0.), 2.5), z = exp(-q.x * 46.) * pow(max(1. - q.y, 0.), 2.5) * .6; k = exp(-d * 90.) + .5 * (y + z) + .025 * exp(-d * 12.) * max(1. - d, 0.); }
         if (k < .004) discard; /* boş yer alfaya dokunmasın: alfa 'geçmişe güvenme' demektir */ o = vec4(vR * k, 1.); }`,
       ayar: { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide /* şeridin yüzü hep geriye bakar: tek yüzlü çizimde hiç görünmez */ } });

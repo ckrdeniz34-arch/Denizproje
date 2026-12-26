@@ -3,6 +3,8 @@ Yer(): .yuk(x, z)  .yer[ad]  .dunya(ad, sag, ileri) -> x, z  .yerel(X, Z, yon) -
 import os, sys, json, math, numpy as np
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, KOK + '/atolye'); TASLAK = '/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arazi/is/liman_h.npy'
 FENER = dict(sag=0., ileri=33., don=0.)  # deniz feneri yerin (harita 'fener') önünde, yarın kenarında durur: devrilen yarısı denize insin
+# liman burçları haritadaki yerlerinden ağza doğru kaydırılır (sag, m): zincir ağızdaki yardan açılsın. ZC: zincir ağzının burç ortasından uzaklığı ve tabandan yüksekliği (yapi_burc ile aynı)
+BURC = dict(burc1=dict(sag=-7., ileri=2.), burc2=dict(sag=11., ileri=0.)); ZC = (14.6, 3.05); ZDIP = 5.2; ZADIM = 1.92  # zincirin en alçak yeri (deniz üstü), bakla adımı
 class Yer:
     def __init__(s, taslak=None):
         s.h = json.load(open(KOK + '/veri/harita_liman.json')); s.yer = s.h['yer']; f = KOK + '/veri/arazi_liman.kkv'
@@ -13,6 +15,14 @@ class Yer:
     def dunya(s, ad, sag, ileri): p = s.yer[ad]; c, q = math.cos(p['yon']), math.sin(p['yon']); return p['x'] + sag * c + ileri * q, p['z'] + sag * q - ileri * c
     def yerel(s, X, Z, yon, y=0.): c, q = math.cos(yon), math.sin(yon); return lambda x, z: s.yuk(X + np.asarray(x) * c - np.asarray(z) * q, Z + np.asarray(x) * q + np.asarray(z) * c) - y
     def fener(s): X, Z = s.dunya('fener', FENER['sag'], FENER['ileri']); q = np.arange(16) * math.pi / 8; y = float(np.median(s.yuk(X + np.sin(q) * 5, Z - np.cos(q) * 5))); return X, round(y + .05, 2), Z, s.yer['fener']['yon'] + FENER['don']
+    def rihtim_z(s):  # rıhtım yüzünün çizgisi: önünde en az bir metre su olan ilk yer
+        z0 = s.yer['iskele1']['z']; x = np.arange(s.yer['iskele1']['x'] - 100, s.yer['iskele1']['x'] + 101, 4.); return next((float(z) for z in np.arange(z0 + 1, z0 + 9.6, .5) if s.yuk(x, np.full_like(x, z)).max() < -.85), z0 + 8.)
+    def burc(s, ad): X, Z = s.dunya(ad, BURC[ad]['sag'], BURC[ad]['ileri']); q = np.arange(24) * math.pi / 12; H = np.concatenate([s.yuk(X + np.sin(q) * r, Z - np.cos(q) * r) for r in (4, 8, 12)]); return X, round(float(np.median(H)), 2), Z, s.yer[ad]['yon']
+    def zincir(s):
+        """iki burç arasındaki zincirin asılı eğrisi: eşit aralı düğümler (dünya) ve ikiye bölündüğü yer. -> P (N,3), en alçak düğüm"""
+        U = []
+        for ad in ('burc1', 'burc2'): X, Y, Z, yo = s.burc(ad); e = min((-1, 1), key=lambda q: math.hypot(X + q * ZC[0] * math.cos(yo) - 350, Z + q * ZC[0] * math.sin(yo) - 230)); U.append((X + e * ZC[0] * math.cos(yo), Y + ZC[1], Z + e * ZC[0] * math.sin(yo)))
+        A, B = np.array(U[0]), np.array(U[1]); D = math.hypot(B[0] - A[0], B[2] - A[2]); r = math.sqrt((B[1] - ZDIP) / (A[1] - ZDIP)); a1 = D / (1 + r); k = (A[1] - ZDIP) / a1 ** 2; t = np.linspace(0, D, 20001); y = ZDIP + k * (t - a1) ** 2; u = np.concatenate([[0], np.cumsum(np.hypot(np.diff(t), np.diff(y)))]); n = int(round(u[-1] / ZADIM / 2)) * 2; q = np.interp(np.linspace(0, u[-1], n + 1), u, t); P = np.stack([A[0] + (B[0] - A[0]) * q / D, ZDIP + k * (q - a1) ** 2, A[2] + (B[2] - A[2]) * q / D], 1); return P, int(np.argmin(P[:, 1]))
 if __name__ == '__main__':
-    y = Yer(); print(y.kaynak, {a: round(float(y.yuk(p['x'], p['z'])), 2) for a, p in y.yer.items()}); X, Y, Z, yon = y.fener(); print('fener', round(X, 1), Y, round(Z, 1), round(math.degrees(yon))); f = y.yerel(X, Z, yon, Y)
+    y = Yer(); print(y.kaynak, {a: round(float(y.yuk(p['x'], p['z'])), 2) for a, p in y.yer.items()}); [print(a, [round(q, 2) for q in y.burc(a)]) for a in BURC]; P, m = y.zincir(); print('zincir', len(P), m, P[0].round(1), P[m].round(1), P[-1].round(1), 'yerden en az', round(float((P[:, 1] - y.yuk(P[:, 0], P[:, 2])).min()), 1), 'nerede', P[int((P[:, 1] - y.yuk(P[:, 0], P[:, 2])).argmin())].round(1)); X, Y, Z, yon = y.fener(); print('fener', round(X, 1), Y, round(Z, 1), round(math.degrees(yon))); f = y.yerel(X, Z, yon, Y)
     for b in range(-130, 131, 10): a = math.radians(b); print(b, [round(float(f(math.sin(a) * r, -math.cos(a) * r))) for r in range(0, 101, 8)])

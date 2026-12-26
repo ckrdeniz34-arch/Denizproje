@@ -19,7 +19,7 @@
 (function (KK) {
   'use strict';
   const T = THREE, M = KK.M, K = KK.Kal = { hazir: false, sayi: 0, gorunen: 0 }, sqrt = Math.sqrt, sin = Math.sin, cos = Math.cos, abs = Math.abs, atan2 = Math.atan2, PI = Math.PI;
-  const KM = 24, SATIR = 208, EN = 16, AZAMI = 420, S2 = 1.4142; // kemik, çizilebilen birim, örnek başına sayı, dünyadaki birim
+  const KM = 24, SATIR = 208, EN = 16, AZAMI = 448, S2 = 1.4142; // kemik, çizilebilen birim, örnek başına sayı, dünyadaki birim
   // düzeye göre (D, O, Y): l0, l1 ayrıntı uzaklıkları (m), uzak çizim sınırı, golge yakın gölgeye giren en çok birim, ayna aynadaki en çok birim, alev aynı anda alevli birim, uzun uzun gölgelerin uzaklığı (m)
   K.AYAR = [{ l0: 22, l1: 54, uzak: 240, golge: 16, ayna: 16, alev: 5, uzun: 0 }, { l0: 32, l1: 80, uzak: 330, golge: 28, ayna: 32, alev: 8, uzun: 160 }, { l0: 46, l1: 110, uzak: 460, golge: 48, ayna: 48, alev: 12, uzun: 260 }];
   const kemik = new Float32Array(KM * 12 * SATIR), bosSatir = [], KUTU = [-2, -.5, -2, 4];

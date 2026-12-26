@@ -133,7 +133,7 @@
   KK.on('patronOldu', () => { if (G.aktif && !G.serbest) yumurtaKoy(); });
   KK.on('oldu', () => { if (!G.aktif) return; G.dusme++; G.dusmeAsama++; });
   // ölünce: son kontrol noktası. Aynı aşamada çok düşene düşman yumuşar (sessizce)
-  G.don = () => { const n = G.dusmeAsama, d = G.serbest ? KK.Ucus.guvenli ? KK.Ucus.guvenli() : G.dogum : as && !as.kontrol ? dogumYeri(as, G.no) : G.dogum || ilkYer(); S.kolay = n > 3 ? .5 : n > 1 ? .72 : 1; D.yavas = n > 3 ? 1.6 : n > 1 ? 1.25 : 1; D.jetonlar.bal[0] = D.jetonlar.bal[1] = D.jetonlar.man[0] = D.jetonlar.man[1] = D.t + 2.5; S.dogur(d.x, Math.max(d.y, 20), d.z, d.yon); };
+  G.don = () => { const n = G.dusmeAsama, d = G.serbest ? KK.Ucus.guvenli ? KK.Ucus.guvenli() : G.dogum : as && !as.kontrol ? dogumYeri(as, G.no) : G.dogum || ilkYer(); S.kolay = [1, .8, .65, .5][Math.min(n, 3)]; D.yavas = [1, 1.15, 1.35, 1.6][Math.min(n, 3)]; /* aynı yerde her düşüşten sonra düşman gizlice yumuşar */ D.jetonlar.bal[0] = D.jetonlar.bal[1] = D.jetonlar.man[0] = D.jetonlar.man[1] = D.t + 2.5; S.dogur(d.x, Math.max(d.y, 20), d.z, d.yon); };
 
   /* ==================== bitiş ==================== */
   const bitir = () => { const f = G.B.asamalar[G.B.asamalar.length - 1]; as = null; if (f.sonFilm) filmOynat(f.sonFilm, sonuc); else sonuc(); };
@@ -160,6 +160,6 @@
     if (as && !O.olu) { if (bitB > 0 || bittiMi(as, w)) { /* son yıkılan şey görülsün, sonra yeni amaç (ardından film geliyorsa daha uzun) */ const s = G.B.asamalar[G.no + 1]; bitB += w; if (bitB > (as.bitis.yok ? s && s.film && !G.filmsiz ? 2.1 : .9 : 0)) asamaGec(G.no + 1); } else { if (as.isaret) isaretAdim(w); ipucuAdim(); asT += w; S.sabirK = 1 + M.clamp((asT - 75) / 80, 0, 1.5); if (as.anlar) anAdim(w); } } isaretYaz();
   };
   // görevi bırak, harita dursun (mola menüsünden başlığa dönüş): kimse atmaz, sesler susar, zincir çözülür; sonraki basla dünyayı baştan kurar
-  G.birak = () => { G.aktif = false; as = null; film = null; DU.film = null; sesKes(.6); S.sustur(); S.birak(); S.acik = false; D.baris = true; O.olu = false; O.olum = 0; if (P.birak) P.birak(); temizDurum(); };
+  G.birak = () => { G.aktif = false; as = null; film = null; DU.film = null; sesKes(.6); yoldasSil(); S.sustur(); S.birak(); S.acik = false; D.baris = true; O.olu = false; O.olum = 0; if (P.birak) P.birak(); temizDurum(); };
   G.temizle = () => { G.aktif = G.hazir = G.temiz = false; as = null; film = null; DU.film = null; bosalt(); temizDurum(); if (G.kirli) { KK.Yapi.temizle(); KK.Arac.temizle(); KK.Kal.temizle(); KK.Yangin.temizle(); KK.Efekt.temizle(); } G.kirli = false; for (const a of ['Arazi', 'Su', 'Bitki']) if (KK[a].birak) KK[a].birak(); };
 })(window.KK);

@@ -79,7 +79,7 @@ def yogunluk(y):  # parça başına ortalama yoğunluk (su = 1)
     return a / b
 def benzet(y, sn, sure=8., tohum=1, zemin=0., su=None, hz=20, vaz=42.):
     """senaryo alanları yikim.benzet ile aynı; ek: muz (yer sürtünmesi), uyku (sn: bundan önce hiçbir şey uyumaz)"""
-    r = np.random.default_rng(tohum); K = ornekle(y); n = len(K); ad = y.pk; K[0] = ornekle(y, sn.get('kok', 260))[0]; C = np.array([np.average(a[:, :3], axis=0, weights=a[:, 4]) if len(a) else np.zeros(3) for a in K]); m = np.array([a[:, 4].sum() if len(a) else .01 for a in K]); A = komsuluk(K); SG0 = np.concatenate([np.full(len(a), i) for i, a in enumerate(K)]); SC = np.concatenate([a[:, :3] for a in K]); SR = np.concatenate([a[:, 3] for a in K]) * .94; SM = np.concatenate([a[:, 4] for a in K]); yo = yogunluk(y)
+    r = np.random.default_rng(tohum); K = ornekle(y); n = len(K); ad = y.pk; K[0] = ornekle(y, sn.get('kok', 260))[0]; C = np.array([np.average(a[:, :3], axis=0, weights=a[:, 4]) if len(a) else np.zeros(3) for a in K]); m = np.array([a[:, 4].sum() if len(a) else .01 for a in K]); A = komsuluk(K); SG0 = np.concatenate([np.full(len(a), i) for i, a in enumerate(K)]); SC = np.concatenate([a[:, :3] for a in K]); SR = np.concatenate([a[:, 3] for a in K]) * .94; SM = np.concatenate([a[:, 4] for a in K]); yo = yogunluk(y); yo = np.maximum(yo, 1.35) if sn.get('batar') else yo
     p0 = cKDTree(SC).query_pairs(SR.max() * 2, output_type='ndarray'); d0 = np.linalg.norm(SC[p0[:, 0]] - SC[p0[:, 1]], axis=1); q0 = (d0 < SR[p0[:, 0]] + SR[p0[:, 1]]) & (SG0[p0[:, 0]] != SG0[p0[:, 1]]); p0, d0 = p0[q0], d0[q0]; ak = p0[:, 0].astype(np.int64) * len(SC) + p0[:, 1]; sr_ = np.argsort(ak); ak, d0 = ak[sr_], d0[sr_] * .97
     G_ = zemin if isinstance(zemin, Arazi) else Arazi.duz(zemin); su_ = -1e9 if su is None else su; pay = np.maximum(G_.yuk(SC[:, 0], SC[:, 2]) + SR + .02 - SC[:, 1], 0.)  # baştan toprağa gömülü olanlar fırlamasın
     kir = sn.get('kir', 4.2) * np.array([sn['gevrek'](a) if sn.get('gevrek') else 1. for a in ad]); bek = np.array([sn['bekle'](C[i], ad[i]) if sn.get('bekle') else 0. for i in range(n)]); sabit = np.array([i == 0 or bool(sn['sabit'](C[i], ad[i])) for i in range(n)]); obek = [sn['obek'](C[i], ad[i]) if sn.get('obek') else i for i in range(n)]; G = []; pd = C.copy(); pq = np.tile([0, 0, 0, 1.], (n, 1)); alt_ = np.array([(C[i][1] - a[:, 1].min()) if len(a) else 0 for i, a in enumerate(K)]); ey = r.uniform(-1., 1.2, n)
@@ -91,8 +91,16 @@ def benzet(y, sn, sure=8., tohum=1, zemin=0., su=None, hz=20, vaz=42.):
     for o in dict.fromkeys(obek[i] for i in range(n) if not sabit[i]):
         pl = [i for i in range(n) if obek[i] == o and not sabit[i]]; g = kur(pl, (0, 0, 0), (0, 0, 0)); v, w = hiz(g['P'], o) if callable(hiz) else hiz.get(o, ((0, 0, 0), (0, 0, 0))); g['V'] += v; g['W'] += w; g['bek'] = max(bek[p] for p in pl); g['ad'] = o; g['uyku'] = 0; g['hay'] = bool(sn.get('ez')) and o in sn['ez']['grup']; G.append(g)
     Gs = kur([i for i in range(n) if sabit[i]], (0, 0, 0), (0, 0, 0)); ilk = np.concatenate([np.zeros((n, 3)), np.tile([0, 0, 0, 1.], (n, 1))], 1); kare = [ilk]; olay = []; ALT = 14; dt = 1 / 60 / ALT; ayir = list(sn.get('ayir') or []); ez = sn.get('ez'); T = int(sure * 60); mu = sn.get('mu', .62); muz = sn.get('muz', mu * 1.25); sonra = 0.; on = np.concatenate([pd - C, pq], 1); uy0 = sn.get('uyku', 1.)
+    mil = sn.get('mil')  # menteşe: dict(ad: öbek, p: menteşe noktası, eksen, w: ilk hız, k: ters sarkaç katsayısı, birak: bu açıda (rad) serbest kalır). Kuleler ağaç gibi, ağır ağır başlayıp hızlanarak devrilir
+    if mil:
+        for g in G:
+            if g['ad'] == mil['ad']: mil = dict(mil, g=g, P0=g['P'].copy(), th=.004, bek0=g['bek'], e=np.asarray(mil['eksen'], float)); g['bek'] = 1e9
     for t in range(1, T + 1):
-        zt = t / 60; L = [Gs] + G; P = np.array([g['P'] for g in L]); Q = np.array([g['Q'] for g in L]); V = np.array([g['V'] for g in L]); W = np.array([g['W'] for g in L]); MM = np.array([g['M'] for g in L]); II = np.array([g['J'] for g in L]); sab = np.array([i == 0 or g['bek'] > zt or g['uyku'] > 24 for i, g in enumerate(L)]); SO = np.empty((len(SC), 3)); SG = np.zeros(len(SC), np.int64); deg = np.zeros(len(L)); YG = np.array([g['yo'] for g in L])
+        zt = t / 60
+        if mil and zt > mil['bek0']:
+            g = mil['g']; mil['w'] += mil['k'] * math.sin(mil['th']) / 60; mil['th'] += mil['w'] / 60; h = mil['th'] / 2; q = np.array([*(mil['e'] * math.sin(h)), math.cos(h)]); g['Q'] = q; g['P'] = mil['p'] + qdon(q, mil['P0'] - mil['p']); g['W'] = mil['e'] * mil['w']; g['V'] = np.cross(g['W'], g['P'] - mil['p'])
+            if mil['th'] > mil['birak']: g['bek'] = 0; sn.setdefault('serbest', []).append(zt); mil = None
+        L = [Gs] + G; P = np.array([g['P'] for g in L]); Q = np.array([g['Q'] for g in L]); V = np.array([g['V'] for g in L]); W = np.array([g['W'] for g in L]); MM = np.array([g['M'] for g in L]); II = np.array([g['J'] for g in L]); sab = np.array([i == 0 or g['bek'] > zt or g['uyku'] > 24 for i, g in enumerate(L)]); SO = np.empty((len(SC), 3)); SG = np.zeros(len(SC), np.int64); deg = np.zeros(len(L)); YG = np.array([g['yo'] for g in L])
         for i, g in enumerate(L): SO[g['I']] = g['so']; SG[g['I']] = i
         X = P[SG] + qdon(Q[SG], SO); pr = cKDTree(X).query_pairs(SR.max() * 2 + .6, output_type='ndarray'); ok = (SG[pr[:, 0]] != SG[pr[:, 1]]) & ~(sab[SG[pr[:, 0]]] & sab[SG[pr[:, 1]]]) & (np.linalg.norm(X[pr[:, 0]] - X[pr[:, 1]], axis=1) < SR[pr[:, 0]] + SR[pr[:, 1]] + .6) if len(pr) else np.zeros(0, bool); pr = pr[ok] if len(pr) else np.zeros((0, 2), int); sok = np.zeros(len(SC)); sokp = np.zeros((len(SC), 3)); CR = SR[pr[:, 0]] + SR[pr[:, 1]]; ky = pr[:, 0].astype(np.int64) * len(SC) + pr[:, 1]; ii = np.searchsorted(ak, ky).clip(0, max(len(ak) - 1, 0)); es = ak[ii] == ky if len(ak) else np.zeros(len(ky), bool); CR = np.where(es, np.minimum(CR, d0[ii] if len(ak) else 0), CR); gec = max(0., zt - (sure - 3.))
         _adim(P, Q, V, W, MM, II, sab, SO, SR, SM, SG, pr[:, 0].astype(np.int64), pr[:, 1].astype(np.int64), CR, pay, YG, G_.H, G_.x0, G_.z0, G_.ad, su_, ALT, dt, 9.81, mu, muz, sok, sokp, sn.get('sar', .25) + gec * 1.6, np.array([0.] + [(sn.get('dik') or {}).get(g['ad'], 0.) if g.get('hay') else 0. for g in G]), np.array([0.] + [(1.001 - ez['g']) if g.get('hay') else 0. for g in G]), vaz, deg, np.array([1.] + [1. if len(g['p']) < 6 else sn.get('iri', .06) for g in G]))
@@ -159,8 +167,8 @@ def telafi(R, yuk, zem0=0.):
     return dict(R, iz=F, telafi=k)
 # ==================================================================== zincir
 @nb.njit(cache=True, fastmath=True)
-def _zincir(X, E, sbt, L, su, zem, n, dt, it, g, vrc):
-    """konum tabanlı ip: X düğümler, E önceki yerleri, sbt: sabit uçlar, L: bakla adımı. su altında ağır direnç, dipte sürtünme"""
+def _zincir(X, E, sbt, L, su, H, hx, hz, ad, n, dt, it, g, vrc):
+    """konum tabanlı ip: X düğümler, E önceki yerleri, sbt: sabit uçlar, L: bakla adımı. su altında ağır direnç; kayada ve dipte sürtünme"""
     N = len(X)
     for a in range(n):
         for i in range(N):
@@ -177,10 +185,17 @@ def _zincir(X, E, sbt, L, su, zem, n, dt, it, g, vrc):
                 w0 = 0. if sbt[i] else 1.; w1 = 0. if sbt[i + 1] else 1.; w = w0 + w1
                 if w == 0: continue
                 k = (d - L) / d / w; X[i, 0] += dx * k * w0; X[i, 1] += dy * k * w0; X[i, 2] += dz * k * w0; X[i + 1, 0] -= dx * k * w1; X[i + 1, 1] -= dy * k * w1; X[i + 1, 2] -= dz * k * w1
-            for i in range(N):
-                if not sbt[i] and X[i, 1] < zem: X[i, 1] = zem; E[i, 0] = X[i, 0] - (X[i, 0] - E[i, 0]) * .4; E[i, 2] = X[i, 2] - (X[i, 2] - E[i, 2]) * .4
-def zincir(P0, kopuk, su, zem, sure=9., hz=20, tohum=1):
-    """P0 (N,3): asılı duruş. kopuk: 0 baştaki uç, 1 sondaki uç boşalır. -> (kare, N, 3)"""
-    X = P0.copy(); E = P0.copy(); N = len(X); L = float(np.linalg.norm(np.diff(P0, axis=0), axis=1).mean()); sbt = np.zeros(N, np.bool_); sbt[-1 if kopuk == 0 else 0] = True; r = np.random.default_rng(tohum); E[:, 2] += r.normal(0, .0006, N) * np.linspace(1, 0, N) ; K = [X.copy()]; n = 10; dt = 1 / hz / n
-    for t in range(int(sure * hz)): _zincir(X, E, sbt, L, su, zem, n, dt, 60, 9.81, 34.); K.append(X.copy())
+            if q % 4 == 3 or q == it - 1:
+                for i in range(N):
+                    if sbt[i]: continue
+                    h, gx, gz = _yer(H, hx, hz, ad, X[i, 0], X[i, 2]); d = h + .35 - X[i, 1]
+                    if d > 0:
+                        ny = 1 / math.sqrt(1 + gx * gx + gz * gz); d *= ny; X[i, 0] -= gx * ny * d; X[i, 1] += ny * d; X[i, 2] -= gz * ny * d
+                        for e in range(3): E[i, e] = X[i, e] - (X[i, e] - E[i, e]) * .72
+def zincir(P0, kopuk, A, su=0., sure=7., hz=20, tohum=1):
+    """P0 (N,3): asılı duruş (dünya). kopuk: 0 baştaki uç, 1 sondaki uç boşalır. A: Arazi -> (kare, N, 3), bakla adımı"""
+    X = P0.copy(); E = P0.copy(); N = len(X); L = float(np.linalg.norm(np.diff(P0, axis=0), axis=1).mean()); sbt = np.zeros(N, np.bool_); sbt[-1 if kopuk == 0 else 0] = True; r = np.random.default_rng(tohum); s = np.linspace(1, 0, N) if kopuk == 0 else np.linspace(0, 1, N); n = 10; dt = 1 / hz / n; E[:, 2] += np.sin(np.arange(N) * .21 + tohum) * .9 * dt * s; K = [X.copy()]  # kopan uç yana savrulsun
+    for t in range(int(sure * hz)): _zincir(X, E, sbt, L, su, A.H, A.x0, A.z0, A.ad, n, dt, 48, 9.81, 36.); K.append(X.copy())
     return np.array(K), L
+def dorde(a, b):  # a yönünü b yönüne çeviren en kısa dönüş (x, y, z, w)
+    a = a / np.linalg.norm(a, axis=-1, keepdims=True); b = b / np.linalg.norm(b, axis=-1, keepdims=True); q = np.concatenate([np.cross(a, b), 1 + (a * b).sum(-1, keepdims=True)], -1); return q / np.maximum(np.linalg.norm(q, axis=-1, keepdims=True), 1e-9)

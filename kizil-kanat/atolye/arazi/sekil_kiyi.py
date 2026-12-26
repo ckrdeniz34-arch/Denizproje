@@ -7,8 +7,8 @@ from sekil import alan_agi, _temizle
 @nb.njit(cache=True)
 def _kemer(x, y, z, L, t):
     ca = math.cos(L[2]); sa = math.sin(L[2]); dx = x - L[0]; dz = z - L[1]; u = dx * ca + dz * sa; v = dx * sa - dz * ca; a, b, kal, tep, se, sg, lb, rb = L[3], L[4], L[5], L[6], L[7], L[8], L[9], L[10]
-    wu = u + 2.6 * fbm3(u / 21, y / 27, v / 19, 2, t + 5); wy = y + 1.8 * fbm3(u / 19, y / 23, v / 17, 2, t); wv = v + 3.4 * g3(u / 29, y / 37, 3.3, t + 7)
-    T = tep + (lb - tep) * _ss(-a * .45, -a - se * .62, wu) + (rb - tep) * _ss(a * .35, a + sg * .62, wu); T += 3.4 * g3(wu / 13., 1.7, v / 17, t + 9) + 1.6 * g3(wu / 5.2, 4.2, v / 8, t + 10) - .16 * abs(wv); us = (wy - T) * .82
+    wu = u + 2.6 * fbm3(u / 21, y / 27, v / 19, 2, t + 5); wy = y + 1.8 * fbm3(u / 19, y / 23, v / 17, 2, t); wv = v + 4.6 * g3(u / 27, y / 33, 3.3, t + 7) + 3.2 * (yuz3(u / 13., y / 21., v / 30., t + 23, 1.4) + .2) * (1. if v > 0 else -1.)
+    T = tep + (lb - tep) * _ss(-a * .45, -a - se * .62, wu) + (rb - tep) * _ss(a * .35, a + sg * .62, wu); T += 4.2 * g3(wu / 19., 1.7, v / 17, t + 9) + 4.6 * (yuz3(wu / 19., .4, v / 15., t + 21, 1.4) + .2) + 2.2 * (yuz3(wu / 6.4, .7, v / 6., t + 22, 1.3) + .2) - .20 * abs(wv); us = (wy - T) * .82
     e = kal * .5 * (1. + .30 * (1 - _ss(0., tep, wy)) + .42 * _ss(a * .8, a + se * .7, -wu) + .22 * _ss(a * .8, a + sg * .7, wu)); yan = abs(wv) - e; uc = max(-(wu + a + se), wu - a - sg) + .13 * (wy - 8)
     # uçları yuvarla: köşeli duvar olmasın
     k = max(yan, uc); kr = max(9. - abs(yan - uc), 0.) / 9.; k += kr * kr * 9. * .25; g = max(us, k); kr = max(5. - abs(us - k), 0.) / 5.; g += kr * kr * 5. * .25
@@ -20,7 +20,7 @@ def _izgara(o, n, adim, L, t, ay):
         for k in range(n[1]):
             for j in range(n[2]):
                 x = o[0] + j * adim; y = o[1] + k * adim; z = o[2] + i * adim; d, us = _kemer(x, y, z, L, t)
-                if abs(d) < 11: dik = .25 + .75 * _ss(-1.5, -9., us); d -= .86 * kaya_kiyi(x, y, z, 1., dik, .8, ay) * _ss(11., 7., abs(d))
+                if abs(d) < 11: dik = .45 + .55 * _ss(-1., -7., us); d -= 1.02 * kaya_kiyi(x, y, z, 1., dik, .8, ay) * _ss(11., 7., abs(d))
                 f[i, k, j] = d
     return f
 def liste(m):

@@ -35,14 +35,14 @@ class YapiL(Yapi):
     def camli(s, P, e=1., goz=0, renk=2., olcek=.045):  # mercek yüzü: bir cam gözünün içinden, kurşunsuz düz parça
         P = np.asarray(P, float); u, v = CAMG[goz % len(CAMG)]; return s._y(P, mal('kesme', renk=renk), (np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * olcek + [u, v]) / KARO['kesme'], None, e)
 # ==================================================================== köşe boyası
-BOYA = {}; AKTIF = [None, 0]; _orgu0 = kit.orgu
+BOYA = {}; AOK = {}; AKTIF = [None, 0]; _orgu0 = kit.orgu
 def _acik(n): x = (n[:, 0].astype(float) - 128) / 127; y = (n[:, 1].astype(float) - 128) / 127; z = 1 - abs(x) - abs(y); t = np.maximum(-z, 0); x = x + np.where(x >= 0, -t, t); y = y + np.where(y >= 0, -t, t); return bir(np.stack([x, y, z], 1))
 def pas_uygula(renk, ton, pas, kat):  # pas miktarı -> ton ve parlaklık: 'kesme' ve 'demir' katmanlarının renk ekseni kiremit kızılına gider
     kz = np.isin(kat, (KNO['kesme'], KNO['demir'], KNO['blok'])); return renk * np.where(kz, 1 - pas * .66, 1 - pas * .45), ton + np.where(kat == KNO['kesme'], pas * 1.02, np.where(kat == KNO['demir'], pas * .8, -pas * .5))
 def orgu(F, isin, yan=None, kay=0.):
     o = _orgu0(F, isin, yan, kay); d = AKTIF[1]; AKTIF[1] += 1; P = o['p'][:, :3] / 256.; k, n = o['k'].copy(), o['n'].copy(); kat = k[:, 0].astype(int); iz = (k[:, 3] >= 1) & (k[:, 3] <= 3); mk = k[:, 1] / 255.; pas, kir, tuz = [np.where(k[:, 3] == q, mk, 0.) for q in (1, 2, 3)]; k[:, 1] = np.where(iz, 0, k[:, 1]); k[:, 3] = np.where(iz, 0, k[:, 3]); renk, ton = n[:, 3] / 127., (k[:, 2].astype(float) - 127) / 127; f = BOYA.get(AKTIF[0])
     if f: renk, ton = f(P, _acik(n), kat, renk, ton, d)
-    renk, ton = pas_uygula(renk, ton, pas, kat); renk = renk * (1 - .62 * kir) * (1 + .5 * tuz); ton = ton - .10 * kir - .3 * tuz; n[:, 3] = np.clip(np.round(renk * 127), 0, 255); k[:, 2] = np.clip(np.round(127 + ton * 127), 0, 255); o['k'], o['n'] = k, n; return o
+    renk, ton = pas_uygula(renk, ton, pas, kat); renk = renk * (1 - .62 * kir) * (1 + .5 * tuz); ton = ton - .10 * kir - .3 * tuz; n[:, 3] = np.clip(np.round(renk * 127), 0, 255); q = AOK.get(AKTIF[0]); n[:, 2] = np.clip(np.round((n[:, 2] / 255.) ** q * 255), 0, 255) if q else n[:, 2]; k[:, 2] = np.clip(np.round(127 + ton * 127), 0, 255); o['k'], o['n'] = k, n; return o
 kit.orgu = orgu
 def yazl(ad, Y, iz=None, ek=None, klasor=VERI): AKTIF[:] = [ad, 0]; return kit.yaz(ad, Y, iz, ek, klasor)
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)

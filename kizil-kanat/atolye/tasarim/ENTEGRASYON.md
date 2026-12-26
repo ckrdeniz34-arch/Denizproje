@@ -49,5 +49,5 @@ Mark a line with `[x]` and two words when it is done. Whoever works on it owns t
 29. [x] (hiz) [hiz] js/10-cizer.js `C.isin` reads `d.array.constructor`, but js/13-arazi.js frees its arrays after upload: if terrain was drawn before the warm-up it throws outside its own `try` and leaves `KK.Ana.elle = true`, so the loop stops for good. Accept a null array and move that line into the `try`; `elle` must be restored in a `finally`.
 30. [x] (akis, KK.Gorev.birak) [akis] js/33-gorev.js: add "stop the mission, keep the map" (js/91-oyun.js does it by hand in `gorevBirak`).
 31. [x] (atolye/arayuz/durumlar.cjs checks it) [arayuz] js/28-yavru.js follows the 'kip' event and `KK.Oyun.yavrular`; the result text says the hatchling flies beside you: check that this is true in the real flow (mission end, nest, free flight, second start).
-32. [arayuz] atolye/arayuz/kapak.cjs must run again when dragon, nest, sky and terrain are final (loading picture).
+32. [x] (02:54, with final ground, eggs, dragon) [arayuz] atolye/arayuz/kapak.cjs must run again when dragon, nest, sky and terrain are final (loading picture).
 

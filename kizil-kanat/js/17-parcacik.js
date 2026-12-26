@@ -90,7 +90,7 @@ void main(){
   float op = vA.w; /* uAk: patlama filminin kare sayısı, ilk nefes karesi, ilk yer alevi karesi */
   if (vA.x < uAk.x || vA.x >= uAk.y) {
     /* alevin ısısı filmin ilerisinde düzleşir (düz kızıl leke), patlamanın ilk karelerinde ise taşar (düz sarı): yerel ortalamadan sapmayı büyütmek kıvrımları geri getirir */
-    float or = textureLod(tB, vec3(uv, vA.x), 3.6).g, gec = (1. - smoothstep(.34, .80, or)); if (vA.x < uAk.x) m.g = max(or * mix(.80, 1., gec) + (m.g - or) * mix(2.5, 1.6, gec), 0.); else if (vA.x < uAk.z) {
+    float or = textureLod(tB, vec3(uv, vA.x), 3.6).g, gec = (1. - smoothstep(.34, .80, or)), ic = smoothstep(.45, .95, m.r); /* kenardaki parlak çizgi büyütülmesin */ if (vA.x < uAk.x) m.g = max(or * mix(.78, 1., gec) + (m.g - or) * mix(.6, mix(2.3, 1.6, gec), ic), 0.) * mix(.72, 1., ic); else if (vA.x < uAk.z) {
       vec2 g = textureLod(tN, uv * .40 + vR.x * vec2(7.3, 3.1), 0.).rg; m.g = max(or * mix(1., .86, gec) + (m.g - or) * mix(1.4, 2.4, gec) + (g.r - .36) * .42 * gec, 0.); float q = g.r * .74 + g.g * .22; m.r *= clamp((op * 1.6 - 1. + q) * 2.2, 0., 1.); op = sqrt(op); /* solarken bütünüyle silinmez, dillere ayrılır */ }
     else { float v = abs(uv.y * 2. - 1.), g = textureLod(tN, vec2(uv.y * .55 + vR.x * 5.7, vR.x * 3.3 + uv.x * .2), 0.).r; m.r *= smoothstep(0., .13, uv.x - .03 - .30 * v * v - .16 * (g - .30)); /* taban çizgisi düz kesilmesin: yuvarlak ve girintili */ } }
   float a = m.r * op * ga; if (a < .003) discard; float is = m.g * m.g * vB.x; vec3 c = alevRenk(is) * (vA.x < uIsikN ? 1. : smoothstep(.0, .13, is)) * vTs;

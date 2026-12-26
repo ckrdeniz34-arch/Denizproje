@@ -101,10 +101,11 @@ class Sahne:
             j = ~su; c[j] += (yn * (f0 * .6 + F * .4) * ao * ao)[j]
         else: c = c + yn * (f0 * .6 + F * .4) * ao * ao
         c = c + np.where(cm, isi * 5, 0); return c
-    def _iz(s, o, d):
-        r = s.sc.run(np.ascontiguousarray(o.astype(f4)), np.ascontiguousarray(d.astype(f4)), query='INTERSECT', output=1); i = np.asarray(r['primID']); var = i >= 0; c = s.gok.oku(d); L = np.full(len(d), 9000., f4); k = np.where(var)[0]; L[k] = np.asarray(r['tfar'])[k];
+    def _iz(s, o, d, derin=0):
+        r = s.sc.run(np.ascontiguousarray(o.astype(f4)), np.ascontiguousarray(d.astype(f4)), query='INTERSECT', output=1); i = np.asarray(r['primID']); var = i >= 0; c = s.gok.oku(d); L = np.full(len(d), 9000., f4); k = np.where(var)[0]; L[k] = np.asarray(r['tfar'])[k]; arka = np.zeros(len(d), bool); T = s.T[i[k]]; arka[k] = (s.TP[i[k]] == 0) & ((np.cross(s.P[T[:, 1]] - s.P[T[:, 0]], s.P[T[:, 2]] - s.P[T[:, 0]]) * d[k]).sum(1) > 0) & (derin < 6); g_ = np.where(arka)[0]; k = np.where(var & ~arka)[0]
+        if len(g_): t_ = L[g_] + .002; c[g_], L2_ = s._iz(o[g_] + d[g_] * t_[:, None], d[g_], derin + 1); L[g_] = L2_ + t_  # arka yüz: oyunda çizilmez, ışın arkasına geçer
         if len(k): q = dict(i=i[k], u=np.asarray(r['u'])[k], v=np.asarray(r['v'])[k]); c[k] = s.gok.pus(s._golge(None, q, d[k], L[k]), d[k], L[k], o[k, 1])
-        j = np.where(~var)[0]; el = np.degrees(np.arcsin(np.clip(d[j, 1], -1, 1))); w = _gec(-1., 13., el)[:, None]; c[j] = s.gok.pus(c[j], d[j], L[j], o[j, 1]) * (1 - w) + c[j] * w; return c, L
+        j = np.where(~var & ~arka)[0]; el = np.degrees(np.arcsin(np.clip(d[j, 1], -1, 1))); w = _gec(-1., 13., el)[:, None]; c[j] = s.gok.pus(c[j], d[j], L[j], o[j, 1]) * (1 - w) + c[j] * w; return c, L
     def ciz(s, yol, goz, hedef, fov=50, en=852, boy=393, ss=2, poz=1.26, tohum=1):
         if not hasattr(s, 'sc'): s.kur()
         s.r = np.random.default_rng(tohum); s.derin = 0; g = np.asarray(goz, float); f = _bir(np.asarray(hedef, float) - g); r = _bir(np.cross(f, [0, 1, 0])); u = np.cross(r, f); W, H = en * ss, boy * ss; t = math.tan(math.radians(fov) / 2); s.pb = 2 * t / boy; o = np.zeros((H, W, 3), f4)

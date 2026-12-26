@@ -48,7 +48,8 @@ def egri(P, adim=12.):
 
 def teras(o, X, Z):
     """yerleşim yamacının teras yüzeyi ve set boyunca derinlik g (m, sokaktan içeri)"""
-    X, Z = np.atleast_2d(np.asarray(X, 'f4')), np.atleast_2d(np.asarray(Z, 'f4')); g = -(Z - o['z']); g = g + smooth(18, 150, g) * ((X - o['orta']) / 270) ** 2 * o.get('ic', 60) + smooth(14, 60, g) * (11 * fbm(X, Z, 150, 3, 67) + 3 * fbm(X, Z, 38, 3, 68)); q = np.maximum(g - o['sokak'], 0) / o['en']; k = np.floor(q); f = q - k; b = o['basamak']; T = o['y'] + np.where(g > o['sokak'], b * (k + smooth(0, .16, f) + .06 * f), 0); return np.minimum(T, o['ust'] + .07 * np.maximum(g - o['sokak'] - (o['ust'] - o['y']) / b * o['en'], 0)), g
+    X, Z = np.atleast_2d(np.asarray(X, 'f4')), np.atleast_2d(np.asarray(Z, 'f4')); g = -(Z - o['z']); g = g + smooth(18, 150, g) * ((X - o['orta']) / 270) ** 2 * o.get('ic', 60) + smooth(14, 60, g) * (11 * fbm(X, Z, 150, 3, 67) + 3 * fbm(X, Z, 38, 3, 68)); q = np.maximum(g - o['sokak'], 0) / o['en']; k = np.floor(q); f = q - k; b = o['basamak']; e = o['set_en']; se = smooth(1.18, .80, np.hypot((X - e[0]) / e[1], (Z - e[2]) / e[3]) + .16 * fbm(X, Z, 90, 3, 74)); f = smooth(0, .16, f) * .94 + .06 * f + (1 - se) * (f - smooth(0, .16, f) * .94 - .06 * f); T = o['y'] + np.where(g > o['sokak'], b * (k + f) + (1 - se) * 1.8 * fbm(X, Z, 44, 4, 75) * smooth(0, 1, q), 0)
+    return np.minimum(T, o['ust'] + .07 * np.maximum(g - o['sokak'] - (o['ust'] - o['y']) / b * o['en'], 0)), g
 def yol_ekseni(o, g): return o['orta'] - 18 + 26 * np.sin(np.maximum(g - o['sokak'], 0) / 58.)   # ana yolun kıvrımı (x)
 def kasaba_plani(o):
     """evler, ambarlar, kilise: teras teras, ana yolun iki yanında; hepsi denize bakar. Döner [{tur, x, z, y, yon (rad), en, boy}]"""
@@ -114,9 +115,9 @@ class Kiyi(Alan):
         else: w = 1 - smooth(-g, 0, D); s.H = ymax(s.H, P * w - 45 * (1 - w), o.get('kaynas', 3))
     def is_koy(s, o):
         """çokgenin içi su. egim: kıyının yükselişi (tan); egimler: [x, z, yarıçap, eğim] yerel kıyılar"""
-        D = cokgen_uz(s.X, s.Z, egri(o['cokgen'])) + o.get('oyna', 12) * (s.oyna(95, 63) + .45 * s.oyna(31, 64)); e = np.full(D.shape, o.get('egim', .9), 'f4')
+        D = cokgen_uz(s.X, s.Z, egri(o['cokgen'])); du = o.get('duz_kiyi'); ny = 1 - (smooth(du[2] * 1.25, du[2] * .8, np.hypot((s.X - du[0]) / 1.6, s.Z - du[1])) if du else 0); D = D + ny * o.get('oyna', 12) * (s.oyna(110, 63) + .75 * s.oyna(42, 64) + .3 * s.oyna(17, 69)) + (1 - ny) * 3 * s.oyna(60, 63); e = np.full(D.shape, o.get('egim', .9), 'f4')
         for x, z, r, v in o.get('egimler', []): w = np.exp(-((s.X - x) ** 2 + (s.Z - z) ** 2) / (r * r)); e = e * (1 - w) + v * w
-        e = e * (1 + .35 * s.oyna(60, 65)); T = np.maximum(D, 0); ust = o.get('kiyi', .6) + T * e; dip = -o.get('derin', 26) * (1 - np.exp(D * o.get('dip', .5) / o.get('derin', 26))); s.H = np.where(D < 0, np.minimum(s.H, dip), ymin(s.H, ust, 5))
+        e = e * np.clip(1 + .75 * s.oyna(64, 65) + .45 * s.oyna(23, 68), .35, 2.4); T = np.maximum(D, 0); ust = o.get('kiyi', .6) + T * e; dip = -o.get('derin', 26) * (1 - np.exp(D * o.get('dip', .5) / o.get('derin', 26))); s.H = np.where(D < 0, np.minimum(s.H, dip), ymin(s.H, ust, 5))
     def is_yigin(s, o):
         """deniz yığını. parca + capa: taban çizgisi alınan gerçek adacık (r m içinde); boy: tepe (m). bicim: 'blok' yatık düz tepe, 'bicak' uzun eksen boyunca testere sırt, 'kule' birkaç sivri kule.
         egik: [derece, yön] tepenin yatıklığı (yön: alçalan yan, kuzeyden saat yönünde); omuz: [oran, en m] duvardaki basamak; oturt: gerçek kabartının payı; dik: duvarın m/m dikliği"""
@@ -141,7 +142,7 @@ class Kiyi(Alan):
         D = cokgen_uz(s.X, s.Z, egri(o['cokgen'])) + o.get('oyna', 0) * s.oyna(60, 66); T, g = teras(o, s.X, s.Z); T = T + s.oyna(21, 69, 2) * .12; b = o['basamak']; e = o['en']
         rm = o['y'] + np.clip((g - o['sokak'] + e * .5) / e, 0, 99) * b; rm = np.minimum(rm, o['ust']); yx = yol_ekseni(o, g); w = smooth(5.5, 2.6, np.abs(s.X - yx)) * (g > o['sokak'] - e * .5) * (g < (o['ust'] - o['y']) / b * e + o['sokak']); T = T * (1 - w) + rm * w
         for q in kasaba_plani(o): t = q['yon']; dx, dz = s.X - q['x'], s.Z - q['z']; u, v = dx * math.cos(t) + dz * math.sin(t), dx * math.sin(t) - dz * math.cos(t); q2 = np.maximum(np.abs(u) - q['en'] / 2, np.abs(v) - q['boy'] / 2); w = smooth(3.2, .6, q2); T = T * (1 - w) + q['y'] * w
-        Dp = np.maximum(D, 0); u = np.clip(s.H, T - Dp * o.get('dolgu', .7), T + Dp * o.get('kesme', .75)); on = s.Z > o['z'] + 1; u = np.where(on, np.minimum(s.H, np.where(np.abs(s.X - o['orta']) < o.get('rihtim', 85) + 20, -6.5, 99)), u); s.H = np.where(on & (s.H < 0), np.minimum(s.H, u), u)
+        Dp = np.maximum(D, 0); ke = o.get('kesme', .75) * (1 + .75 * s.oyna(70, 76, 4) + .25 * s.oyna(19, 77)); u = np.maximum(ymin(s.H, T + Dp * ke, 7), T - Dp * o.get('dolgu', .7)); u = np.where(D < 0, T, u); on = s.Z > o['z'] + 1; u = np.where(on, np.minimum(s.H, np.where(np.abs(s.X - o['orta']) < o.get('rihtim', 85) + 20, -6.5, 99)), u); s.H = np.where(on & (s.H < 0), np.minimum(s.H, u), u)
     def is_set(s, o):
         """dalga aşındırma düzlüğü: kutu 'y' yüksekliğinde yatık kaya; 'havuz': [[sağ, ileri, yarı en, yarı boy, dip y]] gelgit havuzları (yerel eksende); 'kum': [[sağ, ileri, yarı en, yarı boy, y]] kum cebi; önü 'on' metrede suya iner"""
         d, u, v = s.kutu(o); n = s.oyna(17, 81) * o.get('oyna', 5) + s.oyna(6, 82) * 1.2; q = np.maximum(d + n * smooth(-2, 6, d), 0); y = o['y'] + .22 * s.oyna(9, 83) + .10 * np.round(2.5 * s.oyna(14, 84)); on = smooth(-.15, .55, v / np.maximum(np.hypot(u, v), 1)); L = o.get('on', 16) * on + o.get('yan', 7) * (1 - on); h = np.where(q < L * .55, y - (y - .5) * smooth(0, 1, q / (L * .55)) ** 1.2, .5 - (q - L * .55) * .55)
@@ -151,18 +152,31 @@ class Kiyi(Alan):
     def is_kumsal(s, o):
         """kum yayı: çizgi boyunca en m genişlikte, sudan 'ust' yüksekliğine yatık çıkan kum; altı yavaş derinleşir. yol noktaları su çizgisindedir, kara solda"""
         P = np.array(o['yol'], float); D, T = yol_uz(s.X, s.Z, P); i = np.argmin(np.stack([np.hypot(s.X - a, s.Z - b) for a, b in P[:-1]]), 0); ex, ez = (P[1:] - P[:-1]).T; yan = np.sign(-(s.X - P[i, 0]) * ez[i] + (s.Z - P[i, 1]) * ex[i]) * -1; t = D * yan + 5 * s.oyna(60, 87); en = o['en'] * (1 + .25 * s.oyna(90, 88)); h = np.where(t > 0, o['ust'] * smooth(0, 1, t / en) + .3 * smooth(0, 4, t), t * o.get('dip', .07)); w = smooth(0, .12, T) * smooth(1, .88, T) * smooth(en * 1.9, en * 1.1, t) * smooth(-90, -50, t); s.H = s.H * (1 - w) + np.where(t > en, np.maximum(h, np.minimum(s.H, h + (t - en) * .8)), h) * w
+    def is_asindir(s, o):
+        """deniz kıyıyı yer: yamacın eteği 'geri' metre çekilir, yerinde dalga düzlüğü, arkasında dik yar kalır. haric: [[x, z, r]] kumsallar; koy: içi ve çevresi korunan çokgen"""
+        from scipy.ndimage import maximum_filter
+        k = max(1, s.n // 2048); d1 = s.d * k; H = s.H[::k, ::k]; X, Z = s.X[::k, ::k], s.Z[::k, ::k]; kara = H > .3; L, n_ = label(~kara); say = np.bincount(L.ravel()) * d1 * d1; ic = (say < 6000)[L] & ~kara; kara = kara | ic; d = (distance_transform_edt(kara) * d1).astype('f4');  # içeride kalan çukur kara sayılır, kıyıyı yemez
+        dm = maximum_filter(d[::2, ::2], size=int(80 / d1 / 2) | 1).repeat(2, 0).repeat(2, 1); w = np.ones(H.shape, 'f4')
+        for x, z, r in o.get('haric', []): w *= smooth(r * .75, r * 1.15, np.hypot(X - x, Z - z))
+        if 'koy' in o: w *= .55 + .45 * smooth(25, 75, cokgen_uz(X, Z, egri(o['koy'])))
+        n1 = fbm(X, Z, 85, 3, 101); n2 = fbm(X, Z, 27, 3, 102); d0 = np.minimum(o['geri'] * (1 + .65 * n1 + .40 * n2), .32 * dm) * w; d0 = np.maximum(gaussian_filter(d0, 1.5), 0); t = gaussian_filter(d, .7) - d0; duz = -1.1 + 1.5 * fbm(X, Z, 19, 3, 103) + .7 * np.round(1.6 * n2) * .5 + 1.5 * smooth(-9, 0, t) - 1.6 * smooth(6, 0, d); q = o.get('dik', 5.) * (1 + .5 * fbm(X, Z, 33, 2, 104))
+        dolgu = gaussian_filter(np.maximum(H, 0), 7.); H = np.where(ic, np.maximum(H, dolgu), H); fark = np.where(kara & (d0 > .8), np.where(t < 0, np.minimum(duz, H), np.minimum(H, .7 + t * q)) - H, 0).astype('f4') + np.where(ic, H - s.H[::k, ::k], 0).astype('f4')
+        if k > 1: g = (np.arange(s.n) + .5) / k - .5; fark = map_coordinates(fark, np.meshgrid(g, g, indexing='ij'), order=1, mode='nearest').astype('f4')
+        s.H = s.H + fark
     def is_resif(s, o):
         """su yüzüne çıkan küçük kayalar: kıyıya uz metre içinde serpilir; 'bos' yollardan uzak durur"""
         r = np.random.default_rng(o.get('tohum', 9)); H = s.H[::4, ::4] if s.n == 4096 else s.H[::2, ::2]; d = 4.; su = H < 0; u = distance_transform_edt(su) * d; a, b = o['uz']; k = (u > a) & (u < b); X, Z = np.meshgrid(*(np.arange(1024) * d + d / 2 - YARI,) * 2); k &= np.hypot(X, Z) < 1950
         for y in o.get('bos', []): k &= yol_uz(X.astype('f4'), Z.astype('f4'), np.array(y['yol'], float))[0] > y['m']
         w = np.exp(-u / (b * .45)) * k * (.15 + np.maximum(fbm(X.astype('f4'), Z.astype('f4'), 210, 3, 91) + .15, 0)); w = w.ravel().astype('f8'); q = r.choice(w.size, o['sayi'], p=w / w.sum(), replace=False)
+        dn = math.radians(o.get('dogrultu', 12))  # kayaların uzandığı yön: hepsi katmanların doğrultusunda
         for e in q:
-            x, z = X.ravel()[e] + r.uniform(-2, 2), Z.ravel()[e] + r.uniform(-2, 2); R = 3 + 11 * r.random() ** 2.2; ust = r.uniform(-.8, 1.0) + R * .22 * r.random(); a, dl = s.kes(x - R * 3 - 9, z - R * 3 - 9, x + R * 3 + 9, z + R * 3 + 9); t = r.random() * 3.1; dx, dz = a.X - x, a.Z - z; g = np.hypot((dx * math.cos(t) + dz * math.sin(t)) / (1 + .9 * r.random()), -dx * math.sin(t) + dz * math.cos(t)); n = fbm(a.X, a.Z, R * 1.1, 3, int(e) % 5000); h = ust + .35 * R * n - np.maximum(g + .5 * R * n - R * .55, 0) * 1.3; s.H[dl] = ymax(a.H, h, 1.).astype('f4')
+            x, z = X.ravel()[e] + r.uniform(-2, 2), Z.ravel()[e] + r.uniform(-2, 2); R = 3.5 + 12 * r.random() ** 1.9; ust = r.uniform(-1.2, 1.4) + R * .26 * r.random(); p = R * 3.4 + 10; a, dl = s.kes(x - p, z - p, x + p, z + p); t = dn + r.normal(0, .22); dx, dz = a.X - x, a.Z - z; u, v = dx * math.sin(t) - dz * math.cos(t), dx * math.cos(t) + dz * math.sin(t); uz = r.uniform(1.4, 2.8)
+            kr = yuz2_alan(a.X, a.Z, R * .55, int(e) % 971, 1.5) + .15; ki = yuz2_alan(a.X, a.Z, R * .2 + .8, int(e) % 971 + 3, 1.3) + .2; g = np.hypot(u / uz, v) / R + .55 * kr + .20 * fbm(a.X, a.Z, R * .8, 3, int(e) % 5000); h = ust + R * (.30 * kr + .10 * ki) + (v / R) * .10 * R - np.maximum(g - .35, 0) * R * 1.25; s.H[dl] = ymax(a.H, np.maximum(h, -30), .7).astype('f4')
     def is_deniz(s, o):
         """su altı: kıyıdan uzaklaştıkça iner; dik kıyının önü dik, kumsalın önü sığ. egimler: [x, z, yarıçap, eğim]"""
         k = max(1, s.n // 2048); H = s.H[::k, ::k]; d1 = s.d * k; su = H < 0; d, (iy, ix) = distance_transform_edt(su, return_indices=True); d = (d * d1).astype('f4'); g = gaussian_filter(np.maximum(H, 0), 7 / d1); e = np.hypot(*np.gradient(g, d1)).astype('f4'); eg = np.clip(gaussian_filter(e[iy, ix], 16 / d1) * o.get('egim', 1.1), o.get('enaz', .09), o.get('encok', 1.5)); del iy, ix, e, g; X, Z = s.X[::k, ::k], s.Z[::k, ::k]
         for x, z, r, v in o.get('egimler', []): w = np.exp(-((X - x) ** 2 + (Z - z) ** 2) / (r * r)); eg = eg * (1 - w) + v * w
-        D = o.get('derin', 34) * (1 + .18 * fbm(X, Z, 420, 3, 71)); z = -D * (1 - np.exp(-eg * d / D)); z = z * (1 + .16 * fbm(X, Z, 46, 3, 72)); z = np.where(su, np.minimum(z, -.05), 0).astype('f4')
+        D = o.get('derin', 34) * (1 + .18 * fbm(X, Z, 420, 3, 71)); z = -D * (1 - np.exp(-eg * d / D)); z = z * (1 + .16 * fbm(X, Z, 46, 3, 72)); z = np.where(su, np.minimum(np.minimum(z, np.maximum(H, -D)), -.05), 0).astype('f4'); zs = gaussian_filter(z, 9.); a_ = smooth(-7, -15, z); z = z * (1 - a_) + zs * a_  # derinde kırışıksız: dip görünmez, üçgen yemesin
         if k > 1: z = np.asarray(map_coordinates(z, np.meshgrid((np.arange(s.n) + .5) / k - .5, (np.arange(s.n) + .5) / k - .5, indexing='ij'), order=1, mode='nearest'), 'f4')
         s.H = np.where(s.H < 0, np.minimum(z, -.04), s.H)
     def is_kanal(s, o):
