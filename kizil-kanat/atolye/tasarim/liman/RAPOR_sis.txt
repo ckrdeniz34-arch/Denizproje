@@ -1,0 +1,104 @@
+===== ad4d31c5d5c939a6f liman sis
+--- dosyalar
+[
+"/home/user/Denizproje/kizil-kanat/js/27-sis.js",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/BUTCE_SIS.md",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/sina.js",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/oturum.cjs",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/alet.js",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/sahneler.js",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/denet.js",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/say.js",
+"/home/user/Denizproje/kizil-kanat/atolye/sis/gokyap.py",
+"/home/user/Denizproje/kizil-kanat/atolye/KAYNAK.md (one line appended: source and licence of the new sky)",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_10-cizer.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_12-gok.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_13-arazi_sis.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/yama_14-su.md",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/NOT_sis.txt",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/ust/veri/gok_sis.kkv",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/ust/veri/gok_sis.png",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/ust/veri/gok_sis_k.png"
+]
+--- ozet
+The sea of fog and the beam are finished (js/27-sis.js, 320 lines, 71 KB, 27 KB gzip). The interrupted attempt had nearly all of it done. I checked it, fixed what was open and made the final pictures.
+
+WHAT EXISTS
+- **Fog:** a ray-marched volume at half size with its own temporal accumulation. The top is a four-level map (1.5 m texels near the player, 96 m at the horizon). It has long shadows of stacks and towers, gold rims, thinning at rocks and in their lee, and rocks, houses, ships and water under it lose the sun.
+- **Heights:** top at 34 m on the open sea and 17 m in the anchorage, so masts stand out.
+- **Furrow map:** dragon, wings, fireballs, explosions and ships push the fog; it closes in 8 s. Six holes at once, and a named hole can move.
+- **Beam:** has the dragon's shadow in it, lights rocks and ships, and dazzles when you look into it. She stays readable inside it.
+- **Lamps and home flight:** up to 96 lanterns; golden fog for the way home.
+- **Core:** runs in node without WebGL; `tepe` costs 0.14 microseconds.
+
+COST (estimate, not measured on a phone)
+| Level | million reads per frame | ms |
+|---|---|---|
+| Y (A16) | 9.9-14.0 | 0.7-1.0, beam up to +0.2 |
+| O (A14) | 5.5-6.7 | 0.5-0.6 |
+| D (A12) | 4.8-6.0 | 0.6-0.7 |
+
+With the beam in the picture the worst case on Y is about 1.2 ms, slightly over the 1.1 ms in LIMAN.md; the governor takes samples away. Measured neighbour, same target, software renderer: fog over the whole picture 57 ms, breath 44 ms. Memory 19 / 16 / 15 MB. Download: only the new sky picture (4.3 MB raw, 0.6 MB more than the old one).
+
+FIXED IN THIS ROUND
+- The carried egg's light no longer turns half the picture green; the flame inside the fog reads better.
+- Shore foam no longer shines through fog as a white wire.
+- The sun left one white dot in thick fog; gone.
+- The warm-up error 0x502 came from the film lens in js/52-film.js; cured in yama_10 #5 and #6.
+- Two textures were born during play (one of them on map gol too); all targets are now made at load.
+
+TESTED
+- Whole mission by the bot in the real page, title to title: no errors, no late programs, nothing created on the GPU after the first second.
+- Map gol with all harbour patches: 6 of 334,836 pixels differ, by at most 1/255.
+- Both ran on the 94 patches of 05:52. The film author's patches of 06:10-06:15 fit and the harbour test page ran with them, but they were not in those two runs.
+
+USE: `await KK.Sis.yukle(true)` when the map loads (yama_33-gorev.md already does it), `KK.Sis.birak()` when leaving it. All calls are in the file header and in NOT_sis.txt.
+--- resimler
+[
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/1_sis.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/2_huzme.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/3_patlama_kasaba_altin.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/4_sisten_cikis.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/5_serit_15m.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/6_yumurta_kopuk.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/7_duzey_O.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/8_duzey_D.jpg",
+"/tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/son/9_oyunda.jpg"
+]
+--- dene
+All from /home/user/Denizproje/kizil-kanat; S = /tmp/claude-0/s/783266936784/scratchpad/ej
+1. Core without a screen (1 s): node atolye/sis/sina.js   must end with "kusur yok"
+2. Overlay with everybody's patches: bash S/liman/sis/ust_kur.sh
+3. Open page: node atolye/sis/oturum.cjs --ad a &   (ready in 6-10 s; --duzey 0|1|2)
+   Then write is.js, for example:  await tabaka('a.jpg', [['delik', SAH.delik], ['huzme', () => huzS('', 'golge', 7)], ['bas', ucS('basla', .2, null, 8)]]); return 'tamam';
+   cat atolye/sis/sahneler.js is.js > gonder.js; atolye/sira.sh node atolye/sis/oturum.cjs yolla --kod gonder.js
+   Pictures land in S/liman/sis/r/. Close with: node atolye/sis/oturum.cjs kapat --ad a
+4. Audit of programs, samplers, late textures and memory (35 s): in the same session send atolye/sis/denet.js followed by  return await sisDenet();
+5. Whole game, title to title (about 11 minutes): node atolye/savas/tamoyun_liman.cjs <folder> --ust S/liman/sis/ust --ciz 40 --her 90 --sure 2400
+6. Map gol with and without the patches: S/liman/sis/golcift.sh, result in S/liman/sis/golcift.log (2 minutes)
+--- zayif
+- **No measurement on a real phone.** The milliseconds are estimates from counted reads; a first look on the user's iPhone is needed. If it is slow, lower `adim` in KK.Sis.AYAR first, then `huz`.
+- **Big holes and hard cuts:** the first 5 or so frames show a fine hatch at the hole's edge; it is gone after 18 frames. Level D keeps slightly stepped edges.
+- **No separate fog in the hill valleys** (LIMAN.md section 2, site `tepeler`): only light haze there.
+- **Harbour reflections:** the reflected fog counts with 34 m although the top lies at 17 m there, so reflections are a little duller than they should be.
+- **The dragon's shadow is larger than life on purpose** (virtual lamp 130 m behind her).
+- **Not mine, coast mesh:** away from the main lane, rocks closer than about 40 m show straight polygon edges against the fog (camera -640, 17, 760; picture 12 in 2_huzme.jpg, left). In the four spots I checked on the main lane it does not show.
+- After the newest film patches (06:10-06:15) one more full play is worth doing.
+--- sozlesme
+PATCHES, all four needed; without yama_10 there is no fog. Your one command applies them in the right order together with everybody else's: node /tmp/claude-0/s/783266936784/scratchpad/ej/liman/gorev/ust_kur.cjs --yaz 1   (last check 06:16: 99 patches, 15 files, all fit)
+1. yama_10-cizer.md, 6 pieces: call list after the main pass, smoke share of the temporal filter; #5 and #6 warm up into the current history target
+2. yama_12-gok.md, 1 piece: HAVA.sis (clear air above the fog, no cotton clouds, wind from the south-west)
+3. yama_13-arazi_sis.md, 4 pieces, after yama_13-arazi.md
+4. yama_14-su.md, 14 pieces: harbour water, calm bay, reflections through the fog, foam, no mirror pass while the water is hidden. #14 (targets made at load) applies to every map.
+
+SKY FILES the tool does not copy; do it by hand:
+cp /tmp/claude-0/s/783266936784/scratchpad/ej/liman/sis/ust/veri/gok_sis* /home/user/Denizproje/kizil-kanat/veri/
+They exist only in the scratch folder. The recipe is in atolye/sis/gokyap.py (setting C). CC0, source line added to atolye/KAYNAK.md. The old sky also works, only greyer.
+
+WHAT OTHERS MUST KNOW (details in NOT_sis.txt)
+- While the fog is on, KK.U.uArz.value is a render target without `.image`: read heights from KK.Arazi.yuk.
+- Draw order in the scene `hacim`: shimmering air 30, fog 32, lamps 33, flames and smoke 38-45. Something that must stay behind the fog goes below 32.
+- Own particles take their light from KK.GL.isikV and call sis(c, P); then they sit in the fog correctly.
+- `gizli` leaves out the beam and the player's own breath; js/36-liman.js handles both.
+- Big holes only through `delik` (same name = same hole, it moves). Small pushes through `it`; dragon, fireballs, ships and 'patladi' do it by themselves.
+- For the film author: `doldur()` at cuts that jump in time, `altin(k, sn)` for the way home, `huzmeTut(p, sn)` to let the beam follow a point.

@@ -22,5 +22,5 @@ Measured neighbour, same half-size target, same minute, software renderer: the b
 
 - Saved elsewhere: no mirror pass while the water is hidden (`KK.Sis.suGor()`, patch of 14-su.js). That is most of the flight above the fog.
 - Governor: every step of `KK.Kalite.adim` takes one sample away (at most 4, never below 5), the beam loses 2 of its samples from step 3 on.
-- Memory: 512² x 2 + 1024² (sun map with fog) + 256² x 2 + half size x 4 targets: about 19 MB on Y, 16 on O, 15 on D. Nothing is created during play (`await sisDenet()` in atolye/sis/denet.js proves it); at most 4 textures per program of its own, water stays at 16.
+- Memory: 512² x 2 + 1024² (sun map with fog) + 256² x 2 + half size x 4 targets: about 19 MB on Y, 16 on O, 15 on D. Nothing is created during play (`await sisDenet()` in atolye/sis/denet.js proves it; so does a whole mission in the real page, title to title, 26 Dec 06:20: 0 textures, buffers, targets or programs after the first second); at most 4 textures per program of its own, water stays at 16.
 - Download: nothing (noise is made at load in 0.4 s, sliced; the 3D noise is the one of the breath).
