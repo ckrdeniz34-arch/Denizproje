@@ -10,7 +10,7 @@
 
   /* ==================== SAYILAR ==================== */
   const A = {
-    okcu: { fark: 240, en: 20, uzak: 170, nisan: .9, yayil: .45, ara: [3, 4], hiz: 62, sapma: [2.4, .03], korku: 12 },
+    okcu: { fark: 240, en: 20, uzak: 170, nisan: .9, yayil: .45, ara: [3.2, 4.4], hiz: 62, sapma: [2.8, .034], korku: 12 },
     // menzil, en yakın, çıkrık, nişan, son kilit (sn), doldurma, mermi hızı, dönüş (rad/sn), sapma [taban m, metre başına], yukarı/aşağı sınır
     balista: { menzil: 420, en: 13, kur: 1.2, nisan: 1, kilit: .2, doldur: 3.5, hiz: 120, don: 1.7, sapma: [.5, .0045], ust: 1.25, alt: -.6, can: 60, r: 2.3, mermi: 'civata' },
     kucuk: { menzil: 250, en: 11, kur: 1.3, nisan: 1.05, kilit: .22, doldur: 4.2, hiz: 105, don: 1.5, sapma: [.8, .007], ust: 1.2, alt: -.3, can: 50, r: 1.8, mermi: 'kucuk' },
@@ -183,8 +183,8 @@
   };
   // yeni kavganın ilk civatası burnunun önünden geçer: sapma, atış çizgisi gövdeyi nereden gelirse gelsin kesmeyecek yana verilir
   const ilkIska = D.ilkIska = (k, u, on, yan) => { const L = uz3(O.v.x, 0, O.v.z) || 1, fx = O.v.x / L, fz = O.v.z / L, dx = O.p.x - u.x, dz = O.p.z - u.z, a = dx * fx + dz * fz, b = -dx * fz + dz * fx, y = a * b > 0 ? -yan : yan; k.hx = fx * on - fz * y; k.hz = fz * on + fx * y; k.hy = 2.5 + R() * 1.5; };
-  // nişan çizgisi ve parıltı: önce ince kehribar, doldukça parlar; kilitlenince kızıl ve uçta metal parıltısı
-  const nisanCizgi = D.nisanCizgi = (u, yo, eg, d, s, kilit, kalin) => { const C = KK.SavasCiz, ce = Math.cos(eg), x = Math.sin(yo) * ce, y = Math.sin(eg), z = -Math.cos(yo) * ce, L = Math.min(d + 5, 520), g = kilit ? 13 : 2.4 + 4.2 * s, p = s < .22 ? 1 - s / .22 : kilit ? 1 : 0; C.serit(u.x + x * 2, u.y + y * 2, u.z + z * 2, u.x + x * L, u.y + y * L, u.z + z * L, (kilit ? .13 : .08) * (kalin || 1), g, g * (kilit ? .11 : .44), g * .05); if (p > 0) C.isilti(u.x, u.y, u.z, M.clamp(d * .042, .7, 9) * (.55 + .45 * p), 10 * p, (kilit ? 3 : 6.5) * p, (kilit ? 1.2 : 2.8) * p); }; // boyu uzaklıkla: ekranda hep küçük bir metal parıltısı
+  // nişan çizgisi ve parıltı: balistadan kehribar çıkar, ejderhaya varmadan söner (ekranı boydan boya kesmesin); atışa yaklaştıkça hızlı atar, kilitlenince kızarır ve uçta metal parıltısı çakar
+  const nisanCizgi = D.nisanCizgi = (u, yo, eg, d, s, kilit, kalin) => { const C = KK.SavasCiz, ce = Math.cos(eg), x = Math.sin(yo) * ce, y = Math.sin(eg), z = -Math.cos(yo) * ce, L = Math.min(d * .94, 480), at = kilit ? 1 : .62 + .38 * Math.sin(TAU * (2.2 * s + 3.4 * s * s)), g = (kilit ? 13 : 3 + 5 * s) * at, p = s < .22 ? 1 - s / .22 : kilit ? 1 : 0; C.serit(u.x + x * 2, u.y + y * 2, u.z + z * 2, u.x + x * L, u.y + y * L, u.z + z * L, (kilit ? .15 : .11) * (kalin || 1), g, g * (kilit ? .11 : .44), g * .05, 1); if (p > 0) C.isilti(u.x, u.y, u.z, M.clamp(d * .042, .7, 9) * (.55 + .45 * p), 10 * p, (kilit ? 3 : 6.5) * p, (kilit ? 1.2 : 2.8) * p); }; // boyu uzaklıkla: ekranda hep küçük bir metal parıltısı
   const mancinikAdim = (k, w) => {
     const a = k.a, dx = O.p.x - k.x, dy = O.p.y - k.y, dz = O.p.z - k.z, d = uz3(dx, dy, dz); k.t += w; if (D.baris || O.olu || !S.acik) return; if (k.durum === 0) { if (d < k.menzil && d > a.en) { k.durum = 1; k.t = -R() * 1.5; } return; } if (d > k.menzil * 1.1) { k.durum = 0; k.kur = Math.max(0, k.kur - w); return; }
     const f = M.angDiff(k.ny, yonu(dx, dz)); k.ny += M.clamp(f, -.5 * w, .5 * w); if (k.durum === 3) { if (k.t > a.doldur * D.yavas) { k.durum = 1; k.t = -R(); } return; }

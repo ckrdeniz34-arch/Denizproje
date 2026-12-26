@@ -85,6 +85,25 @@ def levha(L, v, uc, sec, yan, duzey_sec):
             if r is None: continue
             q = np.array(seyrek_levha(K_, M, r, c, n0)); D[i].append(q[:, ::-1] if cev else q)
     return V, F, UV, ada, n, [np.concatenate(q) if q else [] for q in D]
+def yaprak(L, v, uc, ilk, K_, yan, duzey_sec):
+    """Kuyruk yaprağı: yatık, ince, dış kenarı tırtıklı. Sütunlar: iç kenar, yan oranları, dış kenar; halkalar dış kenarın girinti çıkıntısına göre seçilir. Üst ve alt yüz ayrı ada; UV yaprağın kendi düzleminde gerçek en x boy (m)."""
+    C = np.array([v[k].mean(0) for _, k in L]); A = v - v.mean(0); ez = bir(C[-1] - C[ilk]); A = A - (A @ ez)[:, None] * ez; ex = np.linalg.svd(A, full_matrices=False)[2][0]; ex = ex * np.sign(ex[0] * v[:, 0].mean()); n_ = bir(np.cross(ez, ex)); n_ = n_ * np.sign(n_[1]); ey = np.cross(n_, ex)
+    def kenar(k): s = (v[k] - v.mean(0)) @ ex; return int(s.argmin()), int(s.argmax())
+    ab = [kenar(k) for _, k in L]; dis = np.array([v[k][b] for (_, k), (a, b) in zip(L, ab)]); ic = np.array([v[k][a] for (_, k), (a, b) in zip(L, ab)]); O = []
+    for i in egri_sec(dis, np.linalg.norm(dis - ic, axis=1), K_, ilk)[:-1]:
+        p = v[L[i][1]]; a, b = ab[i]; k = len(p); s = p @ ex; r = []
+        for y in ([(a + j) % k for j in range((b - a) % k + 1)], [(a - j) % k for j in range((a - b) % k + 1)]): q = np.maximum.accumulate((s[y] - s[a]) / max(s[b] - s[a], 1e-9)); r.append(np.stack([np.array([np.interp(t, q, p[y][:, c]) for c in range(3)]) for t in yan]))
+        if ((r[0] - r[1]) @ n_).mean() < 0: r = r[::-1]
+        O.append((p[a], r[0], r[1], p[b]))
+    cik = []; D = [[], [], []]; n0 = 0
+    for yuz in (0, 1):
+        S = np.array([np.concatenate([o[0][None], o[1 + yuz], o[3][None]]) for o in O]); K_, M = S.shape[:2]; V = np.concatenate([S.reshape(-1, 3), np.repeat(uc[None], M - 1, 0)]); F = []
+        for i in range(K_ - 1):
+            for j in range(M - 1): a, b, c, d = i * M + j, i * M + j + 1, (i + 1) * M + j, (i + 1) * M + j + 1; F += [(a, b, d), (a, d, c)] if np.linalg.norm(V[a] - V[d]) <= np.linalg.norm(V[b] - V[c]) else [(a, b, c), (b, d, c)]
+        F = np.array(F + [((K_ - 1) * M + j, (K_ - 1) * M + j + 1, K_ * M + j) for j in range(M - 1)]); cev = (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]).sum(0) @ n_ > 0) != (yuz == 0); F = F[:, ::-1] if cev else F; UV = np.stack([V @ ex * (1 if yuz == 0 else -1), V @ ey], 1); UV[-(M - 1):, 0] += (np.arange(M - 1) - (M - 2) / 2) * .002; cik.append((V, F + n0, UV, ort_normal(V, F), np.full(len(V), yuz)))
+        for i, (r, c) in enumerate(duzey_sec(K_, M)): q = np.array(seyrek_levha(K_, M, r, c, n0)); D[i].append(q[:, ::-1] if cev else q)
+        n0 += len(V)
+    V, F, UV, n, ada = [np.concatenate(q) for q in zip(*cik)]; return V, F, UV, ada, n, [np.concatenate(q) for q in D]
 def goz(L, v, merkez, S):
     """Göz: ön yarı küre + biraz arkası; UV bakış ekseni çevresinde açılır (merkez .5: göz bebeği)."""
     t = np.array([x for x, _ in L]); hal = [np.abs(t - x).argmin() for x in (.05, .10, .16, .23, .31, .40, .52)]; M = 12; P = np.array([v[L[i][1]][(np.arange(M) * len(L[i][1])) // M] for i in hal]); uc = v[np.argmin(np.abs(0 - np.array([0])))]; return P
@@ -98,7 +117,7 @@ def yap(yol=None):
         else: ilk = 0
         yog = 1.
         if tip == 11 and boy > 1.2:  # kuyruk yaprağı
-            sec = egri_sec(C, r * 2, 11, ilk); R = levha(L, v, uc, sec[:-1], (.28, .72), lambda K, M: [(bol_es(K - 1, 4), [0, 1, 3]), (bol_es(K - 1, 2), [0, 3]), ([0, K // 2], [0, 3])]); yog = 1.0
+            R = yaprak(L, v, uc, ilk, 19, (.18, .48, .80), lambda K, M: [(bol_es(K - 1, 9), [0, 2, M - 1]), (bol_es(K - 1, 4), [0, M - 1]), ([0, K // 2], [0, M - 1])]); yog = 1.65  # oyunda kameraya en yakın yer
         elif tip == 11:
             K_ = 6 if boy > .42 else 5 if boy > .26 else 4 if boy > .17 else 3; sec = egri_sec(C, r * 1.5, K_, ilk); bu = boy > .42; or_ = boy > .26; R = levha(L, v, uc, sec[:-1], (.30, .72) if bu else (.5,), lambda K, M: [(bol_es(K - 1, 2 if bu else 1), [0, 1, M - 1] if or_ else [0, M - 1]), ([0, K // 2] if bu else [0], [0, M - 1]) if or_ else ([0], [0, M - 1]) if boy > .15 and no % 2 == 0 else (None, None), ([0], [0, M - 1]) if bu else (None, None)]); yog = 1.1
         elif tip == 15:

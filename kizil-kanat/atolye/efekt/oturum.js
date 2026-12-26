@@ -1,0 +1,40 @@
+/* Efekt denemeleri için sayfa içi yardımcılar (oyuna girmez). Açık oturumda bir kez okunur, sonra sahneler saniyeler içinde yeniden çekilir:
+     export FILM_CALISMA=<klasör>; node atolye/film/oturum.cjs --ad ates --sure 14400 &                       dünya bir kez yüklenir
+     node atolye/film/oturum.cjs yolla "await yenile('atolye/efekt/oturum.js')" --ad ates                      bu dosya
+     node atolye/film/oturum.cjs yolla "await atesYenile(); return await sahne('nefes', 'a.png')" --ad ates    17, 18, 19 yeniden okunur, sahne çekilir
+   sahne(ad, dosya, { oran }) sahneler: aşağıda SAH. Resimler gerçek oyun kamerasıyla, 60 Hz eşit adımlarla, zamansal yumuşatma açık çekilir */
+(function () {
+  const KK = window.KK, A = KK.Ana, E = () => KK.Efekt, P = () => KK.Parcacik, D2 = Math.PI / 180, Y = (x, z) => Math.max(KK.Arazi.yuk(x, z), 0);
+  const bitir = () => { const g = KK.C.r.getContext(); g.finish(); }, b64 = async c => { const b = await new Promise(r => c.toBlob(r, 'image/png')), u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+  // modülleri yeniden oku: eskisinin ağları sahnelerden, sistemleri döngüden düşer
+  // is: çalışma kopyalarının klasörü (içinde 17.js, 18.js, 19.js; olmayanı js/ altından okunur)
+  window.atesYenile = async is => { const e = KK.Efekt, y = KK.Yangin; if (e.temizle) e.temizle(); if (y.temizle) y.temizle(); if (KK.Gorev.aktif) { KK.Gorev.aktif = false; KK.Oyun.kip = 'baslik'; } for (const s of A.liste) if (s.ad === 'efekt' || s.ad === 'yangin') { s.adim = null; s.ciz = null; } for (const s in KK.C.sahne) for (const o of [...KK.C.sahne[s].children]) if (o.name === 'ates' || ESKI.some(q => o.material && (o.material.vertexShader || '').includes(q))) KK.C.sahne[s].remove(o);
+    for (const [n, f] of [['17', 'js/17-parcacik.js'], ['18', 'js/18-efekt.js'], ['19', 'js/19-yangin.js']]) { let k = null; if (is) { const c = await fetch('/' + ('../../../../' + is.replace(/^\//, '')).replace(/\//g, '%2F') + '%2F' + n + '.js?' + Math.random()); if (c.ok) k = await c.text(); } if (k) (0, eval)(k + '\n//# sourceURL=' + n + '.js'); else await window.yenile(f); }
+    await KK.Efekt.yukle(); KK.Yangin.kur(); return 'tazelendi ' + (KK.hatalar || []).length; };
+  const ESKI = ['uniform vec4 uYn; uniform float uIsikN', 'in vec4 b0, b1, b2, b3; uniform float uT', 'in vec4 a0, a1, a2, a3; out vec2 vUv;', 'uniform vec4 uZer', 'out vec2 vQ; flat out vec4 vI', 'in vec4 aK; out vec2 vK', 'uniform vec4 uH0['];
+  { const s0 = A.sistem; if (!A.liste) { A.liste = []; A.sistem = o => { A.liste.push(o); return s0(o); }; } }
+  const S = window.AT = { k: [] };
+  S.ac = (sut, w, h) => { S.sut = sut; S.w = w; S.h = h; S.k = []; };
+  S.karo = (yazi, r) => { const c = KK.C.r.domElement, q = document.createElement('canvas'), o = c.width / KK.C.w; q.width = S.w; q.height = S.h; const x = q.getContext('2d'); bitir(); r = r || [0, 0, KK.C.w, KK.C.h]; x.imageSmoothingQuality = 'high'; x.drawImage(c, r[0] * o, r[1] * o, r[2] * o, r[3] * o, 0, 0, S.w, S.h); if (yazi) { x.font = '12px sans-serif'; x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 3; x.strokeText(yazi, 5, 14); x.fillText(yazi, 5, 14); } S.k.push(q); };
+  S.yaz = async ad => { const n = S.k.length, sut = Math.min(S.sut, n), q = document.createElement('canvas'); q.width = sut * S.w; q.height = Math.ceil(n / sut) * S.h; const x = q.getContext('2d'); S.k.forEach((k, i) => x.drawImage(k, i % sut * S.w, (i / sut | 0) * S.h)); await window.yazDosya(ad, await b64(q)); return q.width + 'x' + q.height; };
+  // çizimle yürüt: n adım, son 'oku' tanesi çizilir (kamera elle ise kam() her adımda)
+  S.git = (n, oku, her) => { oku = oku === undefined ? 5 : oku; for (let i = 0; i < n; i++) { if (her) her(i); A.adim(1 / 60); if (i >= n - oku) A.ciz(1, 1 / 60); } };
+  // gerçek uçuş: düşman yok, gerçek kamera
+  S.uc = o => { if (KK.Film && KK.Film.oynuyor && KK.Film.dur) KK.Film.dur(); if (KK.Oyun.kip !== 'serbest' || !KK.Gorev.aktif) { KK.Oyun.kip = 'serbest'; KK.Oyun.bolum = 'gol'; KK.Gorev.basla('gol', { serbest: true }); } if (KK.Hud.goster) KK.Hud.goster(false); KK.Dusman.baris = true; KK.Kamera.kip = 'takip'; KK.Savas.acik = true; const Q = KK.Oyuncu; Q.can = Q.azami; Q.kor = 1; Q.olu = false; KK.Girdi.bot = S.bot = { x: 0, y: 0, alev: false, hiz: false, fren: false, top: false }; KK.Ucus.koy(o.x, o.y, o.z, (o.yon || 0) * D2, o.hiz === undefined ? 26 : o.hiz); KK.Kamera.takip(0); KK.Kamera.kes(); E().temizle(); KK.Yangin.temizle(); };
+  S.kor = () => { KK.Oyuncu.kor = 1; };
+  S.serbest = (x, y, z, bx, by, bz, fov) => { KK.Kamera.kip = 'serbest'; S.kam = [x, y, z, bx, by, bz, fov || 50]; Dene.bak(...S.kam); KK.C.kesme(); };
+  S.boyut = (o, t) => KK.C.boyut(852, 393, o || 1.45, t || o || 1.45);
+  // stüdyo: yalnız ejderha, gök, su (istenirse) ve efektler çizilir; kare beşte bir sürede çıkar. Biçim denemek için
+  let gizli = null, once = null; S.studyo = (ac, su) => { if (gizli) { for (const o of gizli) o.layers.enable(0), o._st && (o.onBeforeRender = o._st0), o.material.visible = true; gizli = null; KK.C.once.length = 0; for (const f of once) KK.C.once.push(f); } if (!ac) { KK.C.ayarla(KK.Kalite.DUZEY[KK.Kalite.duzey].c); return; } gizli = []; once = [...KK.C.once]; if (!su) KK.C.once.length = 0; for (const s of ['ana', 'uzakGolge', 'golge']) for (const o of KK.C.sahne[s].children) { if (!o.material) continue; const v = o.material.vertexShader || ''; if (o.name === 'ates' || /in uvec4 kb/.test(v) || o.renderOrder === 50 || su && o.renderOrder >= 60 && o.renderOrder < 62 || su === 2 && o.renderOrder < 16 && o.renderOrder > 11) continue; if (o.material.visible) { o.material.visible = false; gizli.push(o); } } KK.C.ayarla({ huzme: 0, dip: 0, uzak: 0 }); };
+  S.AG = () => KK.Oyuncu.e.agiz.p;
+  const alevli = o => i => { S.bot.alev = true; S.kor(); if (o) o(i); };
+  // yandan bakan kamera: ejderhanın yanında birlikte uçar
+  const yandan = (yan, geri, yuk, fov, ileri) => { const O = KK.Oyuncu, s = Math.sin(O.yon), c = Math.cos(O.yon); KK.Kamera.kip = 'serbest'; Dene.bak(O.p.x + c * yan - s * geri, O.p.y + yuk, O.p.z + s * yan + c * geri, O.p.x + s * (ileri === undefined ? 22 : ileri), O.p.y - 1, O.p.z - c * (ileri === undefined ? 22 : ileri), fov || 60); };
+  S.yandan = yandan;
+  const SAH = {
+    // oyuncunun gözünden: göl üstünde düz, güneşe karşı; dönüşte; asılı; suyu sıyırırken; kesilince
+    async nefes() { S.ac(2, 852, 393); S.uc({ x: 0, y: 30, z: 420, yon: 0 }); S.git(30, 0); S.git(75, 6, alevli()); S.karo('düz, 1.2 sn'); S.git(50, 6, alevli(() => { S.bot.x = .9; })); S.karo('sağa dönerken'); S.git(60, 6, alevli(() => { S.bot.x = 0; S.bot.fren = true; })); S.karo('asılı'); S.uc({ x: 0, y: 6, z: 300, yon: 0, hiz: 40 }); S.git(40, 0, () => { S.bot.y = -.25; }); S.git(70, 6, alevli(() => { S.bot.y = -.25; })); S.karo('suyu sıyırırken'); },
+    async yan() { S.ac(2, 852, 393); S.uc({ x: 0, y: 26, z: 420, yon: 0 }); S.git(30, 0); S.git(80, 0, alevli()); S.git(6, 6, alevli(() => yandan(-48, -8, 3, 52, 34))); S.karo('yandan'); S.git(6, 6, alevli(() => yandan(-14, -14, 2.5, 60, 16))); S.karo('ağızdan'); S.git(6, 6, alevli(() => yandan(9, -46, 1, 50, 6))); S.karo('önden'); S.bot.alev = false; S.git(18, 6, () => { S.bot.alev = false; yandan(-48, -8, 3, 52, 34); }); S.karo('kesildikten .3 sn sonra'); S.git(20, 6, () => yandan(-48, -8, 3, 52, 34)); S.karo('.63 sn'); S.git(30, 6, () => yandan(-48, -8, 3, 52, 34)); S.karo('1.1 sn'); },
+  };
+  S.SAH = SAH; window.sahne = async (ad, dosya, o) => { o = o || {}; const t0 = performance.now(); S.boyut(o.oran, o.tuval); KK.C.ayarla(KK.Kalite.DUZEY[o.duzey === undefined ? 2 : o.duzey].c); KK.Kalite.duzey = o.duzey === undefined ? 2 : o.duzey; if (!SAH[ad]) return 'sahne yok: ' + Object.keys(SAH); await SAH[ad](o); const b = await S.yaz(dosya); return b + ' ' + Math.round((performance.now() - t0) / 1000) + ' sn ' + JSON.stringify(P().say) + ' hata ' + (KK.hatalar || []).slice(0, 3).join(' | ').slice(0, 600); };
+})();

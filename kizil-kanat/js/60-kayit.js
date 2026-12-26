@@ -26,7 +26,7 @@
   KK.Ayar = { goruntu: -1, ses: 1, muzik: .8, hassas: 1, ters: false, solak: false, yardim: true, ekran: 0 }; const VARSAYILAN = Object.assign({}, KK.Ayar);
   const ID = (() => { let s = ''; const h = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (let i = 0; i < 6; i++) s += h[Math.floor(Math.random() * 36)]; return s; })();
   // seq: her yazışta artar; sil: bu sıraya kadarki kopyalar silinmiştir; kaz: { cihaz: topladığı kor }; biten: bitmiş ya da bırakılmış uçuşların numaraları (eski kopyaları geri gelmesin)
-  const bos = () => ({ v: 1, seq: 0, sil: 0, cihaz: ID, kaz: {}, bolum: {}, guc: {}, renk: 'kizil', surec: {}, biten: [], gordu: {}, ayar: {} });
+  const bos = () => ({ v: 1, seq: 0, sil: 0, cihaz: ID, kaz: {}, bolum: {}, guc: {}, renk: 'kizil', surec: {}, biten: [], gordu: {}, ayar: {}, iz: {} }); // iz: çökme bekçisinin (61-kalite.js) izi, { ekran imzası: {...} }; yalnız telefonun belleği kapalıyken kullanılır
   let doc = null, zam = 0, yaziyor = false, kirli = false, sure = 0, araniyor = false, sonAra = 0; const K = KK.Kayit = { v: bos(), hazir: null, tutuyor: true, hesap: false, bekle: 1500 };
   // ---- süzgeç ---- dışarıdan gelen her kopya buradan geçer: eksik, eski ya da bozuk alan oyunu düşürmez
   const tamam = K.tamam = d => {
@@ -34,10 +34,10 @@
     if (isO(d.kaz)) for (const k in d.kaz) { const n = Math.floor(say(d.kaz[k], 0)); if (n > 0) f.kaz[k] = n; } if (isO(d.guc)) for (const k in KK.GUC) { const n = Math.floor(say(d.guc[k], 0)); if (n > 0) f.guc[k] = Math.min(3, n); }
     if (isO(d.bolum)) for (const b in d.bolum) { const o = d.bolum[b]; if (!isO(o)) continue; const m = {}; if (isO(o.madalya)) for (const a in o.madalya) if (o.madalya[a]) m[a] = 1; f.bolum[b] = { bitti: Math.max(0, Math.floor(say(o.bitti === true ? 1 : o.bitti, 0))), yildiz: Math.min(3, Math.max(0, Math.floor(say(o.yildiz, 0)))), sure: Math.max(0, say(o.sure, 0)), madalya: m }; }
     if (Array.isArray(d.biten)) f.biten = d.biten.filter(n => typeof n === 'number').slice(-24); if (isO(d.surec)) for (const b in d.surec) { const o = d.surec[b]; if (isO(o) && typeof o.no === 'number' && !f.biten.includes(o.no)) f.surec[b] = { no: o.no, asama: say(o.asama, 0), sn: say(o.sn, 0), z: say(o.z, 0), veri: o.veri === undefined ? null : o.veri }; }
-    if (isO(d.gordu)) for (const a in d.gordu) if (d.gordu[a]) f.gordu[a] = 1; if (isO(d.ayar)) for (const a in VARSAYILAN) if (typeof d.ayar[a] === typeof VARSAYILAN[a] && d.ayar[a] === d.ayar[a]) f.ayar[a] = d.ayar[a]; return f; };
+    if (isO(d.iz)) for (const a of Object.keys(d.iz).slice(0, 8)) if (isO(d.iz[a])) f.iz[a] = d.iz[a]; if (isO(d.gordu)) for (const a in d.gordu) if (d.gordu[a]) f.gordu[a] = 1; if (isO(d.ayar)) for (const a in VARSAYILAN) if (typeof d.ayar[a] === typeof VARSAYILAN[a] && d.ayar[a] === d.ayar[a]) f.ayar[a] = d.ayar[a]; return f; };
   // ---- birleştirme ---- a: bu telefon, b: öteki kopya. Sıra değişse de sonuç aynı içeriktir; yalnız zevk işleri (renk, ayar) son yazılandan gelir, ekran yönü ile görüntü düzeyi bu telefonunkidir
   const birles = K.birles = (a, b) => {
-    const y = a.seq >= b.seq ? a : b, e = y === a ? b : a, m = kopya(y); m.cihaz = a.cihaz; for (const k in e.ayar) if (!(k in m.ayar)) m.ayar[k] = e.ayar[k]; for (const k of ['ekran', 'goruntu']) if (k in a.ayar) m.ayar[k] = a.ayar[k]; if (y.sil && e.seq <= y.sil) return m;
+    const y = a.seq >= b.seq ? a : b, e = y === a ? b : a, m = kopya(y); m.cihaz = a.cihaz; for (const k in e.ayar) if (!(k in m.ayar)) m.ayar[k] = e.ayar[k]; for (const k of ['ekran', 'goruntu']) if (k in a.ayar) m.ayar[k] = a.ayar[k]; m.iz = Object.assign({}, b.iz, a.iz); if (y.sil && e.seq <= y.sil) return m;
     for (const k in e.kaz) m.kaz[k] = Math.max(m.kaz[k] || 0, e.kaz[k]); for (const k in e.guc) m.guc[k] = Math.max(m.guc[k] || 0, e.guc[k]); for (const k in e.gordu) m.gordu[k] = 1; m.biten = [...new Set([...e.biten, ...y.biten])].slice(-24); m.sil = Math.max(a.sil, b.sil);
     for (const k in e.bolum) { const p = m.bolum[k], q = e.bolum[k]; if (!p) { m.bolum[k] = kopya(q); continue; } p.bitti = Math.max(p.bitti, q.bitti); p.yildiz = Math.max(p.yildiz, q.yildiz); p.sure = p.sure && q.sure ? Math.min(p.sure, q.sure) : p.sure || q.sure; Object.assign(p.madalya, q.madalya); }
     for (const k in m.surec) if (m.biten.includes(m.surec[k].no)) delete m.surec[k]; for (const k in e.surec) { const p = m.surec[k], q = e.surec[k]; if (m.biten.includes(q.no)) continue; if (!p || (q.asama > p.asama || q.asama === p.asama && q.sn > p.sn)) m.surec[k] = kopya(q); } m.seq = Math.max(a.seq, b.seq); return m; };
@@ -69,6 +69,7 @@
   K.surecYaz = (id, o) => { K.v.surec[id] = { no: o.no, asama: say(o.asama, 0), sn: Math.round(say(o.sn, 0)), z: Date.now(), veri: o.veri === undefined ? null : o.veri }; K.yaz(); };
   K.surecSil = (id, sus) => { const s = K.v.surec[id]; if (!s) return; K.v.biten = K.v.biten.concat(s.no).slice(-24); delete K.v.surec[id]; if (!sus) K.yaz(); };
   K.sil = () => { const s = K.v.seq, c = K.v.cihaz; K.v = bos(); K.v.cihaz = c; K.v.seq = s + 1; K.v.sil = s; if (KK.Oyun) KK.Oyun.yavrular = []; K.yaz(true); };
+  K.izYaz = (hemen, k, o) => { K.v.iz[k] = o; K.yaz(true); if (hemen) K.gonder(); };
   K.ayarla = (ad, d) => { if (!(ad in VARSAYILAN) || KK.Ayar[ad] === d) return; KK.Ayar[ad] = d; KK.yay('ayar', KK.Ayar); K.yaz(); };
   KK.gucDuzey = a => K.v.guc[a] | 0; KK.yavru = id => bit(K.v, id); KK.guc = a => { const g = KK.GUC[a]; if (!g) return 1; return g.carp[K.v.guc[a] | 0] * (a === 'kor' && bit(K.v, 'gol') ? 1.2 : 1); };
   // sayfa gizlenince bekleyen yazış hemen gider

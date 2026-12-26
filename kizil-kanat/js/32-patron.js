@@ -7,11 +7,11 @@
   const M = KK.M, S = KK.Savas, D = KK.Dusman, O = KK.Oyuncu, R = S.rast, uz3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
   const A = {
     ejderkiran: {
-      ad: 'Ejder Kıran', can: 690, evre2: .5, r: 5.2, menzil: 520, en: 24, don: 1.15,
+      ad: 'Ejder Kıran', can: 600, evre2: .5, r: 5.2, menzil: 520, en: 24, don: 1.15,
       // [birinci, ikinci evre]: kepenk kapalı kurulma, açılma, nişan, atıştan sonra açık kalma, tayfa yanınca sersemleme (sn)
-      kapali: [2.8, 2.2], acilma: [.5, .4], nisan: [2.2, 1.7], acik: [.9, .8], sersem: 3.6, kilit: .26,
+      kapali: [2.8, 2.2], acilma: [.5, .4], nisan: [2.2, 1.7], acik: [1.5, 1.2], sersem: 3.8, kilit: .26,
       hiz: 128, sapma: [.6, .004], yelpaze: 7 * Math.PI / 180, civata: ['dev', 'yelpaze'],
-      nefes: 1.25, top: 1, tayfa: 45, sabir: [180, 200], // sabir: bu kadar saniyeden sonra hasar yavaşça artar (ikinci sayı kadar sürede iki katına); vuramayan da takılıp kalmaz. nefes, top, tayfa: alevin ve topun hasar çarpanı; tayfası yanınca eklenen hasar
+      nefes: 1.25, top: 1, tayfa: 45, sabir: [85, 90], // sabir: bu kadar saniyeden sonra hasar yavaşça artar (ikinci sayı kadar sürede iki katına); vuramayan da takılıp kalmaz. nefes, top, tayfa: alevin ve topun hasar çarpanı; tayfası yanınca eklenen hasar
     },
     zincir: { sure: 2, cekim: 46, kopar: .4 },
   };

@@ -13,12 +13,14 @@
   const M = KK.M, T = THREE, D2 = Math.PI / 180, { sin, cos, abs, min, max, sqrt, exp, atan2, atan, tan } = Math, { clamp, lerp, smooth, damp } = M;
   /* ==================== AYAR TABLOSU (metre, derece, sn) ==================== */
   const A = {
-    uzak: { seyir: 18, hizli: 22, dalis: 18.5, asili: 20, viraj: 2.2, siyir: -2.8, tunek: 16, dusus: 22, sure: .42, esne: .06 },
+    uzak: { seyir: 18, hizli: 22, dalis: 18.5, asili: 20, viraj: 4.6, siyir: -2.8, tunek: 16, dusus: 22, sure: .42, esne: .06 },
     ust: { seyir: 5, hizli: 5.4, asili: 9, siyir: 2.7, tunek: 5.2, dusus: 7, sure: .45 },
     bak: { ileri: 22, ust: 1.0, siyir: 1.9, asili: .6, viraj: 2.4 },         // bakılan nokta: ejderhanın önü ve az üstü
     aci: { seyir: 48, hizli: 62, asili: 51, h0: 25, h1: 55, sure: .32 },
-    gec: { yon: .18, bak: .10, yunus: .2, yatis: .22, asiliYon: .24 }, yatis: .32, yunus: { yukari: .74, asagi: .88, asili: 19 },
+    gec: { yon: .18, bak: .10, yunus: .2, yatis: .22, asiliYon: .24 }, yatis: .35, yunus: { yukari: .74, asagi: .88, asili: 19 },
     kay: { pay: .27, sure: .40 },                     // takla ve savrulma: kamera bu payını hemen alır, kalanını sonra
+    alev: { yan: 5.4, ust: 3.3, asiliUst: .4, yakin: -1.4, ileri: 48, bak: -2.4, payan: 0, hedef: .3, ac: 10.5, kapa: 4, tut: .45 }, // alev püskürürken omuz üstünden: yana, yukarı, az yakına (m), bakılan noktanın uzaklığı; açılma ve kapanma hızı (1/sn), alev bitince bekleme (sn)
+    yumurta: { yan: 4.2, ust: -1.6, yakin: -2.2, bak: -1.7, hz: 1.6 }, // pençede yumurta varken az yandan ve alçaktan: yumurta görünsün
     parmak: { yaw: 2.85, yuk: .75, alt: -.95, bekle: .35, don: 3.4 },
     engel: { pay: 1.0, enAz: .2, hizli: 20, yavas: 2.0, su: .8, enHiz: 90, enDon: 6.3 },
     hedef: { pay: .17, sinir: .55, hz: 2 },
@@ -26,7 +28,7 @@
   };
   const V = () => new T.Vector3(), K = KK.Kamera = { AYAR: A, kip: 'serbest', hedef: null, sarsma: 1, sars: 0, bakY: 0, bakP: 0, kuruldu: false, oran: 1 };
   // takip durumu
-  const S = { yc: 0, tc: 0, rc: 0, tr: 0, trV: 0, D: 17, H: 4.2, F: 48, ox: 0, oy: 0, oz: 0, px: 0, py: 0, pz: 0, u: 1, uB: 0, w: 1, kal: 0, kalk: 0, bek: 9, ly: 0, lp: 0, t: 0, ix: 0, iy: 0, iz: 0, vx: 0, vy: 0, vz: 0, tk: 0, tkS: 0, cp: 0, cv: 0, bh: 0, bv: 0, kx: 0, ky: 0, kz: 0, lyo: 0, lto: 0, us: 1, fk: 0, tkH: 0, ilk: true, oldu: false };
+  const S = { yc: 0, tc: 0, rc: 0, tr: 0, trV: 0, D: 17, H: 4.2, F: 48, ox: 0, oy: 0, oz: 0, px: 0, py: 0, pz: 0, u: 1, uB: 0, w: 1, kal: 0, kalk: 0, bek: 9, ly: 0, lp: 0, t: 0, ix: 0, iy: 0, iz: 0, vx: 0, vy: 0, vz: 0, tk: 0, tkS: 0, cp: 0, cv: 0, bh: 0, bv: 0, kx: 0, ky: 0, kz: 0, lyo: 0, lto: 0, us: 1, fk: 0, tkH: 0, nf: 0, nfD: 0, nfV: 0, nfT: 0, nfY: 1, yu: 0, yan: 0, ilk: true, oldu: false };
   const S0 = Object.assign({}, S);
   // P, Q, F: bu adımın; eski: önceki adımın kamerası. Çizim ikisinin arasındadır
   const P = V(), Q = new T.Quaternion(), P0 = V(), Q0 = new T.Quaternion(), C = V(), L = V(), E1 = new T.Euler(0, 0, 0, 'YXZ'), Qt = new T.Quaternion(), it = { x: 0, y: 0, z: 0 }; let F = 48, F0 = 48;
@@ -57,6 +59,10 @@
     // uzaklık, yükseklik, görüş açısı
     let D = lerp(A.uzak.seyir, A.uzak.hizli, hb); D = lerp(D, A.uzak.dalis, O.dalis); D += A.uzak.siyir * si * (1 - .35 * hb) + A.uzak.viraj * sin(O.yatis) * sin(O.yatis) * (1 - f); D = lerp(D, A.uzak.asili, f); D += clamp(U.hizV * A.uzak.esne, -1.5, 1.9) * (1 - f); let H = lerp(A.ust.seyir, A.ust.hizli, hb); H = lerp(H, A.ust.siyir, si); H = lerp(H, A.ust.asili, f); let Fh = lerp(A.aci.seyir, A.aci.hizli, smooth(A.aci.h0, A.aci.h1, hz)); Fh = lerp(Fh, A.aci.asili, f);
     if (tun > 0) { D = lerp(D, A.uzak.tunek, tun); H = lerp(H, A.ust.tunek, tun); Fh = lerp(Fh, 50, tun); } if (dus) { D = A.uzak.dusus; H = A.ust.dusus; Fh = 52; }
+    // alev püskürürken omuz üstünden bakılır: ağızdan çıkan hortum başın ardında kalmasın, hedefe kadar görünsün. Yan, alev başlarken seçilir: hedef (yoksa dönüş) hangi yandaysa kamera o yana açılır, iki alev arasında değişir
+    const nfA = !!(KK.Savas && KK.Savas.nefes && KK.Savas.nefes.acik) && !dus && tun <= 0; if (nfA) { if (S.nf < .12) { const h = KK.Savas.nisan, b = (h && h.var ? M.angDiff(S.yc, atan2(h.x - p.x, p.z - h.z)) : 0) + O.donus * .4; if (abs(b) > .07) S.nfY = b > 0 ? 1 : -1; } S.nfT = A.alev.tut; } else S.nfT = max(0, S.nfT - w);
+    { const h = nfA || S.nfT > 0 ? 1 : 0; if (ilk) { S.nf = S.nfV = 0; } else { S.nfD = S.nf - h; yayV('nfD', 'nfV', h ? A.alev.ac : A.alev.kapa, w); S.nf = clamp(S.nfD + h, 0, 1); } S.yu = ilk ? (O.tut === 'yumurta' ? 1 : 0) : S.yu + ((O.tut === 'yumurta' && !dus && O.durum === 'ucus' ? 1 : 0) - S.yu) * (1 - exp(-A.yumurta.hz * w)); if (S.yu < .002) S.yu = 0; } const nf = S.nf, yu = S.yu * (1 - nf) * (1 - f * .6) * (1 - .7 * sin(O.yatis) * sin(O.yatis));
+    D += A.alev.yakin * nf + A.yumurta.yakin * yu; H += lerp(A.alev.ust, A.alev.asiliUst, f) * nf + A.yumurta.ust * yu * (1 - si); S.yan = A.alev.yan * nf * S.nfY * (1 - f * .15) + A.yumurta.yan * yu;
     const en = KK.C.w / max(KK.C.h, 1); K.oran = en; if (en < 1.5) { const q = 1.5 / en; D *= Math.pow(q, .32); H *= Math.pow(q, .3); Fh = 2 * atan(tan(Fh * D2 / 2) * Math.pow(q, .55)) / D2; } // dik ekranda kanatlar sığsın
     S.D += (D - S.D) * k1(A.uzak.sure, w); S.H += (H - S.H) * k1(A.ust.sure, w); S.F += (Fh - S.F) * k1(A.aci.sure, w);
 
@@ -68,7 +74,7 @@
 
     // kolun ucu (C): arkada, az yukarıda. Yer yükseliyorsa kamera da önceden yükselir
     const yw = S.yc + by, tb = clamp(S.tc + bp, -1.25, 1.1);
-    S.kalk = ilk ? 0 : damp(S.kalk, S.u < .6 || S.u < .82 && S.kalk > .3 ? 1 : 0, 2.6, w); bx = ax; by1 = ay + 1.6; bz = az; kolYer(yw, tb - S.kalk * .42);
+    S.kalk = ilk ? 0 : damp(S.kalk, S.u < .6 || S.u < .82 && S.kalk > .3 ? 1 : 0, 2.6, w); bx = ax; by1 = ay + 1.6; bz = az; kolYer(yw, tb - S.kalk * .42); if (S.yan) { const q = S.yan * (1 - cev); C.x += cos(yw) * q; C.z += sin(yw) * q; }
     let gk = 0; for (let i = 0; i < 5; i++) { const u = i < 4 ? 1 - i * .22 : 1, e = i === 4 ? .3 : 0, x = lerp(bx, C.x, u) + U.vx * e, z = lerp(bz, C.z, u) + U.vz * e, y = lerp(by1, C.y, u) + U.vy * e, g = (enAlt(x, z) + (u < 1 ? 0 : .5) + (u > .7 && KK.Ucus.tac && !dus ? KK.Ucus.tac(x, z) * .8 : 0) - y) / u; if (g > gk) gk = g; } if (gk > 9) gk = 0; S.kal = ilk ? gk : damp(S.kal, gk, gk > S.kal ? 10 : 1.7, w); C.y += S.kal;
     // önü kapalıysa ejderhanın az önce geçtiği yola çekil: orası hep boştur, kamera sıçramadan köşeyi onunla döner. Yavaşken (asılı) kol kısalır
     izEkle(p, ilk); let wh = 1; if (hz > 9 && cev < .95 && !dus && tun <= 0) { if (!acikMi(C.x, C.y, C.z)) { izBul(S.D * .96, B); wh = 0; for (let q = .75; q > 0; q -= .25) if (acikMi(lerp(B.x, C.x, q), lerp(B.y, C.y, q), lerp(B.z, C.z, q))) { wh = q; break; } } else if (!acikMi(C.x + U.vx * .2, C.y + U.vy * .2, C.z + U.vz * .2)) wh = .55; else if (!acikMi(C.x + U.vx * .4, C.y + U.vy * .4, C.z + U.vz * .4)) wh = .8; }
@@ -81,8 +87,8 @@
     S.u *= cekil(C, 0); if (C.y < 5.5 && kara(C.x, C.z) < 0) { const q = KK.Su.yuk(C.x, C.z) + A.engel.su; if (C.y < q) C.y = q; } // dalga
 
     // bakılan nokta: ejderhanın önü; parmakla çevrilince ejderhanın kendisi. Sonra hedefe azıcık eğil
-    const yt2 = sin(O.yatis) * sin(O.yatis), yn = O.yunus * (1 - f); S.lyo = ilk ? O.yon : S.lyo + M.angDiff(S.lyo, O.yon + O.donus * .06) * k1(A.gec.bak, w); S.lto += (yn - S.lto) * k1(A.gec.bak * .8, w); S.us += (lerp(A.bak.ust, A.bak.siyir, si) - A.bak.viraj * yt2 * (1 - f) + f * A.bak.asili - S.us) * k1(.16, w); const ly = S.lyo, lt = lerp(S.tc, S.lto, lerp(.5, .2, smooth(-.12, .3, S.lto))), cl = cos(lt), il = A.bak.ileri * (1 - f * .35), us = S.us; L.x = ax + sin(ly) * cl * il; L.y = ay + sin(lt) * il + us; L.z = az - cos(ly) * cl * il; if (dus) { L.set(ax, ay + 1, az); } else if (cev > 0) { L.x = lerp(L.x, ax, cev); L.y = lerp(L.y, ay + 1.4, cev); L.z = lerp(L.z, az, cev); }
-    let dx = L.x - C.x, dy = L.y - C.y, dz = L.z - C.z, ya = atan2(dx, -dz), pi = atan2(dy, sqrt(dx * dx + dz * dz)); const n = KK.Savas && KK.Savas.nisan, h = K.hedef || (n && n.var ? n : null); let hy = 0, hp = 0; if (h && !dus && cev < .5) { dx = h.x - C.x; dy = h.y - C.y; dz = h.z - C.z; const a = M.angDiff(ya, atan2(dx, -dz)), b = atan2(dy, sqrt(dx * dx + dz * dz)) - pi, e = A.hedef.sinir, g = 1 - smooth(e * .7, e * 1.3, abs(a)); hy = clamp(a, -e, e) * A.hedef.pay * g; hp = clamp(b, -.35, .3) * A.hedef.pay * .8 * g; } S.ly = ilk ? 0 : damp(S.ly, hy, A.hedef.hz, w); S.lp = ilk ? 0 : damp(S.lp, hp, A.hedef.hz, w);
+    const yt2 = sin(O.yatis) * sin(O.yatis), yn = O.yunus * (1 - f); S.lyo = ilk ? O.yon : S.lyo + M.angDiff(S.lyo, O.yon + O.donus * .06) * k1(A.gec.bak, w); S.lto += (yn - S.lto) * k1(A.gec.bak * .8, w); S.us += (lerp(A.bak.ust, A.bak.siyir, si) - A.bak.viraj * yt2 * (1 - f) + f * A.bak.asili - S.us) * k1(.16, w); const ly = S.lyo, lt = lerp(S.tc, S.lto, lerp(.5, .2, smooth(-.12, .3, S.lto))), cl = cos(lt), il = lerp(A.bak.ileri, A.alev.ileri, nf) * (1 - f * .35), us = S.us, yy = S.yan * (nf > .01 ? A.alev.payan : .45); L.x = ax + sin(ly) * cl * il + cos(ly) * yy; L.y = ay + sin(lt) * il + us + A.alev.bak * nf * (1 + f * 1.5) + A.yumurta.bak * yu; L.z = az - cos(ly) * cl * il + sin(ly) * yy; if (dus) { L.set(ax, ay + 1, az); } else if (cev > 0) { L.x = lerp(L.x, ax, cev); L.y = lerp(L.y, ay + 1.4, cev); L.z = lerp(L.z, az, cev); }
+    let dx = L.x - C.x, dy = L.y - C.y, dz = L.z - C.z, ya = atan2(dx, -dz), pi = atan2(dy, sqrt(dx * dx + dz * dz)); const n = KK.Savas && KK.Savas.nisan, h = K.hedef || (n && n.var ? n : null); let hy = 0, hp = 0; if (h && !dus && cev < .5) { dx = h.x - C.x; dy = h.y - C.y; dz = h.z - C.z; const a = M.angDiff(ya, atan2(dx, -dz)), b = atan2(dy, sqrt(dx * dx + dz * dz)) - pi, e = A.hedef.sinir, g = 1 - smooth(e * .7, e * 1.3, abs(a)); const pay = lerp(A.hedef.pay, A.alev.hedef, nf); hy = clamp(a, -e, e) * pay * g; hp = clamp(b, -.35, .3) * pay * .8 * g; } S.ly = ilk ? 0 : damp(S.ly, hy, A.hedef.hz, w); S.lp = ilk ? 0 : damp(S.lp, hp, A.hedef.hz, w);
     E1.set(clamp(pi + S.lp, -1.45, 1.4), -(ya + S.ly), -(S.rc + S.tr) * (1 - cev * .7), 'YXZ'); Qt.setFromEuler(E1); // kamera ejderhaya göre bir adımda en çok bu kadar yer değiştirir ve döner: engel birden çıksa da resim sıçramaz
     if (!ilk) { const ex = C.x - p.x - S.kx, ey = C.y - p.y - S.ky, ez = C.z - p.z - S.kz, d = sqrt(ex * ex + ey * ey + ez * ez), m = A.engel.enHiz * w; if (d > m) { const k = m / d; C.x = p.x + S.kx + ex * k; C.y = p.y + S.ky + ey * k; C.z = p.z + S.kz + ez * k; for (let i = 0; i < 2; i++) if (!cikar(C, .6, 1)) break; cekil(C, .4); } const dn = Math.acos(min(1, abs(Q2.dot(Qt)))) * 2, g = A.engel.enDon * w; if (dn > g) Qt.copy(Q3.copy(Q2).slerp(Qt, g / dn)); } S.kx = C.x - p.x; S.ky = C.y - p.y; S.kz = C.z - p.z;
     C2.copy(C); Q2.copy(Qt); F2 = min(S.F + (1 - S.u) * 6, 78);

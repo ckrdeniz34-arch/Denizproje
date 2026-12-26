@@ -34,6 +34,7 @@ def hesapla(d, n=256, uzak=7.):
             r2 = (q_ + rg.random(M)) / n; r = np.sqrt(r2); q = f0 + q_ * 2.399963; dn = r[:, None] * (np.cos(q)[:, None] * t1 + np.sin(q)[:, None] * t2) + np.sqrt(1 - r2)[:, None] * Nt; h, uz, _, _ = X.at(o0, dn, uzak); k = np.maximum(h, 0); top += np.where(h >= 0, O[k] * (1 - np.clip(uz / uzak, 0, 1)) ** .7, 0); ic += (h >= 0) & ((Fn[k] * dn).sum(1) > 0) & (O[k] > .9) & (uz < 1.5)
         return 1 - top / n, ic < .30 * n
     R = [tekpoz(ad, max(int(n * .5), 24)) for ad, _ in POZLAR]; w = np.array([p for _, p in POZLAR])[:, None] * np.array([g_ for _, g_ in R]); gec = w.sum(0) > 0; A = (np.array([x for x, _ in R]) * w).sum(0) / np.maximum(w.sum(0), 1e-6); w = gec.astype(float); A = np.where(gec, A, 0)
+    ag = np.zeros(m, bool); ag[es[np.isin(d['bolge'], (4, 6))]] = True; ag = np.concatenate([ag, ag[a] & ag[b]]); x, g_ = tekpoz('kukreme', max(n, 64)); k = ag & g_; A[k] = np.maximum(x[k], .16); w[k] = 1  # ağız içi ve dişler: çene açıkken
     for _ in range(40):  # başka parçanın içinde kalan noktalar komşudan dolar
         if (w > 0).all(): break
         s_ = np.bincount(i, A[j] * (w[j] > 0), M); c_ = np.bincount(i, (w[j] > 0).astype(float), M); y = (w == 0) & (c_ > 0); A[y] = s_[y] / c_[y]; w[y] = 1

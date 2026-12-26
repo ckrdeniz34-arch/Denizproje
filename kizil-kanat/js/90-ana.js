@@ -9,7 +9,7 @@
   A.uyan = () => { durK = 0; }; document.addEventListener('visibilitychange', A.uyan); // geri dönünce tuval boş olabilir: duruştayken de bir kez çizilsin
   // bir sistemin hatası ötekileri ve resmi durdurmasın: kare tamamlanır, hata kare başına bir kez KK.HATA('kare') ile bildirilir (oyun, uzun süre üst üste gelirse 'yeniden aç' der). Deneme sayfasında olduğu gibi fırlatılır
   const yakala = A.yakala = e => { if (A.elle) throw e; if (!hata) hata = e; };
-  A.adim = dt => { if (A.yavasSure > 0) { A.yavasSure -= dt; if (A.yavasSure <= 0) A.yavas = 1; } A.yavasH = M.damp(A.yavasH, A.yavas, 9, dt); const w = dt * A.yavasH, z = KK.U.uZaman.value; z.x += w; z.y += dt; z.w = w; for (let i = 0; i < S.length; i++) if (S[i].adim) try { S[i].adim(dt, w); } catch (e) { yakala(e); } };
+  A.adim = dt => { if (KK.Isik) KK.Isik.n = 0; /* yakındaki alevlerin listesi her adımda baştan yazılır: bir karede iki adım olunca iki kat parlamaz, adımsız karede (120 Hz) sönmez */ if (A.yavasSure > 0) { A.yavasSure -= dt; if (A.yavasSure <= 0) A.yavas = 1; } A.yavasH = M.damp(A.yavasH, A.yavas, 9, dt); const w = dt * A.yavasH, z = KK.U.uZaman.value; z.x += w; z.y += dt; z.w = w; for (let i = 0; i < S.length; i++) if (S[i].adim) try { S[i].adim(dt, w); } catch (e) { yakala(e); } };
   A.ciz = (a, dt) => { A.kareNo++; KK.U.uZaman.value.z = A.kareNo & 1023; for (let i = 0; i < S.length; i++) if (S[i].ciz) try { S[i].ciz(a, dt); } catch (e) { yakala(e); } KK.Isik.topla(); if (!KK.Kalite.bos) KK.C.ciz(dt); };
   A.kare = t => {
     requestAnimationFrame(A.kare); const Q = KK.Kalite; if (Q.kareAtla && Q.kareAtla(t)) return; let dt = (t - son) / 1000; son = t;

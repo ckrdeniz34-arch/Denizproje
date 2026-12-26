@@ -1,7 +1,7 @@
 """Birleşik yontuya pul, renk ve ısı maskesi: ham.npz + ham_parca.npz -> yuksek.npz + yuksek_parca.npz (öteki renkler renk_<ad>).
 python deri.py [--giris ham] [--cikis yuksek] [--renkler] [--karin var|yap] [--kose 4400000] [--boya]   (--boya: pullar kayıttan, yalnız renkler yeniden)"""
 from ortak import *
-import pul as P, renkler as R
+import pul as P, renkler as R, incelik as I
 al = lambda ad, y: sys.argv[sys.argv.index(ad) + 1] if ad in sys.argv else y
 BURUN = np.array([(.150, 1.806, -7.775), (.105, 1.808, -7.750), (.070, 1.800, -7.68)])  # burun deliğinin ekseni (dıştan içe)
 def isi_deri(v, n, tip, oyuk, bv, lev=None):
@@ -23,9 +23,17 @@ if __name__ == '__main__':
         P.bolge = bl; s = P.pulla(v, f, a['akis'], a['boyut'], a['tip'], tohum=3, karin=kar, gunluk=lambda *m: yaz(*m)); P.bolge = bl0; T.bitir(); yaz('pullandı'); bv = tb['bv']; lev = (T.a[4], T.a[3] >= int(T.a[15])); T.kaydet(ONB, bv); b = oku(ONB) if pal else None; yaz('boya girdileri')
         if (np.cross(v[f[:, 0]].astype(float), v[f[:, 1]]) * v[f[:, 2]]).sum() < 0: f = f[:, ::-1].copy()
         y = dict(v=s['v'], f=f.astype(np.int32), renk=s['renk'], puruz=s['puruz'], oyuk=s['oyuk'], tip=a['tip'].astype(np.int32), tur='govde', yansima=s.get('yansima', np.ones(len(v), np.float32)))
+    dk = q['tip'] == 12; dno = q['no'][dk]; dis = np.array([q['v'][dk][(dno == i) & (q['kok'][dk] < .15)].mean(0) for i in np.unique(dno)]); isl = b['islak'] if b is not None else T.a[19]; y['_islak'] = np.asarray(isl, np.float32)
+    if '--boya' not in sys.argv: I.agiz_bicim(P, y, dis)
+    R.kur(P, 'kizil'); I.agiz_boya(P, y, dis, y['renk'], y['puruz']); yaz('ağız içi')
     n = P.normaller(y['v'], y['f']); y['isi'] = isi_deri(y['v'], n, y['tip'], y['oyuk'], bv, lev)
-    for p in pal: y['renk_' + p] = R.yeniden(P, b, p)[0]; yaz('deri', p)
+    for p in pal: y['renk_' + p] = R.yeniden(P, b, p)[0]; R.kur(P, p); I.agiz_boya(P, y, dis, y['renk_' + p]); yaz('deri', p)
+    y.pop('_islak')
     kaydet(D + c + '.npz', **y); R.kur(P, 'kizil'); p = P.giydir(q['v'], q['f'], q['tip'], q['kok'], tohum=3, gunluk=yaz); ek = {}
     for k in pal: ek['renk_' + k] = R.parca_yeniden(P, p, k)
+    R.kur(P, 'kizil'); p['_bn'] = P.normaller(p['v'], p['f'])
     m = p['tip'] == 11; p['renk'][m] = np.clip(p['renk'][m] * [.78, .50, .48], .002, 1)  # sırt levhası: aşınması kahverengiye değil koyu bordoya kaçsın
+    I.bicaklar(P, p, yaz)
+    for k in pal: R.kur(P, k); z = dict(p); z['renk'] = ek['renk_' + k]; z['puruz'], z['oyuk'] = p['puruz'].copy(), p['oyuk'].copy(); I.bicaklar(P, z, lambda *a: None)
+    R.kur(P, 'kizil')
     kaydet(D + c + '_parca.npz', v=p['v'], f=p['f'].astype(np.int32), renk=p['renk'], puruz=p['puruz'], oyuk=p['oyuk'], isi=isi_parca(p['v'], p['tip'], p['kok']), tip=p['tip'].astype(np.int32), kok=p['kok'], tur='boynuz', **ek); yaz('BİTTİ')

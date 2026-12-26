@@ -4,12 +4,30 @@
    KK.GL.isikV  ışık işlevleri köşe aşamasında kullanılmak istenirse (vs başına ekle)
    KK.GL.derin  'hacim' sahnesinde (ve ana sahnenin renderOrder >= 75 keskinlerinde): sahnenin derinliği. fs'nin başına ekle: float sahneUzak(vec2 px) metre; float yumusak(float kalin) 0-1
    KK.GL.hizV / KK.GL.hizF  'hiz' sahnesi: gövdenin ekrandaki hızı. En kolayı KK.C.hizMalzeme({ vs, u, tanim, ayar }), bkz. 10-cizer.js
+   KK.GL.kalkan pow, sqrt, normalize, smoothstep, acos, asin'in iPhone'da NaN üretmeyen halleri (bas'ın içinde kendiliğinden gelir)
    Kural: renkler doğrusal ışıktır, ekrana çevirme en sonda (ton eğrisi) yapılır. Uzunluklar metre. Tek satırlık kodda // yorum yazma. */
 (function (KK) {
   'use strict';
   const GL = KK.GL = {};
+  /* iPhone kalkanı: eksi tabanlı pow, sıfır vektörün normalize'ı, eksi sayının kökü Metal'de NaN verir; tek NaN piksel zamansal yumuşatmayla ve parlamayla yayılıp kara leke olur (yuvarlama yüzünden 1. - dot(N, V) bile eksiye düşer). Ters kenarlı smoothstep standartta tanımsızdır: formülüyle yazılır.
+     Bütün modüllerin kodu bu işlevleri kalkanlı kullanır (abs ve max ekran kartında bedavadır). Kendi başlığını yazan bir gölgelendirici başına KK.GL.kalkan eklesin */
+  GL.kalkan = `#ifndef KALKAN
+#define KALKAN
+float kPow(float a, float b){ return pow(abs(a), b); } vec2 kPow(vec2 a, vec2 b){ return pow(abs(a), b); } vec3 kPow(vec3 a, vec3 b){ return pow(abs(a), b); } vec4 kPow(vec4 a, vec4 b){ return pow(abs(a), b); }
+float kKok(float a){ return sqrt(max(a, 0.)); } vec2 kKok(vec2 a){ return sqrt(max(a, 0.)); } vec3 kKok(vec3 a){ return sqrt(max(a, 0.)); } vec4 kKok(vec4 a){ return sqrt(max(a, 0.)); }
+vec2 kYon(vec2 v){ return v * inversesqrt(max(dot(v, v), 1e-30)); } vec3 kYon(vec3 v){ return v * inversesqrt(max(dot(v, v), 1e-30)); } vec4 kYon(vec4 v){ return v * inversesqrt(max(dot(v, v), 1e-30)); }
+float kGec(float a, float b, float x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); } vec2 kGec(float a, float b, vec2 x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); } vec2 kGec(vec2 a, vec2 b, vec2 x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); } vec3 kGec(float a, float b, vec3 x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); } vec3 kGec(vec3 a, vec3 b, vec3 x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); } vec4 kGec(float a, float b, vec4 x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); } vec4 kGec(vec4 a, vec4 b, vec4 x){ x = clamp((x - a) / (b - a), 0., 1.); return x * x * (3. - 2. * x); }
+float kAcos(float a){ return acos(clamp(a, -1., 1.)); } float kAsin(float a){ return asin(clamp(a, -1., 1.)); }
+#define acos kAcos
+#define asin kAsin
+#define pow kPow
+#define sqrt kKok
+#define normalize kYon
+#define smoothstep kGec
+#endif
+`;
   GL.bas = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform mat4 uGP, uGPd, uGPe, uG; uniform vec3 uGoz; uniform vec4 uZaman, uRuzgar, uHarita, uEkran; uniform sampler2D uArz;
+${GL.kalkan}uniform mat4 uGP, uGPd, uGPe, uG; uniform vec3 uGoz; uniform vec4 uZaman, uRuzgar, uHarita, uEkran; uniform sampler2D uArz;
 #define PI 3.14159265359
 #define TAU 6.28318530718
 float doy(float x){ return clamp(x, 0., 1.); }

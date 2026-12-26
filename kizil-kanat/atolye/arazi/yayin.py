@@ -24,4 +24,4 @@ def yerler_yaz(ad, m, H, ek=None, eski=None):
     for a, y in m.get('selaleler', {}).items():
         if 'dip' in (eski or {}).get(a, {}): o[a] = eski[a]; continue  # yerlestir.py ağın üstünde ölçmüş, daha doğrusu o
         q = dict(x=y['x'], z=y['z'], yon=round(math.radians(y.get('yon', 0)), 5)); t = math.radians(y.get('yon', 0)); f = (math.sin(t), -math.cos(t)); s = np.arange(-60, 90, 2.); h = ornek(H, y['x'] + f[0] * s, y['z'] + f[1] * s); i = int(np.argmin(np.convolve(np.diff(h), np.ones(6), 'same'))); q['ust'] = round(float(h[max(i - 10, 0)]), 1); q['alt'] = round(float(h[min(i + 10, len(h) - 1)]), 1); q['y'] = q['ust']; q.update(y.get('ek', {})); o[a] = q
-    json.dump({**dict(ad=ad, yari=YARI, su=0, yer=o), **(ek or {}), **m.get('oyun', {})}, open(f'{VERI}/harita_{ad}.json', 'w'), ensure_ascii=False, indent=1); return o
+    json.dump({**dict(ad=ad, yari=YARI, su=0, yer=o), **(ek or {}), **m.get('oyun', {})}, open(f'{VERI}/harita_{ad}.json', 'w'), ensure_ascii=False); return o

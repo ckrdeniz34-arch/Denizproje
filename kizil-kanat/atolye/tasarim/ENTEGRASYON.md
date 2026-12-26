@@ -20,7 +20,7 @@ Mark a line with `[x]` and two words when it is done. Whoever works on it owns t
 2. js/16-yapi.js: flag poles and other cylinders with r < 0.35 must not stop a sphere with r > 2 (`Y.carp`).
 3. js/16-yapi.js: 8 building programs compile only when the mission starts: `KK.on('isin', ekle => ekle(mesh, 'ana'))` for one mesh per material and layout. `KK.C.gecDerlenen()` must stay empty in a whole mission.
 4. js/17, 18, 19, 13: five shaders of effects, particles and terrain stones compile the first time they are drawn: warm them up the same way.
-5. js/13-arazi.js: rock arch: normals look inverted; collision shape (`sekil`) missing in veri/arazi_gol.kkv; then `node atolye/ucus/kemer.cjs`.
+5. [x] (terrain author, 01:00) js/13-arazi.js: rock arch: normals look inverted; collision shape (`sekil`) missing in veri/arazi_gol.kkv; then `node atolye/ucus/kemer.cjs`.
 6. js/13-arazi.js: expose `KK.Arazi.renkDoku`, `KK.Arazi.katmanDoku` (js/15-bitki.js finds them by scanning materials now); the sunlit ground layer 'orman' looks like orange sand dunes on open slopes; add the light of nearby fire: `renk * vec3(8.5, 2.7, .48) * b / PI` with b = `uYanik.b`.
 7. js/30-savas.js: breath over treetops: also call `KK.Yangin.tutustur(q.x, q.z, r, .25)` when `KK.Bitki.yogun(q.x, q.z) > .2` and the packet is less than 20 m above ground.
 8. [x] js/91-oyun.js: the preload filter drops `gok_bulut_*`: let it through. (counted now)
@@ -32,3 +32,22 @@ Mark a line with `[x]` and two words when it is done. Whoever works on it owns t
 14. The title and the pause menu must not count as flight for sounds and vibrations; the phone's silent switch: see game 2's solution in ../kan-ve-dolunay/js/42-ses.js.
 15. `KK.Kamera`: whole dragon visible in full bank (upper wing tip leaves the picture).
 16. First download: 32 MB before the title on map gol (budget 25). Candidates: `arazi_gol_ag.kkv` 4.5 MB packed, `arazi_gol.kkv` 2.2, stone and moloz textures 1.3 + 0.8 as WebP, `bitki_*ek.kkv` 2.2.
+
+## Open, second list (26 Dec 01:00 UTC, from the last reports and from the lead's look at the pictures)
+17. [akis + ates] THE BREATH FROM THE PLAYER'S CAMERA: mouth and target lie on one line of sight, so the stream hides behind head and neck and reads as a ring of fire (S/efekt/son/oyun.png). While `KK.Savas.nefes.acik`: camera about 2.5 to 3 m higher and 3 to 4 m to one side (the side away from the last turn, change sides only between two breaths), dragon lower in the frame, view point further ahead, everything eased in 0.35 s; the stream must be seen from the mouth to the hit point over the shoulder, and the target must stay visible. This is the most important picture of the game. Test: hover, cruise, turn, attack on tower, ship and ground target.
+18. [akis] While `KK.Oyuncu.tut === 'yumurta'`: a slight sideways offset so that the egg in the claws is seen on the flight home.
+19. [akis] The ballista's aim line crosses the whole screen as a thin yellow line (S/savas/r/w-w4_t8.png): it reads like a HUD fault. Make it start bright at the ballista, fade out before it reaches the dragon, pulse faster until the shot; the catapults' four warning rings at once are too busy: at most two at a time, soft edge.
+20. [akis] js/26-arac.js asks `KK.Su.yuk` for each flying part on every step (8 % of the castle fight): skip it above 9 m.
+21. [akis] Automatic roars (castle, boss start, boss death) come without a pose: trigger the same roar pose, or let the flight's roar be the only source.
+22. [ates] `E.kivilcim` adds a hard white ball within about 20 m: small hot core with a soft edge, also for the flash when the breath starts. First 0.3 s of an explosion is flat yellow-white.
+23. [hiz] A thin dashed grey-blue outline, 2-4 px wide, runs round the dragon's legs and tail over ground lit by fire (S/efekt/t16.png, right panel; not from hacim): quarter-size light shaft upsampling or the contact shadow. Find and remove it.
+24. [hiz + ates] At level Y draw hacim at 0.75 instead of 0.5 while little of it is covered (`KK.Parcacik.say.alan`), so that fire edges get as sharp as the rest; back to 0.5 when much is covered (no visible switch, no new textures during play).
+25. [hiz] `C.efekt.damla` (uE2.z): drops on the lens after a splash: is it used in the last shader? If not, build it cheaply (few refracting drops that run down and dry within 2 s) or remove it.
+26. [arayuz] Loading hint: "Ses gelmiyorsa telefonun sessizde olabilir."
+27. Wing beats counted again (node, real flight): 12 in 30 s of cruise in groups of two to four, 21 in 20 s of climb, 19 in 15 s of hover. The rhythm is right; the sound report counted during slow software rendering. No change needed.
+28. [manzara] The big bright dome slopes (north and east side, S/arazi/knk.png) still read as sand dunes or plaster: they need the structure of real glaciated granite: exfoliation sheets, long cracks, dark water streaks, boulders, tree groups in the cracks, meadow only where it is flat.
+29. [hiz] js/10-cizer.js `C.isin` reads `d.array.constructor`, but js/13-arazi.js frees its arrays after upload: if terrain was drawn before the warm-up it throws outside its own `try` and leaves `KK.Ana.elle = true`, so the loop stops for good. Accept a null array and move that line into the `try`; `elle` must be restored in a `finally`.
+30. [akis] js/33-gorev.js: add "stop the mission, keep the map" (js/91-oyun.js does it by hand in `gorevBirak`).
+31. [arayuz] js/28-yavru.js follows the 'kip' event and `KK.Oyun.yavrular`; the result text says the hatchling flies beside you: check that this is true in the real flow (mission end, nest, free flight, second start).
+32. [arayuz] atolye/arayuz/kapak.cjs must run again when dragon, nest, sky and terrain are final (loading picture).
+

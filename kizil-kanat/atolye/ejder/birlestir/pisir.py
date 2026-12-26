@@ -60,7 +60,7 @@ def isabet(d, g, q, W):
     _, bir_ = np.unique(np.round(v.astype(float) * 5e3).astype(np.int64), axis=0, return_inverse=True); bir_ = bir_.ravel(); lp = bil(bir_[f], bir_.max() + 1)[bir_]  # aynı yerdeki köşeler tek: dikişin iki yanı aynı parça
     # kafes payı: karşıdaki kendi yüzeyine yarı yoldan uzağa çıkma (parmak arası, ağız içi)
     Id = Isin(v, f); no, uz, _, _ = Id.at(v + n * .004, n, .25); on = np.where(no >= 0, uz, .25); no, uz, _, _ = Id.at(v - n * .004, -n, .25); ar = np.where(no >= 0, uz, .25); kom = np.zeros(len(v)) + 9; np.minimum.at(kom, f.ravel(), on[f][:, [1, 2, 0]].ravel()); on = np.minimum(on, kom)
-    kd = np.where(np.isin(bo, (2, 3, 4, 5, 7)), .010, .034); ki = np.where(np.isin(bo, (2, 3, 4, 5, 7)), .018, .050); dis = np.minimum(kd, .42 * on + .002).astype(np.float32); ic = np.minimum(ki, .48 * ar + .004).astype(np.float32); D2 = kar3(np.stack([dis, ic], 1), ft, b, c)
+    pr_ = np.isin(bo, (2, 3, 4, 5, 7)); dis = np.where(pr_, .022, np.minimum(.034, .42 * on + .002)).astype(np.float32); ic = np.where(pr_, np.minimum(.030, .60 * ar + .006), np.minimum(.050, .48 * ar + .004)).astype(np.float32); D2 = kar3(np.stack([dis, ic], 1), ft, b, c)
     M = len(t); K = np.zeros((M, 3), np.int32); U = np.zeros(M, np.float32); Vv = U.copy(); iska = [0, 0]; n0 = len(g['v']); yd = np.zeros(M, bool)
     def al_(hv, hf, nn, I_, k, kay_, no_=None):  # k: nokta dizini
         dd = D2[k]; r, u, w = isinla(Pz[k], N[k], I_, dd[:, 0], dd[:, 1]); ff = hf[np.maximum(r, 0)]; bad = r < 0
@@ -93,6 +93,7 @@ def mat(x):
     p = x['puruz'].astype(np.float32); return np.where(x['tip'] == 2, p, np.clip(.40 + .66 * p, 0, .95)) if x['tip'].max() < 10 else np.where(x['tip'] == 11, np.clip(.30 + .70 * p, 0, .95), p)
 def renkle(H, g, q, ad, S_):
     a = 'renk' if ad == 'kizil' else 'renk_' + ad; r = kar3(np.concatenate([g[a], q[a]]).astype(np.float32), H['K'], H['U'], H['V']); k = H['goz'] != 0
+    oy = kar3(np.concatenate([g['oyuk'], q['oyuk']])[:, None].astype(np.float32), H['K'], H['U'], H['V']); r *= 1 + .60 * oy * (oy > 0)  # aralar kan kızılı kalsın: gölgelendirici oyuğu ayrıca koyultur
     if k.any(): import renkler; renkler.kur(P, ad); u = H['gu'][k].astype(float); r[k] = P.goz_boya(u, H['goz'][k].astype(float)[:, None], P.gur_v(u, 9., 3.)); renkler.kur(P, 'kizil')
     return y8(srgb(S_.yay(S_(r, .55))))
 def pisir(boy=2048, ss=2, ygir='yuksek', dgir='dusuk', klasor=VERI, paletler=('kizil',), nao=256, ad='ejder_govde', boya=False):

@@ -190,7 +190,7 @@ def kemikler():
     def geyik(p, yn, egim, yan, s): # düşmüş geyik boynuzu
         t = np.linspace(0, 1, 6); ana = np.stack([.10 * np.sin(t * 3), .22 * np.sin(t * 2.4), -.92 * t], 1) * s; koyuk = lambda P, r_, k: (lambda q: H_.ekle('ana', don3(q[0], yn, egim, yan) + p, q[1], q[2], 0, (1.12, .98, .80), 0., don3(q[3], yn, egim, yan)))(boru(P, r_, k, 0, .55, R.random(), 0, (.5, .5))); koyuk(ana, np.linspace(.034, .012, 6) * s, 5)
         for q, b, d in ((.10, .26, (.55, .8, -.35)), (.34, .30, (-.35, .95, -.30)), (.60, .27, (.5, .85, -.35)), (.82, .20, (-.5, .75, -.45))): o = np.array([np.interp(q, t, ana[:, j]) for j in range(3)]); d = birim(np.array(d)); tt = np.linspace(0, 1, 4); koyuk(o + d * (tt * b * s)[:, None] + np.array([0, .05, 0]) * (tt ** 2)[:, None] * s, np.linspace(.019, .004, 4) * s, 4)
-    x, z = kut(247, 2.95); geyik(np.array([x, YUK(x, z) + .03, z]), 330, .12, .5, 1.05); x, z = kut(98, 3.7); geyik(np.array([x, float(yer(x, z)) + .05, z]), 215, 0., -.9, .9)
+    x, z = kut(232, 2.95); geyik(np.array([x, YUK(x, z) + .03, z]), 330, .12, .5, 1.05); x, z = kut(98, 3.7); geyik(np.array([x, float(yer(x, z)) + .05, z]), 215, 0., -.9, .9)
 def ganimet():
     def kilic(p, yn, egim, yan, bur=0., s=1.):
         n = 9; t = np.linspace(0, 1, n); V, U = [], []

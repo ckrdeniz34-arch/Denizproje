@@ -7,15 +7,35 @@ import os, re, sys, json, gzip, base64, hashlib, shutil, fnmatch, concurrent.fut
 from PIL import Image
 K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, Y = K + '/veri/', K + '/yayin/'; ON = '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_onbellek/'; Image.MAX_IMAGE_PIXELS = None
 RENK = lambda a: a.endswith('_renk') or a.startswith('gok_') and not a.endswith('_k')
-KALITE = [('gok_*_k', 88), ('gok_*', 95), ('ejder_*renk*', 90), ('yapi_doku_*', 74), ('yapi_kir', 74), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
-BUYUK = {}  # ad deseni -> en büyük en (piksel): yayında küçültülecekler
+KALITE = [('gok_*_k', 88), ('gok_*', 95), ('ejder_*renk*', 88), ('ejder_govde_normal', 78), ('ejder_*normal', 82), ('yapi_doku_*', 74), ('yapi_kir', 74), ('yuva_ek', 78), ('arazi_doku_*', 78), ('arazi_tas*', 80), ('efekt_su_*', 80), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
+BUYUK = {'ejder_kanat_normal': 1024, 'yapi_doku_*': 768}  # ad deseni -> en büyük en (piksel): yayında küçültülecekler (oyun bu boyda kullanır: js/05-yukle.js KUCUK, js/16-yapi.js AYAR.doku)
+KATLI = {'yapi_doku_*': 4}  # alt alta kaç karo: her biri kendi içinde (dönerek) küçültülür, komşusunun rengi sızmaz
+KKV_RESIM = {'bitki_ek': {'a': 88, 'e': 82}, 'bitki_uzak_ek': {'a': 86, 'e': 80}}  # .kkv içindeki resim gibi bayt dizileri: gri düzlemler halinde webp olur (js/05-yukle.js Y.kkv yerine koyar)
 ATLA = ['gok_ayaz*', 'gok_firtina*', 'gok_kul*', 'gok_sis*', 'su_lav*']   # yayına girmeyecek veri dosyaları (desen): açılmamış haritaların gökleri
 kal = lambda a: next(q for d, q in KALITE if fnmatch.fnmatch(a, d))
+def kucult(im, enb, kat):
+    if kat == 1: return im.resize((enb, enb * im.height // im.width), Image.LANCZOS)
+    w = im.width; k = im.height // kat; n = enb * k // w; pay = 16; pk = pay * enb // w; o = Image.new(im.mode, (enb, n * kat))  # karo döşenir: kenarına karşı kenarı eklenip küçültülür, sonra kesilir
+    for i in range(kat):
+        t = im.crop((0, k * i, w, k * (i + 1))); g = Image.new(im.mode, (w + 2 * pay, k + 2 * pay)); [g.paste(t, (pay + x * w, pay + y * k)) for x in (-1, 0, 1) for y in (-1, 0, 1)]; g = g.resize((enb + 2 * pk, n + 2 * pk), Image.LANCZOS); o.paste(g.crop((pk, pk, pk + enb, pk + n)), (0, n * i))
+    return o
+def kkv_ayir(ad):  # kkv'nin resim gibi dizilerini webp'ye çevir -> (kalan kkv baytları, {dizi: bilgi}, {dosya: boy})
+    import struct, numpy as np
+    b = open(V + ad + '.kkv', 'rb').read(); hn = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + hn]); bas = 8 + hn; kalan, govde, B, S = [], b'', {}, {}
+    for d in h['diziler']:
+        q = KKV_RESIM[ad].get(d['ad']); boy = {'f4': 4, 'i2': 2, 'u2': 2, 'u4': 4, 'i4': 4}.get(d['t'], 1) * d['n']; r = b[bas + d['o']:bas + d['o'] + boy]
+        if q is None: d = dict(d, o=len(govde)); govde += r; govde += b'\0' * (-len(govde) % 8); kalan.append(d); continue
+        assert d['t'] == 'u1'; a = np.frombuffer(r, 'u1')
+        if d.get('fark'): u = a.astype('i4'); u = (u >> 1) ^ -(u & 1); a = np.cumsum(u.reshape(-1, d['adim']), 0).reshape(-1).astype('u1')
+        hh, w, c = (list(d['s']) + [1])[:3]; a = a.reshape(hh, w, c); on = ON + hashlib.sha1(a.tobytes() + f'{q} kkv1'.encode()).hexdigest()[:16] + '.webp'
+        if not os.path.exists(on): Image.fromarray(np.concatenate([a[..., i] for i in range(c)], 0)).save(on, 'WEBP', quality=q, method=5)
+        shutil.copy(on, f"{Y}veri/{ad}.{d['ad']}.webp"); S[f"{ad}.{d['ad']}.webp"] = os.path.getsize(on); B[d['ad']] = dict(d=c, w=w, h=hh)
+    h['diziler'] = kalan; hb = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); hb += b' ' * (-len(hb) % 8); return b[:4] + struct.pack('<I', len(hb)) + hb + govde, B, S
 def resim(ad):
-    p = V + ad + '.png'; enb = next((v for d, v in BUYUK.items() if fnmatch.fnmatch(ad, d)), 0); h = hashlib.sha1(open(p, 'rb').read() + f'{kal(ad)} {enb} 2'.encode()).hexdigest()[:16]; on = ON + h
+    p = V + ad + '.png'; enb = next((v for d, v in BUYUK.items() if fnmatch.fnmatch(ad, d)), 0); kat = next((v for d, v in KATLI.items() if fnmatch.fnmatch(ad, d)), 1); h = hashlib.sha1(open(p, 'rb').read() + f'{kal(ad)} {enb} 2'.encode()).hexdigest()[:16]; on = ON + h
     if not os.path.exists(on + '.json'):
         im = Image.open(p)
-        if enb and im.width > enb: im = im.resize((enb, enb * im.height // im.width), Image.LANCZOS)
+        if enb and im.width > enb: im = kucult(im, enb, kat)
         if RENK(ad): im.convert('RGB').save(on + '.webp', quality=kal(ad), method=5); b = None
         else:
             if im.mode not in ('L', 'RGB', 'RGBA', 'LA'): im = im.convert('RGB' if im.mode == 'P' else 'L')
@@ -26,16 +46,18 @@ def veri():
     shutil.rmtree(Y + 'veri', ignore_errors=True); os.makedirs(Y + 'veri'); os.makedirs(ON, exist_ok=True); ads = [f for f in sorted(os.listdir(V)) if not any(fnmatch.fnmatch(f, d) for d in ATLA)]
     with cf.ProcessPoolExecutor(3) as ex: R = list(ex.map(resim, [f[:-4] for f in ads if f.endswith('.png')]))
     # paketler: aynı ön ekten (modülden) gelenler yan yana; her paket tek ön ekin dosyalarını taşır ki harita değişince gereksiz veri inmesin
-    liste, n, pk, boy, on, B = {}, 0, {}, 0, None, {}
+    liste, n, pk, boy, on, B, KR, KB = {}, 0, {}, 0, None, {}, {}, {}
     def yaz():
         nonlocal pk, boy, n
         if pk: json.dump(pk, open(f'{Y}veri/paket-{n}.json', 'w')); B[n] = os.path.getsize(f'{Y}veri/paket-{n}.json'); n += 1; pk, boy = {}, 0
     for f in ads:
         if not f.endswith(('.kkv', '.json')): continue
-        t = base64.b64encode(gzip.compress(open(V + f, 'rb').read(), 9, mtime=0)).decode(); o = re.split(r'[._]', f)[0] + ('_' + re.split(r'[._]', f)[1] if f.startswith(('arazi_', 'harita_', 'kale_', 'bitki_')) else '')
+        ham = open(V + f, 'rb').read()
+        if f[:-4] in KKV_RESIM: ham, KR[f[:-4]], sb = kkv_ayir(f[:-4]); KB.update(sb)
+        t = base64.b64encode(gzip.compress(ham, 9, mtime=0)).decode(); o = re.split(r'[._]', f)[0] + ('_' + re.split(r'[._]', f)[1] if f.startswith(('arazi_', 'harita_', 'kale_', 'bitki_')) else '')
         if pk and (boy + len(t) > 3e6 or o != on): yaz()
         on = o; pk[f] = t; boy += len(t); liste[f] = n
-    yaz(); R0 = {a: b for a, b, _ in R if b}; boyR = {a: s for a, _, s in R}; return dict(liste=liste, resim=R0, bayt={**{f'{a}.webp': s for a, s in boyR.items()}, **{f'paket-{i}.json': s for i, s in B.items()}})
+    yaz(); R0 = {a: b for a, b, _ in R if b}; boyR = {a: s for a, _, s in R}; return dict(liste=liste, resim=R0, kkvR=KR, bayt={**{f'{a}.webp': s for a, s in boyR.items()}, **KB, **{f'paket-{i}.json': s for i, s in B.items()}})
 html = open(K + '/index.html', encoding='utf8').read(); js = re.findall(r'<script src="([^"]+)"', html); css = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html); os.makedirs(Y, exist_ok=True); YD = Y + 'veri.json.txt'
 if 'betik' in sys.argv: Y0 = json.load(open(YD))
 else:
@@ -43,6 +65,12 @@ else:
     for k in ('ses', 'fonts'):
         shutil.rmtree(Y + k, ignore_errors=True)
         if os.path.isdir(f'{K}/{k}'): shutil.copytree(f'{K}/{k}', Y + k)
+# başlığa kadar istenen dosyalar (atolye/paket/dene.cjs --ilk 1 gerçek açılıştan yazar): oyun hepsini baştan birlikte ister, ilerleme çizgisi toplamı buradan bilir. '@ad': o parçanın paketi
+IL = K + '/atolye/paket/ilk.json'; Y0['ilk'] = []; Y0['ilkB'] = 0
+if os.path.exists(IL):
+    for u in json.load(open(IL)):
+        if u[0] == '@': u = f"veri/paket-{Y0['liste'][u[1:]]}.json" if u[1:] in Y0['liste'] else None
+        if u and u not in Y0['ilk'] and os.path.exists(Y + os.path.normpath(u)): Y0['ilk'].append(u); Y0['ilkB'] += os.path.getsize(Y + os.path.normpath(u))
 # betikler: önce açılış (küçük: temel, ekran, yükleme, açılış resmi), sonra three.js, sonra oyunun kalanı
 ILK = ['00-temel.js', '02-ekran.js', '04-acilis.js']; oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = [f for f in ILK if f in ad]; kat = lambda L: ''.join(f'/* ==== {f} ==== */\n{oku(f)}\n;\n' for f in L)
 for d in ('js', 'css', 'lib'): shutil.rmtree(Y + d, ignore_errors=True); os.makedirs(Y + d)

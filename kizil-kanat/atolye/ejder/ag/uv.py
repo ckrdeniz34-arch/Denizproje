@@ -1,7 +1,7 @@
 """4. adım: UV adaları. Dikişler karın pulu kenarında, bacak içlerinde, ayak yanlarında, ağız çizgisinde; açma Blender'ın en az esneme yöntemiyle; paketleme kendi ızgara yerleştiricimizle (2048, 8 px ara).
 python uv.py -> S/ejder/ag/uv.npz (köşeleri dikişte bölünmüş, parçalarla birleşmiş ağ)"""
 import sys, os, time, numpy as np, scipy.sparse as sp, bpy; from ortak import *; from scipy.sparse.csgraph import connected_components, dijkstra; from scipy.spatial import cKDTree
-YOG = dict(boyun=1.2, sirt=1.02, karin=.72, kuyruk1=1.05, kuyruk2=1.1, bas=2., cene=1.7, agiz_ust=1.25, agiz_alt=1.35, goz_r=.5, goz_l=.5, **{f'{a}{b}_{t}': y for a in ('on', 'ar') for b, y in (('', .92), ('ust', 1.12), ('taban', .62), ('dort', .9)) for t in 'rl'})
+YOG = dict(boyun=1.15, sirt=1.02, karin=.72, kuyruk1=1.15, kuyruk2=1.65, bas=1.78, cene=1.5, agiz_ust=1.1, agiz_alt=1.2, goz_r=.5, goz_l=.5, **{f'{a}{b}_{t}': y for a in ('on', 'ar') for b, y in (('', .92), ('ust', 1.1), ('taban', .62 if a == 'on' else .8), ('dort', .9)) for t in 'rl'})  # kuyruğun ucu oyun kamerasına en yakın yer
 def nitelik(v, n):
     """Yontudan ağırlık ve tür: en yakın nokta."""
     from dortgen import Yuzey; g = np.load(CIK + 'ham.npz'); Y = Yuzey(g['v'], g['f'], 6); ti, bc = Y.bul(v, n); f = Y.f[ti]; W = np.zeros((len(v), len(AD)), np.float32); r = np.arange(len(v))

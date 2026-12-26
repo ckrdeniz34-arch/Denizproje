@@ -270,7 +270,7 @@
   }
   let sonAdim = -1; U.adim = (dt, w) => { // dt gerçek, w dünyanın yavaşlatılmış adımı
     const z = KK.U && KK.U.uZaman ? KK.U.uZaman.value.y : -1; if (z >= 0 && z === sonAdim) return; sonAdim = z; w = w === undefined ? dt : w; if (!(w > 1e-5)) return; const n = Math.max(1, Math.ceil(w * 60 - .01)), d = w / n; for (let i = 0; i < n; i++) adim1(d); const k = p.x + p.y + p.z + S.vx + S.vy + S.vz + S.ix + S.iy + S.iz + S.hz + S.yu + S.yuV + S.ya + S.yaV + S.om + S.hx + S.f + S.b + S.su + S.yanV + S.yk + S.yom + S.yth + S.yfr + S.nx + S.nz + O.yon; if (!(k === k) || abs(k) > 1e6) { KK.HATA('uçuş: sayı bozuldu'); U.koy(S.gx, S.gy + 10, S.gz, S.gyon); }
-    hareket(w); durus(); if (O.e && O.e.adim) O.e.adim(w); izler(); };
+    hareket(w); durus(); if (O.e && O.e.adim) O.e.adim(w); };
 
   /* ==================== yerleştirme ==================== */
   U.koy = (x, y, z, yon, hiz) => {
@@ -286,9 +286,7 @@
   const CR = { guc: 0 }, olay = (ad, g) => {
     if (KK.Ses.ejderOlay) KK.Ses.ejderOlay(ad, g, p.x, p.y, p.z); if (ad !== 'cirp') return; CR.guc = g; KK.yay('cirp', CR);
     if (O.durum === 'ucus' && O.yer < 20 && (S.f > .4 || O.yer < 7)) { const k = g * (1 - O.yer / 22); if (O.altSu) KK.Su.halka(p.x, p.z, .5 * k); else toz(p.x, p.y - O.yer + .4, p.z, 2 + 4 * k); } };
-  // kanat uçlarında hava izi: hızlıyken ve sert dönüşte
-  const ucB = new T.Vector3(), ucC = new T.Vector3(), UB = ['p1b_r', 'p1b_l'], UC = ['p1c_r', 'p1c_l'];
-  function izler() { const e = O.e; if (!e || !e.kemik || O.durum !== 'ucus' || O.takla) return; const k = max(smooth(44, 62, S.hz), smooth(.7, .95, abs(S.om) / 1.02) * smooth(18, 26, S.hz) * (1 - S.f)) * (1 - O.siyir); if (k < .04) return; for (let i = 0; i < 2; i++) { e.kemik(UB[i], ucB); e.kemik(UC[i], ucC); KK.Efekt.iz(i, ucC.x * 2 - ucB.x, ucC.y * 2 - ucB.y, ucC.z * 2 - ucB.z, .16 * k); } }
+  // kanat uçlarının hava izini 18-efekt.js kendisi çizer (kanatIz)
   U.kur = o => {
     o = o || {}; if (KK.Ejder && KK.Ejder.olustur && (!O.e || o.renk && o.renk !== O.e.renk)) { if (O.e && O.e.sil) O.e.sil(); O.e = KK.Ejder.olustur({ renk: o.renk || (KK.Kayit && KK.Kayit.v && KK.Kayit.v.renk) || 'kizil', olcek: 1, hareket: {} }); durus(); if (O.e && O.e.koy) O.e.koy(); } durus(); if (O.e) O.e.olay = olay; if (KK.C) KK.C.golgeMerkez = p; if (U.kuruldu) return O; U.kuruldu = true;
     KK.Ana.sistem({ ad: 'girdi', sira: -50, adim: dt => KK.Girdi.adim(dt) }); KK.Ana.sistem({ ad: 'ucus', sira: -20, adim: U.adim, ciz: a => { if (O.e && O.e.ciz) O.e.ciz(a); } }); if (KK.Kamera && KK.Kamera.kur) KK.Kamera.kur(); return O; };

@@ -1,5 +1,5 @@
 /* Yuva: gölün üstündeki çıkıntıda çalıdan, kökten, sürüntü dallarından örülmüş halka; içi yosun ve kuru ot, beş çukur; kemikler, erimiş kılıçlar, yanık kalkan; açılış filminin izleri (FILM.md 2).
-   Model ve doku: atolye/yuva/ (veri/yuva.kkv, yuva_renk.png, yuva_ek.png: altı katman 512 x 512 alt alta). Yakında ~16 bin üçgen, uzakta ~3 bin; ana sahnede üç, gölgede iki çizim
+   Model ve doku: atolye/yuva/ (veri/yuva.kkv, yuva_renk.png, yuva_ek.png: altı katman 512 x 512 alt alta). Yakında ~13 bin üçgen, uzakta 2,4 bin; ana sahnede üç, gölgede iki çizim
      await KK.Yuva.yukle()                       dosyaları indirir, ağları kurar (js/91-oyun.js 'gol' haritasıyla birlikte çağırır)
      .doku { uRenkD, uEkD }                      yuvanın dokuları (film küçük parçalar için kullanır)
      .kur({ x, y, z, yon, hal })                 x y z yon: çıkıntının yeri (haritadaki 'yuva': ejderhanın durduğu nokta); yuva onun solunda, az önünde durur (kayma yuva.kkv'de). Verilmezse haritadan

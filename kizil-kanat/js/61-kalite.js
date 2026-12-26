@@ -6,6 +6,7 @@
      yokla()    ~1.5 sn'lik yük denemesi, sözü (Promise) biter. İlk dokunuştan sonra başlık sahnesindeyken kendiliğinden yapılır; doğrudan oyuna girilirse oyunun ilk saniyeleri aynı işi görür
      olc        true/false: ölçmeyi zorla aç/kapat. null iken yalnız KK.Oyun.kip 'bolum' ya da 'serbest' iken ölçer
      mesgul = sn  bu süre boyunca çözünürlük yukarı denenmez (büyük kavga, film)
+     iz()       çökme bekçisinin izi (bellek yetmeyip ölen sayfa bir düzey aşağıdan açılır); coktu: önceki oturum ölmüştü
      bilgi(ac)  geliştirici satırı. Bir başlığa (arayüzdeki h2, ya da data-bilgi taşıyan öğe) beş hızlı dokunuş da açar kapar; besle(öğe) başka bir öğeyi bağlar
    Döngü (90-ana.js) çağırır: kareAtla(t) bu ekran tazelemesi atlansın mı; kare(dt, ms) her çizimden sonra */
 (function (KK) {
@@ -21,22 +22,43 @@
   Q.kart = () => { if (Q._kart === undefined) { let r = ''; try { const g = KK.C.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); r = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); } catch (e) { r = ''; } Q._kart = r; } return Q._kart; };
   Q.tahmin = () => { const r = Q.kart(), b = navigator.deviceMemory || 6; if (/SwiftShader|llvmpipe|Software/i.test(r)) return 1; if (/Apple/i.test(r)) return Math.min(screen.width, screen.height) >= 375 ? 2 : 1; const a = r.match(/Adreno.*?(\d{3})/i); if (a) { const n = +a[1]; return n >= 730 ? 2 : n >= 642 ? 1 : 0; } const m = r.match(/(?:Mali|Immortalis)-G(\d+)/i); if (m) { const n = +m[1]; return n >= 710 ? 2 : n >= 610 || n === 77 || n === 78 ? 1 : 0; } if (/Xclipse/i.test(r)) return 2; if (/NVIDIA|GeForce|Radeon|AMD/i.test(r)) return 2; return b <= 4 ? 0 : 1; };
   const oranlar = () => { const d = Q.DUZEY[Q.duzey], w = KK.Ekran.w, h = KK.Ekran.h, tuval = Math.min(window.devicePixelRatio || 1, Math.sqrt(d.mp * 1e6 / (w * h))); return [tuval * d.oran[Math.min(Q.adim, d.oran.length - 1)], tuval]; };
-  let secildi = false; const sec0 = () => { secildi = true; const n = KK.Ayar && KK.Ayar.goruntu; Q.elle = n >= 0; if (Q.elle) { Q.duzey = M.clamp(n | 0, 0, 2); Q.adim = Q.ILK[Q.duzey]; } else Q.duzey = baslangic(); };
+  let secildi = false; const elleDuz = n => { Q.duzey = M.clamp(n | 0, 0, 2); if ((iz.ust | 0) >= 2 && iz.tavan !== undefined) Q.duzey = Math.min(Q.duzey, iz.tavan); Q.adim = Q.ILK[Q.duzey]; }; // üst üste iki kez ölen telefonda elle seçilen düzey de iner
+  const sec0 = () => { secildi = true; izBasla(); const n = KK.Ayar && KK.Ayar.goruntu; Q.elle = n >= 0; if (Q.elle) elleDuz(n); else Q.duzey = baslangic(); izAc(); if (!yerel && KK.Kayit && KK.Kayit.hazir) KK.Kayit.hazir.then(hesaptan, () => { }); };
   Q.uygula = () => { const C = KK.C; if (!C.hazir || !KK.Ekran.w) return; if (!secildi) { sec0(); haber = Q.duzey; KK.yay('kalite', Q.duzey); } const [o, t] = oranlar(); C.ayarla(Q.DUZEY[Q.duzey].c); C.boyut(KK.Ekran.w, KK.Ekran.h, o, t); if (Q.bekle < 1) Q.bekle = 1; };
   let haber = -1; const duyur = () => { if (haber !== Q.duzey) { haber = Q.duzey; KK.yay('kalite', Q.duzey); } };
-  Q.sec = n => { secildi = true; Q.elle = n >= 0; if (Q.elle) { Q.duzey = M.clamp(n | 0, 0, 2); Q.adim = Q.ILK[Q.duzey]; } else Q.duzey = baslangic(); Q.yari = false; g9 = s9 = k9 = 0; if (Q.sabit === 2) Q.sabit = 0; if (!Q.sabit) V = 1 / 60; Q.uygula(); Q.bekle = 2; hizli = 3; duyur(); };
+  Q.sec = n => { secildi = true; Q.elle = n >= 0; if (Q.elle) elleDuz(n); else Q.duzey = baslangic(); Q.yari = false; g9 = s9 = k9 = 0; if (Q.sabit === 2) Q.sabit = 0; if (!Q.sabit) V = 1 / 60; Q.uygula(); Q.bekle = 2; hizli = 3; duyur(); };
   KK.on('ayar', a => { if (!secildi || !a || a.goruntu === undefined) return; const n = a.goruntu >= 0 ? a.goruntu : -1; if ((Q.elle ? Q.duzey : -1) !== n) Q.sec(n); });
   KK.on('kip', k => { if (k === 'bolum' || k === 'serbest') { Q.bekle = 1.2; hizli = Math.max(hizli, 1.5); } });
   KK.on('ilkDokunus', () => setTimeout(() => { if (!secildi || Q.elle || !(KK.Oyun && KK.Oyun.kip === 'baslik') || KK.Ana.dur || document.hidden) return; Q.yokla(); }, 900));
 
-  // ---- telefonun belleğindeki iz ---- oyun oynanırken sayfa haber vermeden kapandıysa (bellek yetmedi) bir sonraki açılışta düzey bir basamak düşer
-  const IZ = 'kizil-kanat-iz', oku = () => { try { return JSON.parse(localStorage.getItem(IZ)) || {}; } catch (e) { return {}; } }, koy = () => { try { localStorage.setItem(IZ, JSON.stringify(iz)); } catch (e) { /* yer yok ya da kapalı */ } }; let iz = oku(), izT = 0, oynuyor = false;
+  // ---- çökme bekçisi ---- iPhone'da bellek yetmeyince sayfa haber vermeden ölür, kendiliğinden yeniden açılır ve yine ölür. O yüzden sahne kurulurken bir iz bırakılır, düzgün çıkışta (gizlenme, sayfadan ayrılma) silinir.
+  // Açılışta kapanmamış iz bulunursa bir önceki oturum gözümüzün önünde ölmüştür: bir düzey aşağıdan başlanır (Y -> O -> D; dokular da küçük iner), on dakika sağlıklı oynanana kadar öyle kalır. Aynı düzey iki kez öldürdüyse tavan yedi gün durur. Elle seçilen düzeye ancak üst üste iki ölümden sonra dokunulur.
+  // iz: { acik: son yaşam belirtisi (ms), duz: o anki düzey, saglam: 45 sn oynandı, tavan, tavanT, ust: üst üste kaç ölüm, olum: [D, O, Y] kaçar kez öldürdü, iyi: tavan altında sağlıklı oynanan sn, son: yerleşilen yer, yari }
+  // Telefonun belleği kapalıysa (claude.ai çerçevesi) iz hesaptaki kayda yazılır (KK.Kayit.iz, oturumda en çok üç yazış); oradan okunan sonuç yükleme sürerken gelir, o ana kadar inmemiş dokular küçük iner
+  const IZ = 'kizil-kanat-iz', TAZE = 6e5; let yerel = true; const oku = () => { try { const v = localStorage.getItem(IZ); localStorage.setItem(IZ, v || '{}'); return JSON.parse(v) || {}; } catch (e) { yerel = false; return {}; } }, koy = () => { if (yerel) try { localStorage.setItem(IZ, JSON.stringify(iz)); } catch (e) { /* yer yok ya da kapalı */ } }; let iz = oku(), izT = 0, oynuyor = false, oynS = 0;
+  if (!iz || typeof iz !== 'object') iz = {}; Q.iz = () => iz;
+  // önceki oturum düzgün kapanmadı mı: yükleme sırasında ya da ilk 45 saniyede ölen sayfa on dakika sonra bile çökmüş sayılır; sağlamken ölen yalnız hemen (90 sn içinde) geri açıldıysa (kendiliğinden yenilenmiştir, paneli kapatıp dönen oyuncu değildir)
+  const coktuMu = (z, an) => !!z.acik && an - z.acik < (z.saglam ? 9e4 : TAZE) && an - z.acik > -6e4;
+  const cokme = an => { const d = M.clamp(iz.duz === undefined ? 2 : iz.duz | 0, 0, 2), L = Array.isArray(iz.olum) ? iz.olum : [0, 0, 0]; L[d] = (L[d] | 0) + 1; iz.olum = L; iz.ust = (iz.ust | 0) + 1; iz.tavan = Math.max(0, Math.min(iz.tavan === undefined ? 2 : iz.tavan, d - 1)); iz.tavanT = an; iz.iyi = 0; iz.son = undefined; };
   function baslangic() {
-    let n = Q.tahmin(); const an = Date.now(); Q.adim = Q.ILK[n]; if (iz.tavan !== undefined && an - (iz.tavanT || 0) > 6048e5) iz.tavan = undefined; if (iz.acik && an - iz.acik < 6e5) { iz.tavan = Math.max(0, Math.min(iz.tavan === undefined ? 2 : iz.tavan, iz.duz === undefined ? n : iz.duz) - 1); iz.tavanT = an; } iz.acik = 0; koy();
+    let n = Q.tahmin(); const an = Date.now(); Q.adim = Q.ILK[n]; if (iz.tavan !== undefined && an - (iz.tavanT || 0) > 6048e5) { iz.tavan = undefined; iz.olum = undefined; }
     if (iz.tavan !== undefined && iz.tavan < n) { n = iz.tavan; Q.adim = Q.ILK[n]; } if (iz.yari && an - iz.yari < 72e6) { Q.yari = true; V = 1 / 45; }
     // geçen oturumda yerleşilen yerden başla; bir gün geçtiyse bir basamak yukarısını yeniden dene (telefon o gün sıcak olabilirdi)
-    const s = iz.son, yas = s ? an - s.t : 1e13; if (yas < 12096e5 && s.d <= n) { if (s.d < n && !s.a && yas > 72e6) { n = s.d + 1; Q.adim = Q.DUZEY[n].oran.length - 2; } else { n = s.d; Q.adim = Math.max(0, (s.a | 0) - (yas > 72e6 ? 1 : 0)); } } return n; }
-  Q.izBirak = ac => { iz.acik = ac ? Date.now() : 0; iz.duz = Q.duzey; koy(); }; addEventListener('pagehide', () => Q.izBirak(false)); document.addEventListener('visibilitychange', () => { Q.izBirak(!document.hidden && oynuyor); Q.bekle = 1.5; });
+    const s = iz.son && iz.son.tv === iz.tavan ? iz.son : null, yas = s ? an - s.t : 1e13; if (yas < 12096e5 && s.d <= n) { if (s.d < n && !s.a && yas > 72e6) { n = s.d + 1; Q.adim = Q.DUZEY[n].oran.length - 2; } else { n = s.d; Q.adim = Math.max(0, (s.a | 0) - (yas > 72e6 ? 1 : 0)); } } return n; }
+  // ac: sahne ekranda (yükleme dahil), 0: düzgün kapandı
+  let koptu = false; Q.izBirak = ac => { const an = Date.now(); if (koptu) return; if (ac) { iz.acik = an; iz.duz = Q.duzey; } else { iz.acik = 0; iz.ust = 0; } koy(); hesabaYaz(ac); };
+  // sayfa açılınca bir kez: önceki oturumun izine bak, sonra bu oturumunkini bırak
+  const izBasla = () => { const an = Date.now(); if (coktuMu(iz, an)) { cokme(an); Q.coktu = true; } iz.acik = 0; iz.saglam = false; koy(); };
+  const izAc = () => { Q.izBirak(true); };
+  // ---- hesaptaki iz ---- telefonun belleği kapalıyken. Aynı hesabı başka telefon da kullanır: iz, ekranın ve kartın adıyla ayrılır
+  const imza = () => Math.min(screen.width, screen.height) + 'x' + Math.max(screen.width, screen.height) + '@' + (window.devicePixelRatio || 1); let hesS = 0, hesSon = -1, hesOku = false;
+  const hesabaYaz = ac => { const K = KK.Kayit; if (yerel || !hesOku || !K || !K.izYaz || !K.hesap) return; const k = ac ? iz.saglam ? 2 : 1 : 0; if (k === hesSon || hesS >= 3 || k === 0 && iz.saglam) return; /* sağlamken kapanış yazılmaz: sağlam iz zaten çökme sayılmaz */ hesSon = k; hesS++; K.izYaz(!ac, imza(), { acik: k === 1 ? iz.acik : 0, duz: iz.duz, tavan: iz.tavan, tavanT: iz.tavanT, ust: k === 2 ? 0 : iz.ust | 0, olum: iz.olum, iyi: iz.iyi | 0 }); };
+  const hesaptan = () => { const K = KK.Kayit; if (yerel || hesOku || !K || !K.hesap) return; hesOku = true; const z = K.v.iz && K.v.iz[imza()], an = Date.now(); if (z && typeof z === 'object') { const acik = iz.acik, sg = iz.saglam; for (const a of ['duz', 'tavan', 'tavanT', 'ust', 'olum', 'iyi']) if (z[a] !== undefined && z[a] !== null) iz[a] = z[a]; iz.acik = z.acik || 0; iz.saglam = false; if (coktuMu(iz, an)) { cokme(an); Q.coktu = true; } iz.acik = acik; iz.saglam = sg; if (iz.tavan !== undefined && iz.tavan < Q.duzey && (!Q.elle || iz.ust >= 2)) { Q.duzey = iz.tavan; Q.adim = Q.ILK[Q.duzey]; Q.uygula(); duyur(); } } if (iz.acik) Q.izBirak(true); };
+  addEventListener('pagehide', () => { if (secildi) Q.izBirak(false); }); document.addEventListener('visibilitychange', () => { if (secildi) Q.izBirak(!document.hidden); if (!document.hidden) gorT = performance.now(); Q.bekle = 1.5; });
+  // sayfa ölmedi ama ekran kartı bellekten atıldı (gizlenip dönmeden, oynarken): bu da çökme sayılır, sayfa tazelenince bir düzey aşağıdan açılır
+  let gorT = 0; KK.on('cizimKoptu', () => { if (!secildi || document.hidden || performance.now() - gorT < 5000) return; cokme(Date.now()); iz.acik = 0; koptu = true; koy(); });
+  // oynanan süre: 45 sn sonra oturum sağlamdır; tavan altında on dakika sağlıklı oynanınca bir sonraki oturum bir düzey yukarıdan başlar (o düzey iki kez öldürmediyse)
+  const saglik = dt => { oynS += dt; if (!iz.saglam && oynS > 45) { iz.saglam = true; iz.ust = 0; Q.izBirak(true); } if (iz.tavan !== undefined && (iz.iyi = (iz.iyi || 0) + dt) > 600) { iz.iyi = 0; if (!(iz.olum && iz.olum[iz.tavan + 1] >= 2)) { iz.tavan++; if (iz.tavan >= 2) iz.tavan = undefined; koy(); } } };
 
   // ---- ekranın tazeleme hızı ---- 120 Hz'te iki tazelemede bir çizilir (telefon ısınmasın). 90 Hz'i tutamayan telefon 11 ve 22 ms'lik kareleri karışık dizer, göz bunu takılma sanır: düzgün 45'e geçilir.
   // Ekran, son kırk çağrının neredeyse hepsi 11,1 ms'nin katıysa 90'dır; 60 Hz'in titreyen aralıkları bu elekten geçmez. esik: son çizimden bu kadar ms geçmeden çizilmez
@@ -50,7 +72,7 @@
   const duzeyDus = () => { Q.duzey--; Q.adim = 1; Q.uygula(); Q.bekle = 1.5; Q.yasak = 240; duyur(); };
   Q.kare = (dt, ms) => {
     if (!(dt < .25)) return; if ((izT += dt) > 20) { izT = 0; if (iz.acik) Q.izBirak(true); } Q.fps = M.damp(Q.fps, 1 / Math.max(dt, .004), 1.5, dt); if (kutu) satir(dt);
-    const O = KK.Oyun, ac = Q.olc !== null ? Q.olc : !(O && O.kip !== undefined) || O.kip === 'bolum' || O.kip === 'serbest'; if (ac !== oynuyor) { oynuyor = ac; Q.izBirak(ac); } if (yok) { yoklaKare(dt, O); return; }
+    const O = KK.Oyun, ac = Q.olc !== null ? Q.olc : !(O && O.kip !== undefined) || O.kip === 'bolum' || O.kip === 'serbest'; oynuyor = ac; if (ac) saglik(dt); if (yok) { yoklaKare(dt, O); return; }
     if (!ac) { Q.bekle = Math.max(Q.bekle, .8); Q.bos = false; Q.dene = 0; sifirla(); return; } // başlıkta ölçme: Safari ilk dokunuşa kadar 30 kare verir, seçim ekranında arkada dosyalar açılır
     if (Q.fps > 50 && !Q.dene) Q.denendi = 0; if (Q.mesgul > 0) Q.mesgul -= dt; const sakin = Q.mesgul <= 0;
     if (Q.sabit === 1 && Q.fps > 40 || Q.sabit === 2 && (kilit -= dt) < 0 && sakin) { Q.sabit = Q.denendi = dip = duz30 = 0; V = Q.yari ? 1 / 45 : 1 / 60; Q.bekle = 1; }
@@ -65,7 +87,7 @@
       else if (Q.adim < son) { dus(o > .45 || hizli > 0 && o > .25 ? 2 : 1); if (Q.yukari) { Q.yasak = ara; ara = Math.min(480, ara * 2); Q.yukari = 0; } } // yolda yetip kavgada yetmeyen telefon: her boşa çıkan denemeden sonra iki kat bekle
       else if (!Q.elle && Q.duzey > 0) { if (++dip >= (hizli > 0 ? 1 : 2)) { dip = 0; duzeyDus(); } }
       else if (o > .3 && !Q.sabit && ++dip >= 4) { dip = 0; Q.sabit = 2; kilit = ceza; ceza = Math.min(600, ceza * 2); V = 1 / 30; Q.adim = Math.max(0, Q.adim - 1); Q.uygula(); Q.bekle = 2; } } // düzgün 30, titreyen 40'tan iyidir
-    else { dip = 0; if (o <= .012) iyi++; else iyi = 0; if (iyi === 8 && !Q.elle && !Q.sabit) { iz.son = { d: Q.duzey, a: Q.adim, t: Date.now() }; koy(); } if (iyi >= 10 && Q.yasak <= 0 && Q.adim > 0 && sakin) { Q.adim--; Q.uygula(); iyi = 0; Q.bekle = 1.5; Q.yukari = 1; } } };
+    else { dip = 0; if (o <= .012) iyi++; else iyi = 0; if (iyi === 8 && !Q.elle && !Q.sabit) { iz.son = { d: Q.duzey, a: Q.adim, t: Date.now(), tv: iz.tavan }; koy(); } if (iyi >= 10 && Q.yasak <= 0 && Q.adim > 0 && sakin) { Q.adim--; Q.uygula(); iyi = 0; Q.bekle = 1.5; Q.yukari = 1; } } };
 
   // ---- yük denemesi ---- 20 kare olduğu gibi, 20 kare ana resim iki kez çizilerek. İki katı bile zamanında yetişiyorsa en üst basamak, tek yetişiyorsa başlangıç. Yetişmiyorsa basamak basamak iner (en çok üç kez);
   // hiçbiri kare hızını değiştirmiyorsa sınır yükten değil telefondandır (düşük güç kipi 30'da tutar): baştaki yere döner

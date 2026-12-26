@@ -5,7 +5,7 @@ import math, cv2, numba as nb
 sys.path.insert(0, S + 'pul/')
 import hizli as H
 al = lambda ad, y: sys.argv[sys.argv.index(ad) + 1] if ad in sys.argv else y
-ACI = dict(H.ACI); ACI.update(oyun=((0, 5.2, 17.5), (0, 1.2, -4.0), 52), oyunyan=((9, 3.2, 14.5), (0, .3, -1.2), 52), bogaz=((2.2, -.6, -7.4), (0, 1.2, -4.6), 44), gogus=((3.0, -1.2, -6.4), (0, .1, -2.0), 44), agiz=((1.7, 1.55, -9.4), (0, 1.62, -7.2), 26), gozy=((1.25, 2.25, -7.7), (.2, 2.04, -6.78), 24), sirt=((1.8, 3.6, 3.4), (0, .6, -.6), 44), ayak=((2.6, -1.9, .2), (.88, -2.6, 1.9), 26), boyun=((3.2, 2.0, -4.6), (0, 1.3, -4.6), 44), title=((4.2, 2.6, -11.6), (0, 1.5, -6.4), 36), omuz=((3.4, 2.8, -4.2), (.6, .4, -1.4), 44))
+ACI = dict(H.ACI); ACI.update(oyun=((0, 5.2, 17.5), (0, 1.2, -4.0), 52), oyunyan=((9, 3.2, 14.5), (0, .3, -1.2), 52), bogaz=((2.2, -.6, -7.4), (0, 1.2, -4.6), 44), gogus=((3.0, -1.2, -6.4), (0, .1, -2.0), 44), agiz=((1.7, 1.55, -9.4), (0, 1.62, -7.2), 26), gozy=((1.25, 2.25, -7.7), (.2, 2.04, -6.78), 24), sirt=((1.8, 3.6, 3.4), (0, .6, -.6), 44), ayak=((2.6, -1.9, .2), (.88, -2.6, 1.9), 26), boyun=((3.2, 2.0, -4.6), (0, 1.3, -4.6), 44), agizic=((.9, 1.35, -9.0), (0, 1.42, -7.0), 40), agizust=((0, 1.05, -8.7), (0, 1.75, -7.0), 38), agizalt=((.5, 2.2, -8.4), (0, 1.2, -7.05), 40), kuyrukuc=((1.4, 1.5, 12.9), (0, .03, 10.8), 40), kuyrukust=((.2, 2.4, 11.6), (0, 0, 10.9), 44), title=((4.2, 2.6, -11.6), (0, 1.5, -6.4), 36), omuz=((3.4, 2.8, -4.2), (.6, .4, -1.4), 44))
 GUNES = dict(on=(.52, .30, -.80), arka=(-.45, .42, .79), yan=(.85, .42, .32), alcak=(.40, .157, -.90))
 @nb.njit(cache=True, fastmath=True, parallel=True)
 def orn(D, u, v):  # iki doğrusal örnek; satır 0 = v 0
@@ -28,6 +28,11 @@ def yuksek_parca(ad, renk=''):
     for e in ('', '_parca'): d = oku(D + ad + e + '.npz'); L.append(dict(v=d['v'], f=d['f'], n=H.norm(d['v'], d['f']), renk=d['renk_' + renk] if renk else d['renk'], puruz=d['puruz'], oyuk=d['oyuk'], isi=d['isi']))
     return L
 def dusuk_parca(ad, renk='', kl=VERI, dz=0): d = oku(D + ad + '.npz'); f = d['f' if dz == 0 else f'f{dz}'].astype(np.int32); K = kl.rstrip('/') + '/ejder_govde'; return [dict(v=d['v'].astype(np.float32), f=f, n=d['n'].astype(np.float32), uv=d['uv'].astype(np.float32), teg=d['teg'].astype(np.float32), doku=(mipler(K + (f'_{renk}' if renk else '') + '_renk.png', True), mipler(K + '_normal.png'), mipler(K + '_ek.png')))]
+def agiz_ac(L, derece):
+    """Çeneyi aç (yalnız dokulu oyun ağı): ağız içine bakmak için"""
+    import ortu; d = oku(D + al('--dusuk', 'dusuk') + '.npz'); a = -math.radians(derece); M = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]); R, T = np.tile(np.eye(3), (len(KEM), 1, 1)), np.zeros((len(KEM), 3)); J = KP['cene']
+    for k in ('cene', 'dil1', 'dil2'): i = KEM.index(k); R[i] = M; T[i] = J - M @ J
+    q = L[0]; v, n = ortu.lbs(d['v'].astype(float), d['n'].astype(float), d['kb'], d['ka'], (R, T)); _, t = ortu.lbs(d['v'].astype(float), d['teg'][:, :3].astype(float), d['kb'], d['ka'], (R, T)); q['v'], q['n'] = v.astype(np.float32), n.astype(np.float32); q['teg'] = np.concatenate([t, d['teg'][:, 3:]], 1).astype(np.float32); return L
 def kanat_parca(renk=''):
     k = oku(S + 'kanat/kanat.npz'); L = []; K = VERI + 'ejder_kanat'; T = (mipler(K + (f'_{renk}' if renk and os.path.exists(K + f'_{renk}_renk.png') else '') + '_renk.png', True), mipler(K + '_normal.png'), mipler(K + '_ek.png'))
     for s in (1, -1): L.append(dict(v=(k['v'] * [s, 1, 1]).astype(np.float32), f=k['f'].astype(np.int32) if s > 0 else k['f'][:, ::-1].astype(np.int32), n=(k['n'] * [s, 1, 1]).astype(np.float32), uv=k['uv'], teg=(k['teg'] * [s, 1, 1, s]).astype(np.float32), doku=T, zar=(k['tur_v'][k['f'][:, 0]] == 1)))
@@ -60,12 +65,13 @@ def ciz(L, aci, en=900, ss=2, kil=False, gun='on', duz=False, poz=.35):
     if '--isi' in sys.argv: Lh += Is[:, None] * np.array([6., 1.5, .22])
     yy, xx = np.mgrid[0:Hh, 0:W]; dn = birim(((xx + .5 - W / 2) / F)[..., None] * x - ((yy + .5 - Hh / 2) / F)[..., None] * y + z); I_ = np.zeros((Hh, W, 3)); I_[~m] = H.bak_ortam(E['g'], dn[~m]); I_[m] = Lh; I_ = H.agx(I_ * 2 ** poz).reshape(Hh // ss, ss, W // ss, ss, 3).mean((1, 3)); return (np.clip(I_, 0, 1) * 255 + .5).astype(np.uint8)
 if __name__ == '__main__':
-    P = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith('--') and not (i and sys.argv[i] in ('--yuksek', '--dusuk', '--en', '--ss', '--renk', '--gunes', '--dz', '--aci', '--doku', '--poz', '--kanal'))]; aci = [a for a in P[1].split(',') if a not in ('', '-')]
+    P = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith('--') and not (i and sys.argv[i] in ('--yuksek', '--dusuk', '--en', '--ss', '--renk', '--gunes', '--dz', '--aci', '--doku', '--poz', '--kanal', '--agiz'))]; aci = [a for a in P[1].split(',') if a not in ('', '-')]
     for i, a in enumerate(sys.argv):
         if a == '--aci': ad, p, b, fv = sys.argv[i + 1].split(':'); ACI[ad] = (tuple(map(float, p.split(','))), tuple(map(float, b.split(','))), float(fv)); aci.append(ad)
     en, ss, renk = int(al('--en', '900')), int(al('--ss', '2')), al('--renk', ''); renk = '' if renk == 'kizil' else renk; T = []; ka = kanat_parca(renk) if '--kanat' in sys.argv else []
     if al('--yuksek', 'yuksek') != '-': T.append(yuksek_parca(al('--yuksek', 'yuksek'), renk) + ka)
     if al('--dusuk', 'dusuk') != '-': T.append(dusuk_parca(al('--dusuk', 'dusuk'), renk, al('--doku', VERI), int(al('--dz', '0'))) + ka)
+    if '--agiz' in sys.argv: agiz_ac(T[-1], float(al('--agiz', '40')))
     S_ = [[ciz(L, a, en, ss, '--kil' in sys.argv, al('--gunes', 'on'), '--duz' in sys.argv, float(al('--poz', '.35'))) for L in T] for a in aci]
     if len(T) == 2: im = np.concatenate([np.concatenate(s, 1) for s in S_], 0)
     else: r = [s[0] for s in S_]; r += [np.zeros_like(r[0])] * (len(r) % 2 if len(r) > 1 else 0); im = np.concatenate([np.concatenate(r[i:i + 2], 1) for i in range(0, len(r), 2)], 0) if len(r) > 1 else r[0]

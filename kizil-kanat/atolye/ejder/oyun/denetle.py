@@ -3,13 +3,14 @@ import sys, os, numpy as np, cv2; K = os.path.join(os.path.dirname(os.path.abspa
 V = sys.argv[1] if len(sys.argv) > 1 else os.path.join(K, 'veri'); kotu = 0
 def de(ok, *a):
     global kotu; kotu += not ok; print('  ' if ok else '!!', *a)
-for ad, reg in (('govde', 8), ('kanat', 1)):
-    y = f'{V}/ejder_{ad}.kkv'
+for dos, ad, reg in (('govde', 'govde', 8), ('kanat', 'kanat', 1), ('yavru', 'govde', 8)):
+    y = f'{V}/ejder_{dos}.kkv'
     if not os.path.exists(y): de(0, y, 'yok'); continue
-    d = kkv.oku(y); b = d['bilgi']; n = len(d['poz']); ix = d['ind'].astype(np.int64); print(ad, 'köşe', n, 'üçgen', b['ucgen'], 'bayt', os.path.getsize(y)); k = np.array(b['kutu']); p = k[:3] + (k[3:] - k[:3]) * (d['poz'][:, :3] / 32767 * .5 + .5); r = d['poz'][:, 3]
+    d = kkv.oku(y); b = d['bilgi']; n = len(d['poz']); ix = d['ind'].astype(np.int64); print(dos, 'köşe', n, 'üçgen', b['ucgen'], 'bayt', os.path.getsize(y)); k = np.array(b['kutu']); p = k[:3] + (k[3:] - k[:3]) * (d['poz'][:, :3] / 32767 * .5 + .5); r = d['poz'][:, 3]
     de(ix.max() < n, 'dizin sınırı'); de((d['ka'].sum(1) == 255).all(), 'ağırlık toplamı 255:', np.unique(d['ka'].astype(int).sum(1))[:5]); de(r.min() >= 0 and r.max() <= reg, 'bölge', np.unique(r)); de(d['kb'].max() < 88, 'kemik en çok', d['kb'].max()); nl = np.linalg.norm(d['nor'][:, :3] / 127, axis=1); tl = np.linalg.norm(d['teg'][:, :3] / 127, axis=1); de(abs(nl - 1).max() < .05, 'normal boyu', nl.min(), nl.max()); de(abs(tl - 1).max() < .05, 'teğet boyu', tl.min(), tl.max()); de(set(np.unique(d['nor'][:, 3])) <= {-127, 127, -1, 1}, 'teğet işareti', np.unique(d['nor'][:, 3])[:6])
     s, m = b['lod'][0]; f = ix[s:s + m].reshape(-1, 3); fn = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]); u = (fn * d['nor'][f[:, 0], :3]).sum(1); de((u > 0).mean() > .97, 'sarım yüzeyle uyumlu', (u > 0).mean()); uv = d['uv'] / 65535.
     e1, e2 = p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]; a1, a2 = uv[f[:, 1]] - uv[f[:, 0]], uv[f[:, 2]] - uv[f[:, 0]]; D = a1[:, 0] * a2[:, 1] - a2[:, 0] * a1[:, 1]; g = abs(D) > 1e-9; T = (e1 * a2[:, 1:] - e2 * a1[:, 1:])[g] * np.sign(D[g])[:, None]; B = (e2 * a1[:, :1] - e1 * a2[:, :1])[g] * np.sign(D[g])[:, None]; t = d['teg'][f[g, 0], :3].astype(float); nn = d['nor'][f[g, 0], :3].astype(float); bt = np.cross(nn, t) * np.sign(d['nor'][f[g, 0], 3:]); A = abs(D[g]); de(np.average((T * t).sum(1) > 0, weights=A) > .97, 'teğet u yönünde', np.average((T * t).sum(1) > 0, weights=A)); de(np.average((B * bt).sum(1) > 0, weights=A) > .97, 'ikinci teğet v yönünde', np.average((B * bt).sum(1) > 0, weights=A))
+    if dos == 'yavru': J, B = b.get('J'), b.get('B'); de(J is not None and np.shape(J) == (88, 3) and np.shape(B) == (88, 12) and np.isfinite(np.array(B, float)).all() and len(b.get('agiz', [])) == 3, 'yavru iskeleti: J, B, agiz'); continue
     al = lambda im, i: im[np.clip((uv[i, 1] * im.shape[0]).astype(int), 0, im.shape[0] - 1), np.clip((uv[i, 0] * im.shape[1]).astype(int), 0, im.shape[1] - 1)][:, ::-1] / 255.
     for q in ('renk', 'normal', 'ek'):
         y = f'{V}/ejder_{ad}_{q}.png'

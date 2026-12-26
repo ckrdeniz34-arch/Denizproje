@@ -1,0 +1,2 @@
+// js/20-ejder.js içindeki E.BACAK pozlarını hareket modülünün tablosuna yazar (modülün kendi denemeleri bu pozlarla koşsun)
+const s = require('fs').readFileSync('/home/user/Denizproje/kizil-kanat/js/20-ejder.js', 'utf8'), m = /E\.BACAK = (\{.*?\}\s*\});/.exec(s), B = eval('(' + m[1] + ')'), M = require('/home/user/Denizproje/kizil-kanat/js/21-ejder-hareket.js'); for (const a in B) Object.assign(M.AYAR[a], B[a]); console.log('poz yaması', JSON.stringify(M.AYAR.ar.seyir), JSON.stringify(M.AYAR.on.seyir));
