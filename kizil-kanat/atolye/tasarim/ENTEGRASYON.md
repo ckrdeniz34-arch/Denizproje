@@ -18,18 +18,18 @@ Mark a line with `[x]` and two words when it is done. Whoever works on it owns t
 0c. Look: flames on the ground have a hard straight lower edge and all the same height: break the base line, vary height and width, add a few flying tongues and more ember light on the ground.
 1. js/16-yapi.js: tower floors: `KK.Yapi.isin` reports the floor 0.97-1.0 m above the y in kale_gol.json; bodies would lie 1 m too high.
 2. js/16-yapi.js: flag poles and other cylinders with r < 0.35 must not stop a sphere with r > 2 (`Y.carp`).
-3. js/16-yapi.js: 8 building programs compile only when the mission starts: `KK.on('isin', ekle => ekle(mesh, 'ana'))` for one mesh per material and layout. `KK.C.gecDerlenen()` must stay empty in a whole mission.
-4. js/17, 18, 19, 13: five shaders of effects, particles and terrain stones compile the first time they are drawn: warm them up the same way.
+3. [x] (hiz: whole mission, 0 late programs, 0 new pipelines, 0 new buffers; `node atolye/paket/denetim.cjs --is gorev`) js/16-yapi.js: 8 building programs compile only when the mission starts: `KK.on('isin', ekle => ekle(mesh, 'ana'))` for one mesh per material and layout. `KK.C.gecDerlenen()` must stay empty in a whole mission.
+4. [x] (hiz: same proof) js/17, 18, 19, 13: five shaders of effects, particles and terrain stones compile the first time they are drawn: warm them up the same way.
 5. [x] (terrain author, 01:00) js/13-arazi.js: rock arch: normals look inverted; collision shape (`sekil`) missing in veri/arazi_gol.kkv; then `node atolye/ucus/kemer.cjs`.
 6. js/13-arazi.js: expose `KK.Arazi.renkDoku`, `KK.Arazi.katmanDoku` (js/15-bitki.js finds them by scanning materials now); the sunlit ground layer 'orman' looks like orange sand dunes on open slopes; add the light of nearby fire: `renk * vec3(8.5, 2.7, .48) * b / PI` with b = `uYanik.b`.
 7. js/30-savas.js: breath over treetops: also call `KK.Yangin.tutustur(q.x, q.z, r, .25)` when `KK.Bitki.yogun(q.x, q.z) > .2` and the packet is less than 20 m above ground.
 8. [x] js/91-oyun.js: the preload filter drops `gok_bulut_*`: let it through. (counted now)
-9. js/40-ses.js: the ambient table plays `gok_gur` at random; the sky plays it with every lightning now: take it out of the table.
+9. [x] js/40-ses.js: the ambient table plays `gok_gur` at random; the sky plays it with every lightning now: take it out of the table.
 10. [x] `KK.Kalite.mesgul` = seconds during films and boss fights (resolution is not raised then). (js/91-oyun.js)
-11. lib/three.js: export RGBFormat, UnsignedInt101111Type, ReverseSubtractEquation, ConstantAlphaFactor (js/10-cizer.js uses the numbers).
+11. [x] (hiz) lib/three.js: export RGBFormat, UnsignedInt101111Type, ReverseSubtractEquation, ConstantAlphaFactor (js/10-cizer.js uses the numbers).
 12. js/17-parcacik.js strips two exact strings from `KK.GL.isik`: use `KK.GL.isikV`.
-13. Modules that read a multi-channel data picture through `KK.Y.resim` break in the published build: every such call must go through `KK.Y.doku` or `KK.Y.dizi`.
-14. The title and the pause menu must not count as flight for sounds and vibrations; the phone's silent switch: see game 2's solution in ../kan-ve-dolunay/js/42-ses.js.
+13. [x] (hiz: all calls checked; arrays that read planes themselves do it right) Modules that read a multi-channel data picture through `KK.Y.resim` break in the published build: every such call must go through `KK.Y.doku` or `KK.Y.dizi`.
+14. [x] (audioSession 'playback' + silent loop for the switch; pause silences the world; no vibration exists) The title and the pause menu must not count as flight for sounds and vibrations; the phone's silent switch: see game 2's solution in ../kan-ve-dolunay/js/42-ses.js.
 15. `KK.Kamera`: whole dragon visible in full bank (upper wing tip leaves the picture).
 16. First download: 32 MB before the title on map gol (budget 25). Candidates: `arazi_gol_ag.kkv` 4.5 MB packed, `arazi_gol.kkv` 2.2, stone and moloz textures 1.3 + 0.8 as WebP, `bitki_*ek.kkv` 2.2.
 
@@ -43,11 +43,11 @@ Mark a line with `[x]` and two words when it is done. Whoever works on it owns t
 23. [hiz] A thin dashed grey-blue outline, 2-4 px wide, runs round the dragon's legs and tail over ground lit by fire (S/efekt/t16.png, right panel; not from hacim): quarter-size light shaft upsampling or the contact shadow. Find and remove it.
 24. [hiz + ates] At level Y draw hacim at 0.75 instead of 0.5 while little of it is covered (`KK.Parcacik.say.alan`), so that fire edges get as sharp as the rest; back to 0.5 when much is covered (no visible switch, no new textures during play).
 25. [hiz] `C.efekt.damla` (uE2.z): drops on the lens after a splash: is it used in the last shader? If not, build it cheaply (few refracting drops that run down and dry within 2 s) or remove it.
-26. [arayuz] Loading hint: "Ses gelmiyorsa telefonun sessizde olabilir."
+26. [x] [arayuz] Loading hint: "Ses gelmiyorsa telefonun sessizde olabilir."
 27. Wing beats counted again (node, real flight): 12 in 30 s of cruise in groups of two to four, 21 in 20 s of climb, 19 in 15 s of hover. The rhythm is right; the sound report counted during slow software rendering. No change needed.
 28. [manzara] The big bright dome slopes (north and east side, S/arazi/knk.png) still read as sand dunes or plaster: they need the structure of real glaciated granite: exfoliation sheets, long cracks, dark water streaks, boulders, tree groups in the cracks, meadow only where it is flat.
-29. [hiz] js/10-cizer.js `C.isin` reads `d.array.constructor`, but js/13-arazi.js frees its arrays after upload: if terrain was drawn before the warm-up it throws outside its own `try` and leaves `KK.Ana.elle = true`, so the loop stops for good. Accept a null array and move that line into the `try`; `elle` must be restored in a `finally`.
+29. [x] (hiz) [hiz] js/10-cizer.js `C.isin` reads `d.array.constructor`, but js/13-arazi.js frees its arrays after upload: if terrain was drawn before the warm-up it throws outside its own `try` and leaves `KK.Ana.elle = true`, so the loop stops for good. Accept a null array and move that line into the `try`; `elle` must be restored in a `finally`.
 30. [akis] js/33-gorev.js: add "stop the mission, keep the map" (js/91-oyun.js does it by hand in `gorevBirak`).
-31. [arayuz] js/28-yavru.js follows the 'kip' event and `KK.Oyun.yavrular`; the result text says the hatchling flies beside you: check that this is true in the real flow (mission end, nest, free flight, second start).
+31. [x] (atolye/arayuz/durumlar.cjs checks it) [arayuz] js/28-yavru.js follows the 'kip' event and `KK.Oyun.yavrular`; the result text says the hatchling flies beside you: check that this is true in the real flow (mission end, nest, free flight, second start).
 32. [arayuz] atolye/arayuz/kapak.cjs must run again when dragon, nest, sky and terrain are final (loading picture).
 

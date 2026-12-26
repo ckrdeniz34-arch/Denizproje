@@ -16,7 +16,7 @@ def kale():
         a = round(a / (PI / 2)) * PI / 2 + (.12 if ad in ('k5', 'k9') else -.10 if ad in ('k7', 'k1') else 0.); B.append(Y(tur, x, f, a, sinif='kule', kimlik=ad, grup='kaleKule', can=CAN[tur], onem=.8 if not acik else 1.1, boy=BOY[tur], r=R[tur] + 1.4, **(dict(gizle=['cati']) if acik else {})))
         if acik: M.append(dict(tur='balista', sag=x, ileri=f, dy=BOY[tur] + .03, don=0. if f > 40 else (PI / 2 if x > 0 else -PI / 2), grup='savunma', ust=ad))
         else: S.append(dict(sag=x, ileri=f, dy=BOY[tur] + .03, don=0., n=4, grup='surOkcu', ust=ad, kule=round(R[tur] * .8, 2)))
-    B.append(Y('kapi', *KAPI, 0., sinif='yapi', kimlik='kapievi', grup='kapiEvi', can=900, onem=.5, boy=24., r=17., ad='Kapı evi')); B.append(Y('kapi_kanat', *KAPI, 0., sinif='kapi', kimlik='kapi', grup='kapi', can=300, onem=1.4, boy=13., r=6., ad='Kale kapısı')); S.append(dict(sag=0., ileri=79.6, dy=19.23, don=0., n=5, grup='surOkcu', ust='kapievi', hat=[-6.5, 79.6, 6.5, 79.6]))
+    B.append(Y('kapi', *KAPI, 0., sinif='yapi', kimlik='kapievi', grup='kapiEvi', can=900, onem=.5, boy=24., r=17., ad='Kapı evi')); B.append(Y('kapi_kanat', *KAPI, 0., sinif='kapi', kimlik='kapi', grup='kapi', can=200, onem=1.4, boy=13., r=6., ad='Kale kapısı')); S.append(dict(sag=0., ileri=79.6, dy=19.23, don=0., n=5, grup='surOkcu', ust='kapievi', hat=[-6.5, 79.6, 6.5, 79.6]))
     # surlar: komşu iki kule arasını 24 ve 12 metrelik parçalarla doldur
     N = [('kapi', -12.4, 77.4, 5.)] + [(ad, x, f, R[t]) for ad, t, x, f, _ in KU] + [('kapi', 12.4, 77.4, 5.)]; no = 0
     for i, ((a0, x0, f0, r0), (a1, x1, f1, r1)) in enumerate(zip(N[:-1], N[1:])):

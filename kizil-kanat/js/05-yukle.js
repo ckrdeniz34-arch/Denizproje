@@ -5,14 +5,17 @@
   const Y = KK.Y = { inen: 0, toplam: 0, ilerle: null, kok: 'veri/' };
   const say = n => { Y.inen += n; if (Y.ilerle) Y.ilerle(Y.inen, Y.toplam); }, bekle = ms => new Promise(r => setTimeout(r, ms));
   // Bir dosyayı indir. Ağ koparsa, sunucu tökezlerse ya da on beş saniye tek bayt gelmezse yeniden denenir (beş kez, araları açılarak); gizlenen sayfada iPhone indirmeyi keser: dönülünce sürer. Yarım kalan denemenin baytları sayaçtan düşülür
-  async function indir(url) {
+  // Yayında her dosyanın boyu bellidir (KK.Y0.bayt): telefon önbellekten eski sürümün dosyasını verirse boyu tutmaz, o dosya sunucudan tazelenir. Sunucu dosyaları kendisi değiştiriyorsa (taze gelen de tutmuyorsa) denetim bırakılır
+  let boyBak = true; async function indir(url, taze) {
     for (let i = 0; ; i++) {
       const k = typeof AbortController !== 'undefined' ? new AbortController() : null; let z = 0, n = 0; const kur = () => { clearTimeout(z); if (k) z = setTimeout(() => k.abort(), 15000); };
       try {
-        kur(); const r = await fetch(url, k ? { signal: k.signal } : undefined); if (!r.ok) { const e = new Error(url + ' ' + r.status); e.kesin = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429; throw e; }
+        kur(); const r = await fetch(url, Object.assign(k ? { signal: k.signal } : {}, taze ? { cache: 'reload' } : null)); if (!r.ok) { const e = new Error(url + ' ' + r.status); e.kesin = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429; throw e; }
         if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); clearTimeout(z); say(b.byteLength); return b; }
         const rd = r.body.getReader(), par = []; for (;;) { const { done, value } = await rd.read(); if (done) break; par.push(value); n += value.length; say(value.length); kur(); }
-        clearTimeout(z); const u = new Uint8Array(n); let o = 0; for (const p of par) { u.set(p, o); o += p.length; } return u.buffer;
+        clearTimeout(z); const u = new Uint8Array(n); let o = 0; for (const p of par) { u.set(p, o); o += p.length; }
+        const bk = boyBak && KK.Y0 && KK.Y0.bayt ? KK.Y0.bayt[url.replace(/^veri\//, '')] : 0; if (bk && bk !== n) { if (taze) boyBak = false; else { say(-n); return indir(url, true); } }
+        return u.buffer;
       } catch (e) { clearTimeout(z); say(-n); if (e.kesin || i >= 4) throw e.name === 'AbortError' ? new Error('network error: ' + url) : e; await bekle(500 << i); for (let q = 0; q < 1200 && (document.hidden || navigator.onLine === false); q++) await bekle(500); }
     }
   }
@@ -56,7 +59,7 @@
   Y.hafiflet = t => {
     const q = KK.Kalite && KK.Kalite.duzey, I = t.image; if (!(q < 2) || !I || !I.data || t.type !== THREE.UnsignedByteType || t._hafif) return; const w = I.width, h = I.height;
     if (t.mipmaps && t.mipmaps.length > 1 && t.mipmaps[0].data && w >= 1024) { t.mipmaps.shift(); t.image = { data: t.mipmaps[0].data, width: w >> 1, height: h >> 1 }; t._hafif = true; return; } // kapsaması korunmuş mip'ler: en üsttekini bırak
-    const n = I.depth || 1, k = I.data.length / (w * h * n); if (!t.isDataArrayTexture || !t.generateMipmaps || w & 1 || h & 1 || !(k === 4 && n <= 6 && (w >= 1024 || w >= 512 && (n > 3 || q === 0)) || q === 0 && w >= 128 && n > 6 && w <= 256)) return;
+    const n = I.depth || 1, k = I.data.length / (w * h * n); const dizi = t.isDataArrayTexture; if (!(dizi || t.isDataTexture) || !t.generateMipmaps || w & 1 || h & 1 || !(dizi ? k === 4 && n <= 6 && (w >= 1024 || w >= 512 && (n > 3 || q === 0)) || q === 0 && w >= 128 && n > 6 && w <= 512 : q === 0 && k === 4 && w >= 1024)) return;
     const W = w >> 1, H = h >> 1, d = I.data, o = new Uint8Array(W * H * n * k), ss = w * k; let z = 0; for (let c = 0; c < n; c++) for (let y = 0; y < H; y++) { let i = (c * h + y * 2) * ss; for (let x = 0; x < W; x++, i += 2 * k) for (let e = 0; e < k; e++) { const a = i + e; o[z++] = d[a] + d[a + k] + d[a + ss] + d[a + ss + k] + 2 >> 2; } }
     t.image = { data: o, width: W, height: H, depth: n }; t._hafif = true; };
   /* doku(ad, { srgb, tekrar, yatay, mip, aniso, nokta }) -> THREE.Texture. Resmin üst satırı v = 0'dır (flipY yok): Python'da satır 0 -> v 0. Renk dokularında srgb: true, veri dokularında (normal, pürüz, yükseklik) verme */

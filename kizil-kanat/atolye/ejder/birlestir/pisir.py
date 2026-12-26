@@ -93,7 +93,7 @@ def mat(x):
     p = x['puruz'].astype(np.float32); return np.where(x['tip'] == 2, p, np.clip(.40 + .66 * p, 0, .95)) if x['tip'].max() < 10 else np.where(x['tip'] == 11, np.clip(.30 + .70 * p, 0, .95), p)
 def renkle(H, g, q, ad, S_):
     a = 'renk' if ad == 'kizil' else 'renk_' + ad; r = kar3(np.concatenate([g[a], q[a]]).astype(np.float32), H['K'], H['U'], H['V']); k = H['goz'] != 0
-    oy = kar3(np.concatenate([g['oyuk'], q['oyuk']])[:, None].astype(np.float32), H['K'], H['U'], H['V']); r *= 1 + .60 * oy * (oy > 0)  # aralar kan kızılı kalsın: gölgelendirici oyuğu ayrıca koyultur
+    oy = kar3(np.concatenate([g['oyuk'], q['oyuk']])[:, None].astype(np.float32), H['K'], H['U'], H['V']); r *= 1 + .45 * oy * (oy > 0)  # aralar kan kızılı kalsın: gölgelendirici oyuğu ayrıca koyultur
     if k.any(): import renkler; renkler.kur(P, ad); u = H['gu'][k].astype(float); r[k] = P.goz_boya(u, H['goz'][k].astype(float)[:, None], P.gur_v(u, 9., 3.)); renkler.kur(P, 'kizil')
     return y8(srgb(S_.yay(S_(r, .55))))
 def pisir(boy=2048, ss=2, ygir='yuksek', dgir='dusuk', klasor=VERI, paletler=('kizil',), nao=256, ad='ejder_govde', boya=False):

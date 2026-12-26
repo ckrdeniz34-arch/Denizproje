@@ -154,7 +154,7 @@
   };
   const makineYik = D.makineYik = k => {
     if (!k.sag) return; k.sag = false; k.can = 0; k.los = 0; if (k.id >= 0) { const q = KK.Arac.durum(k.id); if (q && !q.yikik) KK.Arac.kir(k.id, k.x, k.y + 1, k.z, 1); } for (let i = 0; i < k.ekip.length; i++) { const b = k.ekip[i]; if (b.var && !b.olu && b.durum < YAN) ucur(b, (R() - .5) * 10, 5 + R() * 3, (R() - .5) * 10); }
-    if (k.tas) return; S.oldurdu(k.tur, k.x, k.y + 1, k.z, k.grup); KK.Efekt.patla(k.x, k.y + 1, k.z, .55, 'ates'); KK.Yangin.tutustur(k.x, k.z, 3, .8);
+    if (k.tas) return; S.oldurdu(k.tur, k.x, k.y + 1, k.z, k.grup); if (S.sayma === false) return; KK.Efekt.patla(k.x, k.y + 1, k.z, .55, 'ates'); KK.Yangin.tutustur(k.x, k.z, 3, .8);
   };
   const ucAl = k => { const id = k.id >= 0 ? k.id : k.tas ? k.tas.id : -1, q = id >= 0 ? KK.Arac.durum(id) : null, u = q && q.uc; if (u && Math.abs(u[0] - k.x) < 14 && Math.abs(u[1] - k.y) < 14 && Math.abs(u[2] - k.z) < 14) { uc.x = u[0]; uc.y = u[1]; uc.z = u[2]; } else { uc.x = k.x + Math.sin(k.ny) * 1.6; uc.y = k.y + (k.tur === 'mancinik' ? 5 : 1.7); uc.z = k.z - Math.cos(k.ny) * 1.6; } return uc; };
   const makineAyar = k => { const g = k.tas; if (g) { g.nisanY = M.angDiff(g.yon, k.ny); g.nisanE = k.ne; g.kur = k.kur; g.parla = k.parla; return; } if (k.id < 0) return; AM.nisanY = M.angDiff(k.yon, k.ny); AM.nisanE = k.ne; AM.kur = k.kur; AM.parla = k.parla; KK.Arac.ayar(k.id, AM); };
@@ -213,7 +213,7 @@
   };
   const kayikYik = g => {
     if (!g.sag) return; g.sag = false; g.can = 0; g.durum = 2; g.t = 0; D.say.kayik++; const buyuk = g.tur === 'gemi'; if (g.id >= 0) { const q = KK.Arac.durum(g.id); if (q && !q.yikik) KK.Arac.kir(g.id, g.x, g.y + 1, g.z, 1); }
-    for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.tas !== g) continue; if (b.durum === OL) birak(b); else ucur(b, (R() - .5) * 13, 6 + R() * 5, (R() - .5) * 13); } S.oldurdu(g.tur, g.x, g.y + 1.5, g.z, g.grup); KK.Efekt.patla(g.x, g.y + 1.2, g.z, buyuk ? 1.6 : .8, 'ates'); KK.Efekt.sicrat(g.x, g.z, buyuk ? 7 : 3.5, 0, 0); S.ses('patlama', g.x, g.y, g.z, .7);
+    for (let i = 0; i < BR.length; i++) { const b = BR[i]; if (!b.var || b.tas !== g) continue; if (b.durum === OL) birak(b); else ucur(b, (R() - .5) * 13, 6 + R() * 5, (R() - .5) * 13); } S.oldurdu(g.tur, g.x, g.y + 1.5, g.z, g.grup); if (S.sayma === false) return; /* yarım kalan görev sessiz kurulur */ KK.Efekt.patla(g.x, g.y + 1.2, g.z, buyuk ? 1.6 : .8, 'ates'); KK.Efekt.sicrat(g.x, g.z, buyuk ? 7 : 3.5, 0, 0); S.ses('patlama', g.x, g.y, g.z, .7);
   };
   const kayikAdim = (g, w) => {
     if (!g.var) return; g.t += w; const a = g.a; if (g.durum === 2) { g.hiz *= Math.exp(-1.2 * w); g.y = suY(g.x, g.z) - g.t * .5; if (g.t > a.bat) { g.var = false; if (g.id >= 0) KK.Arac.sil(g.id); g.id = -1; return; } }
@@ -237,7 +237,7 @@
   D.yapiYik = h => {
     if (!h.sag) return; h.sag = false; h.can = 0; const p = h.p; if (h.yapi !== undefined) { const s = KK.Yapi.durum(h.yapi); if (s && !s.yikik) KK.Yapi.hasar(h.yapi, 99999, p.x, p.y, p.z, 0, -1, 0, 'top'); } else { KK.Efekt.patla(p.x, p.y, p.z, 1.1, 'tas'); KK.Efekt.toz(h.x, h.y, h.z, 9); }
     S.oldurdu(h.tur, p.x, p.y, p.z, h.grup, h.yapi !== undefined); if (h.say === 'ev') D.say.ev++; for (const k of D.makineler) if (k.sag && k.ust === h) makineYik(k); for (const m of D.mangalar) if (m.ust === h) for (const b of m.birim) if (b.var && !b.olu && b.m === m) ucur(b, (R() - .5) * 8, 3 + R() * 4, (R() - .5) * 8); // üstündekiler düşer
-    if (h.atesler) { for (const a of h.atesler) KK.Efekt.alevSil(a); h.atesler = null; } KK.yay('yapiDustu', h);
+    if (h.atesler) { for (const a of h.atesler) KK.Efekt.alevSil(a); h.atesler = null; } if ((h.tur === 'kule' || h.tur === 'kapi') && S.sayma !== false && KK.Kamera.goster && uz3(h.x - O.p.x, 0, h.z - O.p.z) < 270) KK.Kamera.goster(h.x, h.y + h.boy * .45, h.z, 1.7); /* yıkılışı görünsün */ KK.yay('yapiDustu', h);
     if (h.tur !== 'kapi') for (const o of D.yapilar) if (o.sag && o.tur === 'kapi' && uz3(o.x - h.x, 0, o.z - h.z) < h.r * .6) D.yapiYik(o); // kapı evi çökerse kapı kanatları havada kalmaz
   };
   // kulenin işaret ateşi sepeti (yapının kendi verisinde varsa), yoksa damın ortası

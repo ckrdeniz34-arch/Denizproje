@@ -1,7 +1,7 @@
 #!/bin/bash
 # Oyun ağını baştan kurar: S/ejder/ham.npz + ham_parca.npz + S/kanat/kanat.npz -> S/ejder/dusuk.npz, veri/ejder_govde.kkv, veri/ejder_kanat.kkv, veri/ejder_yavru.kkv
 # Kullanım: atolye/ejder/ag/hepsi.sh [hepsi | hazirla yenile parca uv ara topla agirlik kanat yavru ...]
-#   hepsi    : hepsi sırayla (makine boşsa ~10 dakika; çoğu paketleme araması)
+#   hepsi    : hepsi sırayla (makine boşsa ~10 dakika, çoğu UV yerleşimi araması); sonra nöbetçi (S/ejder/nobet.log) dokuları yeniden pişirir
 #   ara      : daha sık UV yerleşimi ara (7 dakika), sonra 'topla'
 #   agirlik  : yalnız ağırlıklar ve oyun biçimi (UV ve pişirme değişmez, yalnız .kkv yazılır)
 cd "$(dirname "$0")"; P=/tmp/claude-0/s/783266936784/scratchpad/kd/bl/bin/python; I=/tmp/claude-0/s/783266936784/scratchpad/ej/ejder/ag; mkdir -p $I; [ "$1" = hepsi ] && set -- hazirla yenile parca uv ara topla kanat yavru

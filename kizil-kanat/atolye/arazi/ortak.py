@@ -4,6 +4,8 @@ import numpy as np, numba as nb
 from scipy.ndimage import gaussian_filter, map_coordinates
 BURASI = os.path.dirname(os.path.abspath(__file__)); KOK = os.path.dirname(os.path.dirname(BURASI)); VERI = KOK + '/veri'
 CALISMA = os.environ.get('ARAZI_CALISMA', '/tmp/claude-0/s/783266936784/scratchpad/ej/arazi')
+CIKTI = os.environ.get('ARAZI_CIKTI', VERI)  # deneme: sonuçlar veri/ yerine buraya yazılır, buradaki dosya veri/ olandan önce okunur
+def girdi(f): return f'{CIKTI}/{f}' if os.path.exists(f'{CIKTI}/{f}') else f'{VERI}/{f}'
 sys.path.insert(0, KOK + '/atolye')
 import kkv  # noqa: E402
 YARI = 2048.

@@ -4,7 +4,6 @@ izler: { yer, tur: 'yol' (nokta: [[sag, ileri]...], en, teker), 'alan' (nokta: k
 import os, sys, time
 from ortak import *
 from PIL import Image
-CIKTI = os.environ.get('ARAZI_CIKTI', VERI)
 def dunya(p, sag, ileri): c, s = math.cos(p['yon']), math.sin(p['yon']); return p['x'] + sag * c + ileri * s, p['z'] + sag * s - ileri * c
 def egri(N, adim=2.):
     """köşeleri yumuşatılmış yol: noktaların arasından Catmull-Rom"""
@@ -29,23 +28,23 @@ def alan(X, Z, m, yer, kale):
     for q in m.get('izler', []):
         p = yer[q['yer']]; ln = [dunya(p, *a) for a in q.get('nokta', [])]
         if q['tur'] == 'yol':
-            en = q.get('en', 3.); D, Y = yol_uz(X, Z, egri(ln)); D = D + .55 * f3 * en * .35 + .35 * f9 * en * .4 + .25 * f1; w = smooth(en * .5 + .7, en * .5 - .7, D) * q.get('guc', 1.) * (.78 + .30 * f9); tk = q.get('teker', 0)
+            en = q.get('en', 3.); D, Y = yol_uz(X, Z, egri(ln)); D = D + en * (.30 * f3 + .34 * f9) + .4 * f1; w = smooth(en * .5 + .7, en * .5 - .7, D) * q.get('guc', 1.) * (.78 + .30 * f9); tk = q.get('teker', 0)
             if tk: t = np.exp(-((np.abs(Y + .5 * f9) - tk * .5) / .42) ** 2) * smooth(.7, -.4, f9 * .8 + f3 * .3); w = np.maximum(w * (.62 + .30 * smooth(tk * .25, tk * .5, np.abs(Y))), t * q.get('guc', 1.)); G = np.maximum(G, .85 * t)
             G = np.maximum(G, w * .7 * smooth(.30, .55, f9 + .4 * f25)); B = np.maximum(B, w * q.get('cakil', .3) * smooth(-.2, .4, f3 + .3 * f1)); R = np.maximum(R, w)
         elif q['tur'] == 'alan':
             D = cokgen(X, Z, ln) + 3.2 * f9 + 1.2 * f3; ic = -D; w = smooth(-1., 5., ic) * q.get('guc', .9) * np.clip(.72 + .55 * f9 + .35 * f3 + .3 * f25, .15, 1); ke = smooth(9., 2., ic) * smooth(-1.5, 1., ic); R = np.maximum(R, w * (1 - .55 * ke * smooth(-.2, .3, f3 + .5 * f9))); G = np.maximum(G, w * smooth(.16, .46, f25 * .7 + f9 * .6) * q.get('camur', .8)); B = np.maximum(B, w * q.get('cakil', .5) * smooth(-.25, .35, f9 * .5 + f3 * .6))
         elif q['tur'] == 'daire':
-            x, z = dunya(p, q['x'], q['y']); D = np.hypot(X - x, Z - z) + 2.4 * f9 + 1.1 * f3; w = smooth(q['r'], q['r'] * .45, D) * q.get('guc', .9); R = np.maximum(R, w); G = np.maximum(G, w * smooth(.10, .45, f9) * q.get('camur', .6)); B = np.maximum(B, w * q.get('cakil', .3) * smooth(-.2, .4, f3))
+            x, z = dunya(p, q['x'], q['y']); D = np.hypot(X - x, Z - z) + q['r'] * (.75 * f9 + .55 * f25) + 1.3 * f3 + .5 * f1; w = smooth(q['r'], q['r'] * .30, D) * q.get('guc', .9) * np.clip(.80 + .6 * f9 + .3 * f3, .2, 1); R = np.maximum(R, w); G = np.maximum(G, w * smooth(.10, .45, f9) * q.get('camur', .6)); B = np.maximum(B, w * q.get('cakil', .3) * smooth(-.2, .4, f3))
         elif q['tur'] == 'bostan':
             x, z = dunya(p, q['x'], q['y']); t = p['yon'] + q.get('yon', 0); dx, dz = X - x, Z - z; U, V = dx * math.cos(t) + dz * math.sin(t), dx * math.sin(t) - dz * math.cos(t); w = smooth(.5, -.5, np.maximum(np.abs(U) - q['en'] / 2, np.abs(V) - q['boy'] / 2) + .3 * f3); sira = .5 + .5 * np.sin(U * 2 * math.pi / 1.6 + .5 * f9); R = np.maximum(R * (1 - w), w * (.45 + .5 * sira)); G = np.maximum(G * (1 - w), w * .55 * sira); B *= 1 - w
     # yapıların dibi: eşik, saçak altı
     for ad, k in kale.items():
         if ad not in yer: continue
         for b in k.get('yapilar', []):
-            if b.get('sinif') not in ('ev', 'cadir') and b['tur'] not in ('kuyu', 'yigin', 'mangal', 'gozcu', 'degirmen'): continue
+            if b.get('sinif') not in ('ev', 'cadir') and b['tur'] not in ('kuyu', 'yigin', 'mangal', 'gozcu', 'degirmen') or b.get('dy', 0) < -1: continue
             x, z = dunya(yer[ad], b['sag'], b['ileri'])
             if x < X.min() - 20 or x > X.max() + 20 or z < Z.min() - 20 or z > Z.max() + 20: continue
-            r = dict(ev=8.5, cadir=5.).get(b.get('sinif'), 5.5 if b['tur'] in ('kuyu', 'mangal') else 6.5); D = np.hypot(X - x, Z - z) + 1.6 * f9 + 1.0 * f3; w = smooth(r, r * .5, D) * .85; R = np.maximum(R, w); G = np.maximum(G, w * .75 * smooth(.05, .4, f9 + .3 * f3)); B = np.maximum(B, w * .25 * smooth(-.1, .4, f3))
+            r = dict(ev=8.5, cadir=5.).get(b.get('sinif'), 5.5 if b['tur'] in ('kuyu', 'mangal') else 6.5); D = np.hypot(X - x, Z - z) + r * (.55 * f9 + .35 * f25) + 1.1 * f3 + .4 * f1; w = smooth(r, r * .35, D) * .85 * np.clip(.82 + .5 * f9, .3, 1); R = np.maximum(R, w); G = np.maximum(G, w * .75 * smooth(.05, .4, f9 + .3 * f3)); B = np.maximum(B, w * .25 * smooth(-.1, .4, f3))
     return np.stack([R * (.88 + .24 * f3), G, B], -1).clip(0, 1)
 if __name__ == '__main__':
     ad = sys.argv[1]; t0 = time.time(); nb.set_num_threads(2); m = harita(ad); yer = json.load(open(f'{VERI}/harita_{ad}.json'))['yer']; y = f'{VERI}/kale_{ad}.json'; kale = json.load(open(y)) if os.path.exists(y) else {}; N = 1024; im = np.zeros((N, N, 3), 'f4')

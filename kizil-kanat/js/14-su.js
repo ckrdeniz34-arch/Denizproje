@@ -112,7 +112,7 @@ void main(){
   vec3 V = uGoz - vP; float L = length(V); V /= L; vec4 az0 = arz(vP.xz); float derin = max(vP.y - az0.x, 0.); vec2 p = vQ.xy, Vh = V.xz / max(length(V.xz), 1e-4); float tn = max(V.y / max(length(V.xz), 1e-4), .002), nk = uEkran.w * .5;
   /* esinti: rüzgârın kırıştırdığı lekeler ve arada kalan ayna gibi düzlükler */
   vec2 px1 = dFdx(p), py1 = dFdy(p); /* koşullu bloklardaki okumalar için türevler burada */
-  vec4 h1 = texture(uHare, p * .00137 + uHk.xy), h2 = texture(uHare, p.yx * .0041 + uHk.zw); float es = smoothstep(.36, .66, h1.x * .64 + h2.x * .36), dz = smoothstep(.62, .40, abs(h1.y - .5) * 1.6 + h2.y * .55); es *= 1. - .6 * dz; float kp = mix(uHar.x, uHar.y, es * es);
+  vec4 h1 = texture(uHare, p * .00137 + uHk.xy), h2 = texture(uHare, p.yx * .0041 + uHk.zw); float es = smoothstep(.36, .66, h1.x * .64 + h2.x * .36), dz = smoothstep(.62, .40, abs(h1.y - .5) * 1.6 + h2.y * .55); { float uk = smoothstep(160., 620., L); es = mix(es, .60, uk); dz *= 1. - uk; } /* uzakta leke kenarı buz parçası gibi durur: tek düze kırışık */ es *= 1. - .6 * dz; float kp = mix(uHar.x, uHar.y, es * es);
   /* etkileşim: ejderhanın izi, halkalar, köpük, çalkantı */
   vec2 ed = abs(p - uEtM.xy), ud = abs(p - uEtM.zw); float ey = smoothstep(${EB / 2}., ${EB / 2 - 6}., max(ed.x, ed.y)), uy = smoothstep(${IB / 2}., ${IB / 2 - 50}., max(ud.x, ud.y)); vec4 ek = texture(uEtk, p / ${EB}.) * ey; vec2 uz = texture(uUzk, p / ${IB}.).xy * uy; float calk = max(ek.w, uz.y * .8), kop = max(ek.z, uz.x * mix(1., .35, ey));
   vec2 bk = (vec2(h2.z, h2.w) - .5) * 7.;

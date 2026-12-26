@@ -7,8 +7,8 @@ import os, re, sys, json, gzip, base64, hashlib, shutil, fnmatch, concurrent.fut
 from PIL import Image
 K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, Y = K + '/veri/', K + '/yayin/'; ON = '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_onbellek/'; Image.MAX_IMAGE_PIXELS = None
 RENK = lambda a: a.endswith('_renk') or a.startswith('gok_') and not a.endswith('_k')
-KALITE = [('gok_*_k', 88), ('gok_*', 95), ('ejder_*renk*', 88), ('ejder_govde_normal', 78), ('ejder_*normal', 82), ('yapi_doku_*', 74), ('yapi_kir', 74), ('yuva_ek', 78), ('arazi_doku_*', 78), ('arazi_tas*', 80), ('efekt_su_*', 80), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
-BUYUK = {'ejder_kanat_normal': 1024, 'yapi_doku_*': 768}  # ad deseni -> en büyük en (piksel): yayında küçültülecekler (oyun bu boyda kullanır: js/05-yukle.js KUCUK, js/16-yapi.js AYAR.doku)
+KALITE = [('gok_*_k', 88), ('gok_*', 95), ('ejder_*renk*', 88), ('ejder_govde_normal', 78), ('ejder_*normal', 82), ('ejder_*_ek', 82), ('efekt_*', 80), ('yapi_doku_*', 74), ('yapi_kir', 74), ('yuva_ek', 78), ('arazi_doku_*', 78), ('arazi_tas*', 80), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
+BUYUK = {'ejder_kanat_normal': 1024, 'ejder_govde_normal': 1536, 'yapi_doku_*': 768}  # ad deseni -> en büyük en (piksel): yayında küçültülecekler (oyun bu boyda kullanır: js/05-yukle.js KUCUK, js/16-yapi.js AYAR.doku)
 KATLI = {'yapi_doku_*': 4}  # alt alta kaç karo: her biri kendi içinde (dönerek) küçültülür, komşusunun rengi sızmaz
 KKV_RESIM = {'bitki_ek': {'a': 88, 'e': 82}, 'bitki_uzak_ek': {'a': 86, 'e': 80}}  # .kkv içindeki resim gibi bayt dizileri: gri düzlemler halinde webp olur (js/05-yukle.js Y.kkv yerine koyar)
 ATLA = ['gok_ayaz*', 'gok_firtina*', 'gok_kul*', 'gok_sis*', 'su_lav*']   # yayına girmeyecek veri dosyaları (desen): açılmamış haritaların gökleri
@@ -71,6 +71,8 @@ if os.path.exists(IL):
     for u in json.load(open(IL)):
         if u[0] == '@': u = f"veri/paket-{Y0['liste'][u[1:]]}.json" if u[1:] in Y0['liste'] else None
         if u and u not in Y0['ilk'] and os.path.exists(Y + os.path.normpath(u)): Y0['ilk'].append(u); Y0['ilkB'] += os.path.getsize(Y + os.path.normpath(u))
+for k in ('ses',):  # seslerin boyu da: eski önbellek dosyası yakalansın (js/05-yukle.js indir)
+    if os.path.isdir(Y + k): Y0['bayt'].update({f'../{k}/{f}': os.path.getsize(f'{Y}{k}/{f}') for f in sorted(os.listdir(Y + k))})
 # betikler: önce açılış (küçük: temel, ekran, yükleme, açılış resmi), sonra three.js, sonra oyunun kalanı
 ILK = ['00-temel.js', '02-ekran.js', '04-acilis.js']; oku = lambda f: open(f'{K}/js/{f}', encoding='utf8').read(); ad = [os.path.basename(j) for j in js if j.startswith('js/')]; once = [f for f in ILK if f in ad]; kat = lambda L: ''.join(f'/* ==== {f} ==== */\n{oku(f)}\n;\n' for f in L)
 for d in ('js', 'css', 'lib'): shutil.rmtree(Y + d, ignore_errors=True); os.makedirs(Y + d)

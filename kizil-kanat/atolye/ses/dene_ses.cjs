@@ -5,6 +5,7 @@
 //   uzun    zafer bitince sakin, sakin baştan döner, sonda savaş (--sn 330) -> wav
 //   oyun    botun oynadığı gerçek görevin sesi: --gunluk gunluk.json --bas 200 --sn 60 (günlük: oyun_gunlugu.js) -> wav
 //   --ses 0 ya da --muzik 0: yalnız öbürü duyulur (müzik efektleri örtüyor mu diye ayrı ayrı ölçmek için)
+//   ruzgar  uçuş rüzgârı beş hızda (25 sn) -> wav
 //   canli   gerçek zamanlı bağlam: açılma, kesilme, takılan bağlam, mola, sessiz, ses sınırı
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), KOK = path.resolve(__dirname, '../..'); const A = process.argv.slice(2), kip = A[0] || 'hepsi', cik = A[1] && !A[1].startsWith('--') ? A[1] : null, sec = (a, v) => { const i = A.indexOf('--' + a); return i < 0 ? v : A[i + 1]; };
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png' };

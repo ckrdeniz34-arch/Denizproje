@@ -34,7 +34,7 @@
     KK.on('ekran', () => S(k, 'cevrik', !!KK.Ekran.don)); ogutle();
   };
   // beklerken okunacak kısa öğütler; iPhone'da ilki sessiz tuşu: açıksa oyunun hiç sesi çıkmaz
-  const OGUT = ['Suyu sıyırırken daha hızlı uçarsın.', 'Kısa dokun, yuvarlan: oklar boşa gider.', 'Tahtayı alevin yakar, taşı ateş topun yıkar.', 'Koyun yersen yaraların kapanır.', 'Nişan yayı kapanmadan dön ya da yuvarlan.', 'Kemerin altından geçebilirsin. Dene.']; if (/iPhone|iPad/.test(navigator.userAgent)) OGUT.unshift('Ses için telefonunun sessiz modunu kapat.'); let og = 0, ogZ = 0;
+  const OGUT = ['Suyu sıyırırken daha hızlı uçarsın.', 'Kısa dokun, yuvarlan: oklar boşa gider.', 'Tahtayı alevin yakar, taşı ateş topun yıkar.', 'Koyun yersen yaraların kapanır.', 'Nişan yayı kapanmadan dön ya da yuvarlan.', 'Kemerin altından geçebilirsin. Dene.']; if (/iPhone|iPad/.test(navigator.userAgent)) OGUT.unshift('Ses gelmiyorsa telefonun sessizde olabilir.'); let og = 0, ogZ = 0;
   const ogutle = () => { clearTimeout(ogZ); if (A.durum !== 'yukle') return; S(u.ogt, 'var', false); ogZ = setTimeout(() => { if (A.durum !== 'yukle') return; yaz(u.ogt, OGUT[og++ % OGUT.length]); S(u.ogt, 'var', true); ogZ = setTimeout(ogutle, 5600); }, og ? 520 : 900); };
   // k: 0-1. Çizgi geri gitmez; sayı metre olarak azalır
   A.ilerle = (q, inen, toplam) => { if (!k || q < son && q > 0) return; son = q; dolu(u.cz, q); const m = Math.max(0, Math.round((1 - q) * 120) * 10); yaz(u.sy, m.toLocaleString('tr-TR') + ' m'); yaz(u.mb, toplam > 0 && inen < toplam ? mb(inen) + ' / ' + mb(toplam) + ' MB' : ''); };

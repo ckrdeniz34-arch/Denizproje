@@ -1,19 +1,19 @@
-"""Kayaları ve şelaleleri haritaya koyar: gerçek ağın üstüne ışınla oturtulur. Kullanım: python yerlestir.py gol
+"""Kayaları ve şelaleleri haritaya koyar: gerçek ağın üstüne ışınla oturtulur. Kullanım: python yerlestir.py gol [kaya: yalnız kayalar, şelale yollarına dokunma]
 Girdi: CALISMA/<ad>_ag0.npz, <ad>_h.npy, veri/arazi_<ad>_katman.png, haritalar/<ad>.json ('kayalar', 'selaleler', 'dereler')   Çıktı: veri/arazi_<ad>_kaya.kkv; selale yolları veri/harita_<ad>.json içine (selale, dere)"""
 import sys, time
 from ortak import *
 from bak3b import Isin
 YUVAR, BLOK, LEVHA, IGNE, CIK = [0, 1, 2], [3, 4, 11], [5, 6], [7, 8], [9, 10]
 VARSAYILAN = [  # ad, sayı, türler, boy (m, yarıçap) en az-en çok, üs (büyük = küçükler çok), koşul
-    dict(ad='kiyi', sayi=1500, tur=YUVAR + BLOK + CIK, boy=[.5, 3.2], us=2.6, kot=[-1.6, 2.4], egim=[0, 34], gom=.34), dict(ad='suda', sayi=200, tur=YUVAR + CIK + BLOK, boy=[1.6, 5.5], us=1.8, kot=[-5, -.8], egim=[0, 60], gom=.10, tepe=[.2, 9]),
-    dict(ad='moloz', sayi=1700, tur=BLOK + LEVHA + [0, 1], boy=[.8, 5.5], us=2.7, moloz=.22, gom=.30), dict(ad='dip', sayi=330, tur=BLOK + [2] + CIK, boy=[2.8, 8.5], us=1.9, moloz=.3, dip=1, gom=.34),
-    dict(ad='cayir', sayi=850, tur=YUVAR + LEVHA + CIK, boy=[.6, 4.2], us=2.8, egim=[0, 24], kot=[2.5, 420], gom=.38, kume=1), dict(ad='levha', sayi=620, tur=CIK + LEVHA + BLOK, boy=[1.2, 6], us=2.2, egim=[14, 40], kot=[3, 460], ciplak=1, gom=.45), dict(ad='igne', sayi=9, tur=IGNE, boy=[7, 12], us=1, kot=[-9, -2], egim=[0, 70], gom=.55, tepe=[3, 20])]
+    dict(ad='kiyi', sayi=2300, tur=YUVAR + BLOK + CIK, boy=[.38, 3.2], us=3.0, kot=[-1.6, 2.4], egim=[0, 34], gom=.34), dict(ad='suda', sayi=200, tur=YUVAR + BLOK, boy=[1.6, 5.5], us=1.8, kot=[-5, -.8], egim=[0, 60], gom=.12, tepe=[.2, 9]),
+    dict(ad='moloz', sayi=2300, tur=BLOK + LEVHA + [0, 1], boy=[.6, 5.5], us=2.9, moloz=.22, gom=.30), dict(ad='dip', sayi=380, tur=BLOK + [2] + CIK, boy=[2.8, 8.5], us=1.9, moloz=.3, dip=1, gom=.34),
+    dict(ad='cayir', sayi=1500, tur=YUVAR + LEVHA + CIK, boy=[.38, 4.2], us=3.1, egim=[0, 24], kot=[2.5, 420], gom=.38, kume=1), dict(ad='levha', sayi=760, tur=CIK + LEVHA + BLOK, boy=[1.2, 6], us=2.2, egim=[14, 40], kot=[3, 460], ciplak=1, gom=.45), dict(ad='igne', sayi=9, tur=IGNE, boy=[7, 12], us=1, kot=[-9, -2], egim=[0, 70], gom=.55, tepe=[3, 20])]
 def don(n, yaw, r, egil):
     """yüzey yönüne kısmen eğilen dönüş (kuaterniyon x y z w)"""
     y = np.array([0, 1, 0.]); v = y * (1 - egil) + n * egil + r.normal(0, .10, 3); v /= np.linalg.norm(v); c = np.cross(y, v); q = np.append(c, 1 + v[1]); q /= np.linalg.norm(q); h = yaw / 2; a = np.array([0, math.sin(h), 0, math.cos(h)]); x1, y1, z1, w1 = q; x2, y2, z2, w2 = a; return np.array([w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2])
 def kayalar(ad, m, I, H):
     from PIL import Image
-    K = np.asarray(Image.open(f'{VERI}/arazi_{ad}_katman.png')).astype('f4') / 255; T = kkv.oku(f'{VERI}/arazi_tas.kkv')['bilgi']; r = np.random.default_rng(m.get('kaya_tohum', 77)); gz, gx = np.gradient(gaussian_filter(H, 1.5), 2.); E = np.degrees(np.arctan(np.hypot(gx, gz))); D = gaussian_filter((E > 52).astype('f4'), 10); c, _ = izgara(2048); X, Z = np.meshgrid(c, c); GOL = gaussian_filter((H < 0).astype('f4'), 90); kume = fbm(X, Z, 60, 4, 91); kum2 = fbm(X, Z, 23, 3, 92); yer = np.ones(H.shape, bool)
+    K = np.asarray(Image.open(girdi(f'arazi_{ad}_katman.png'))).astype('f4') / 255; T = kkv.oku(f'{VERI}/arazi_tas.kkv')['bilgi']; r = np.random.default_rng(m.get('kaya_tohum', 77)); gz, gx = np.gradient(gaussian_filter(H, 1.5), 2.); E = np.degrees(np.arctan(np.hypot(gx, gz))); D = gaussian_filter((E > 52).astype('f4'), 10); c, _ = izgara(2048); X, Z = np.meshgrid(c, c); GOL = gaussian_filter((H < 0).astype('f4'), 90); kume = fbm(X, Z, 60, 4, 91); kum2 = fbm(X, Z, 23, 3, 92); yer = np.ones(H.shape, bool)
     for a, y in m['yerler'].items():
         if not y.get('en') or a in ('kemer',): continue
         t = math.radians(y.get('yon', 0)); dx, dz = X - y['x'], Z - y['z']; U, V = dx * math.cos(t) + dz * math.sin(t), dx * math.sin(t) - dz * math.cos(t); yer &= ~((np.abs(U) < y['en'] / 2 + 5) & (np.abs(V) < y['boy'] / 2 + 5)); yer &= ~((np.abs(U) < 16) & (V > 0) & (V < y['boy'] / 2 + y.get('yol', 60)))
@@ -32,11 +32,11 @@ def kayalar(ad, m, I, H):
     x = np.array([q[0] for q in o]); z = np.array([q[1] for q in o]); P = np.stack([x, np.full_like(x, 1500), z], 1); s = I.tam(P, np.tile([0, -1., 0], (len(x), 1))); yk = 1500 - s['tfar']; hh = ornek(H, x, z); cik = []; F, V = I.F, I.P; tri = V[F[s['primID']]]; nn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9
     for i, (xx, zz, b0, t, k) in enumerate(o):
         if s['primID'][i] < 0 or abs(yk[i] - hh[i]) > 14: continue
-        kt = T['kutu'][t]; top, dip = kt[1][1] * b0, -kt[0][1] * b0; y = yk[i] + dip - k['gom'] * (top + dip); tp = y + top
+        kt = T['kutu'][t]; top, dip = kt[1][1] * b0, -kt[0][1] * b0; gm = max(k['gom'], .46) if t in CIK else k['gom']; y = yk[i] + dip - gm * (top + dip); tp = y + top  # çıkıntıların altı açıktır: derine otururlar
         if 'tepe' in k and not (k['tepe'][0] < tp < k['tepe'][1]): continue
         q = don(nn[i], r.uniform(0, 6.283), r, 0 if t in IGNE else .75); q = q if q[3] >= 0 else -q; cik.append([t, xx, y, zz, b0, *q, r.random()])
     A = np.array(cik); ti = ((A[:, 3] + YARI) // 256).clip(0, 15); tj = ((A[:, 1] + YARI) // 256).clip(0, 15); A = A[np.lexsort((-A[:, 4], tj, ti))]; no = (((A[:, 3] + YARI) // 256).clip(0, 15) * 16 + ((A[:, 1] + YARI) // 256).clip(0, 15)).astype(int); bas = np.searchsorted(no, np.arange(257))
-    kkv.yaz(f'{VERI}/arazi_{ad}_kaya.kkv', dict(sayi=len(A)), t=A[:, 0].astype('u1'), p=np.stack([A[:, 1] * 15, A[:, 2] * 32, A[:, 3] * 15], 1).round().astype('i2'), b=(A[:, 4] * 1000).round().astype('u2'), q=(A[:, 5:9] * 127).round().astype('i1'), ton=(A[:, 9] * 255).astype('u1'), bas=bas.astype('u2')); print('kaya', len(A), 'büyük', (A[:, 4] > 2.5).sum(), {k['ad']: sum(1 for q in o if q[4]['ad'] == k['ad']) for k in m.get('kayalar', VARSAYILAN)}); return A
+    kkv.yaz(f'{CIKTI}/arazi_{ad}_kaya.kkv', dict(sayi=len(A)), t=A[:, 0].astype('u1'), p=np.stack([A[:, 1] * 15, A[:, 2] * 32, A[:, 3] * 15], 1).round().astype('i2'), b=(A[:, 4] * 1000).round().astype('u2'), q=(A[:, 5:9] * 127).round().astype('i1'), ton=(A[:, 9] * 255).astype('u1'), bas=bas.astype('u2')); print('kaya', len(A), 'büyük', (A[:, 4] > 2.5).sum(), {k['ad']: sum(1 for q in o if q[4]['ad'] == k['ad']) for k in m.get('kayalar', VARSAYILAN)}); return A
 def yol_bul(H, I, x, z, yon, en, ust_uz=50, hiz=3.4, kilavuz=None):
     """şelale: dudaktan serbest düşüş (yatay hız 3 m/s), değdiği yerden göle kadar en dik iniş. Döner [[x, y, z, yarı en, hız, hal]] hal: 0 üst akıntı 1 serbest düşüş 2 kaya üstünde köpük"""
     f = np.array([math.sin(yon), -math.cos(yon)]); gh = lambda a, b: float(1500 - I.tam(np.array([[a, 1500., b]]), np.array([[0, -1., 0]]))['tfar'][0]); o = []; sm = gaussian_filter(H, 2.); d = 4096 / len(H)
@@ -66,11 +66,13 @@ def yol_bul(H, I, x, z, yon, en, ust_uz=50, hiz=3.4, kilavuz=None):
         if t > 12: break
     o.append([q[0], g + .5, q[1], en * 1.05, 9.8 * t, 1]); o += iniş(q, 4., 90, .3, 2, en * .95, en * .6); return [[round(float(v), 2) for v in s] for s in o]
 if __name__ == '__main__':
-    ad = sys.argv[1]; m = harita(ad); t0 = time.time(); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); I = Isin(Z['P'].astype('f8'), Z['F']); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); kayalar(ad, m, I, H); j = json.load(open(f'{VERI}/harita_{ad}.json')); j['selale'] = []
+    ad = sys.argv[1]; m = harita(ad); t0 = time.time(); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); I = Isin(Z['P'].astype('f8'), Z['F']); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); kayalar(ad, m, I, H)
+    if 'kaya' in sys.argv[2:]: print(round(time.time() - t0, 1), 's'); sys.exit()  # yalnız kayalar
+    j = json.load(open(girdi(f'harita_{ad}.json'))); j['selale'] = []
     for a, s in m.get('selaleler', {}).items():
         y = yol_bul(H, I, s['x'], s['z'], math.radians(s['yon']), s.get('en', 8), hiz=s.get('hiz', 3.4), kilavuz=s.get('kilavuz')); bs = next(i for i, q in enumerate(y) if q[5] != 0); dip = y[-1][:3]
         for i in range(bs + 1, len(y) - 3):  # dip: suyun yatıklaştığı ilk yer
             k = min(i + 3, len(y) - 1); yt = sum(math.hypot(y[q + 1][0] - y[q][0], y[q + 1][2] - y[q][2]) for q in range(i, k))
             if y[i][5] == 2 and (y[i][1] - y[k][1]) < .75 * yt and y[bs][1] - y[i][1] > 25: dip = y[i][:3]; break
         j['selale'].append(dict(ad=a, yol=y, guc=s.get('guc', 1), dip=dip)); du = [q for q in y if q[5] == 1]; al = [q for q in y if q[5] == 2]; dd = [q for q in y if q[5] != 0][0]; j['yer'][a] = dict(x=dd[0], z=dd[2], y=round(y[0][1], 1), yon=round(math.radians(s['yon']), 5), ust=du[0][1] if du else y[0][1], alt=dip[1], dip=dip, son=y[-1][:3]); print(a, 'düşüş', j['yer'][a]['ust'], '->', j['yer'][a]['alt'], 'nokta', len(y), 'son', y[-1][:3])
-    json.dump(j, open(f'{VERI}/harita_{ad}.json', 'w'), ensure_ascii=False); print(round(time.time() - t0, 1), 's')
+    json.dump(j, open(f'{CIKTI}/harita_{ad}.json', 'w'), ensure_ascii=False); print(round(time.time() - t0, 1), 's')

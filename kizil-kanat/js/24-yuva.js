@@ -10,7 +10,7 @@
    Kendi sistemi: uzaklığa göre ayrıntı, rüzgâr ve kor; çıkıntıda tüneyen ejderhaya düz yerde durduğunu söyler (e.d.duz: kuyruk yere serilir) */
 (function (KK) {
   'use strict';
-  const T = THREE, M = KK.M, u = v => ({ value: v }), { sin, cos, max, min, sqrt, abs } = Math;
+  const T = THREE, u = v => ({ value: v }), { sin, cos, max, min, sqrt, abs } = Math;
   // [D, O, Y]: l0 yakın düzeyin eriştiği uzaklık, uzak: çizildiği en büyük uzaklık (m, 45 derecelik mercekte); golge: yakın gölgeye otlar ve dal yelpazeleri de girsin mi
   const Y = KK.Yuva = { hazir: false, kurulu: false, hal: null, yer: { x: 0, y: 0, z: 0, yon: 0 }, cukur: [], AYAR: [{ l0: 30, uzak: 260, golge: 0 }, { l0: 60, uzak: 420, golge: 1 }, { l0: 90, uzak: 600, golge: 1 }] };
   const KAT = 6, KB = 512, YUM = [0, 1, 3, 2, 4]; // YUM: çukurdaki yumurtanın renk takımı (gol, liman, karli, firtina, kul)
