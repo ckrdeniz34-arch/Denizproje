@@ -105,8 +105,8 @@ def sacaklar():
     for s, m in (('_r', 1), ('_l', -1)):
         Y = lambda *c: [(a[0] * m, a[1], a[2]) for a in c]; dizi('kurek' + s, Y((10.6, 27.7, -3.6), (13.2, 28.2, -1.8), (13.7, 28.6, 1.6), (12.0, 28.2, 4.0)), 9, .9, 2.8, .26); dizi('onkol' + s, Y((15.6, 13.6, 2.4), (17.2, 13.9, .6), (16.6, 13.8, -2.4)), 6, .7, 2.1, .22); dizi('kol' + s, Y((12.6, 22.8, 3.0), (14.4, 23.4, 1.6), (13.6, 23.0, -1.8)), 5, .5, 1.6, .18); dizi('but' + s, Y((7.9, 10.4, 1.6), (7.7, 10.2, -1.6), (5.4, 9.9, -3.5)), 4, .5, 1.3, .16)
     return O
-def sacak_ag(p, L, y, t, n, m):  # n köşeli, m halkalı sarkıt; burgulu, boğumlu
-    r = np.random.default_rng(t); e = r.uniform(-.06, .06, 2); u = np.linspace(0, 1, m); yol = np.c_[p[0] + e[0] * L * u ** 2, p[1] - L * u, p[2] + e[1] * L * u ** 2]; b = 1 + (.16 * np.sin(u * L * 5 + r.uniform(0, 6)) + .10 * np.sin(u * L * 11)) * (m > 5); return boru(yol, np.maximum(y * (1 - u) ** .8 * b, .012), n, True, (lambda q, a: 1 + .14 * np.sin(a * 3 + q * L * 2 + t % 7)) if n > 6 else None)
+def sacak_ag(p, L, y, t, n, m, uc=True):  # n köşeli, m halkalı sarkıt; burgulu, boğumlu
+    r = np.random.default_rng(t); e = r.uniform(-.06, .06, 2); u = np.linspace(0, 1, m); yol = np.c_[p[0] + e[0] * L * u ** 2, p[1] - L * u, p[2] + e[1] * L * u ** 2]; b = 1 + (.16 * np.sin(u * L * 5 + r.uniform(0, 6)) + .10 * np.sin(u * L * 11)) * (m > 5); return boru(yol, np.maximum(y * (1 - u) ** .8 * b, .012), n, uc, (lambda q, a: 1 + .14 * np.sin(a * 3 + q * L * 2 + t % 7)) if n > 6 else None)
 HALKALAR = [('gogus2', (0, 30.7, -2.0), (0, .93, -.37), 4.25, .34, .62, 3), ('onkol_r', (14.05, 14.6, -.95), (.12, .955, -.27), 3.45, .30, .78, 5), ('onkol_l', (-14.05, 14.6, -.95), (-.12, .955, -.27), 3.45, .30, .78, 9)]  # kemik, merkez, eksen, yarıçap, kalınlık, yarı en, tohum
 def halka_ag(h, n, ince):
     """dövme demir bilezik: kenar bandı, perçinler, menteşe, kopuk zincirin halkası"""
@@ -134,8 +134,8 @@ def ekler():
     O = [(f'sacak{i}', k, 1, *sacak_ag(p, L, y, t, 12, 18)) for i, (k, p, L, y, t) in enumerate(sacaklar())]; O += [(f'halka{i}', h[0], 2, *halka_ag(h, 96, True)) for i, h in enumerate(HALKALAR)]; O += [(f'goz{i}', 'kafa', 4, *kure_ag(c, r, 20, 14)) for i, (c, r) in enumerate(GOZ)]
     for i in range(2): v, f = bakla_ag(True, i); O.append((f'bakla{i}', 'zsag0', 2, v + [26 + i * 2, 8, 0], f))
     return O
+al = lambda a, y: sys.argv[sys.argv.index(a) + 1] if a in sys.argv else y
 if __name__ == '__main__':
-    al = lambda a, y: sys.argv[sys.argv.index(a) + 1] if a in sys.argv else y
     os.makedirs(IS, exist_ok=True); H = float(al('--h', .07)); O = parcalar(); sec = al('--yalniz', ''); sec = [a for a in O if any(a.startswith(b) for b in sec.split(','))] if sec else list(O); VV, FF, NN, n, t0, top = [], [], [], 0, time.time(), 0
     for a in sec:
         q = O[a]; h = H * (.5 if a in ('kafa', 'cene') else .62 if a[:-3] in ('p', 'bas') or a[:2] == 'p1' or a[:2] == 'p2' or a[:2] == 'p3' or a[:3] == 'bas' or a[:2] == 'el' else 1.25 if a[:3] == 'oz_' else 1); v, f, s = cikar(q['P'], q['D'], q['Q'], LT, q['L'], h, q['B'], .75 if q['mal'] in (1, 3) else 1.35); q['h'] = h; VV.append(v); FF.append(f + n); NN.append(np.full(len(v), list(O).index(a), np.int16)); n += len(v); top += s

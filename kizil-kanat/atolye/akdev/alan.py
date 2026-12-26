@@ -99,6 +99,17 @@ def voro3(x, y, z, s):  # üç boyutlu hücre: kenara yaklaşık uzaklık, hücr
                 elif d < f2: f2 = d
     return math.sqrt(f2) - math.sqrt(f1), b0, b1, b2, d0, d1, d2
 
+@njit(**J)
+def yarik(x, y, z, s, nx, ny, nz):  # hücre sınırı düzlemine uzaklık; yüzeye teğet düzlem sayılmaz (geniş leke olmasın)
+    i, j, k = int(math.floor(x)), int(math.floor(y)), int(math.floor(z)); f1 = f2 = 1e9; a0 = a1 = a2 = b0 = b1 = b2 = 0.0
+    for q in range(-1, 2):
+        for r in range(-1, 2):
+            for t in range(-1, 2):
+                a = i + q + ra(i + q, j + r, k + t, s) - x; b = j + r + ra(i + q, j + r, k + t, s + 1) - y; c = k + t + ra(i + q, j + r, k + t, s + 2) - z; d = a * a + b * b + c * c
+                if d < f1: f2 = f1; b0 = a0; b1 = a1; b2 = a2; f1 = d; a0 = a; a1 = b; a2 = c
+                elif d < f2: f2 = d; b0 = a; b1 = b; b2 = c
+    u, v, w = b0 - a0, b1 - a1, b2 - a2; l = math.sqrt(u * u + v * v + w * w) + 1e-9; t = abs(u * nx + v * ny + w * nz) / l; e = .5 * (f2 - f1) / l; return e / max(math.sqrt(max(1 - t * t, 0.0)), .18), gec(.93, .70, t) if False else 1 - gec(.70, .93, t)
+
 # parça ayarı Q: 0-2 tabaka yönü, 3-5 a ekseni, 6-8 b ekseni, 9 tabaka payı, 10 blok payı, 11 yontu yüzü payı, 12 ince pay, 13 tohum, 14 tabaka kayması, 15 malzeme (0 kaya, 1 buz, 2 demir), 16 kar kalınlığı, 17 kar eşiği, 18 yarık payı, 19 ölçek
 NQ = 20
 @njit(**J)
@@ -137,8 +148,8 @@ def kaya(x, y, z, nx, ny, nz, Q, LT, L, nl):
     v, c0, c1, c2, g0, g1, g2 = voro3(x * .27 / ol, y * .27 / ol, z * .27 / ol, sd + 35); q0 = ra(c0, c1, c2, sd + 45) - .5; q1 = ra(c0, c1, c2, sd + 46) - .5; q2 = ra(c0, c1, c2, sd + 47) - .5; d += Q[11] * 2.6 * ol * (g0 * q0 + g1 * q1 + g2 * q2)  # büyük kırık yüzler
     d += Q[12] * (fbm(x * 1.7, y * 1.7, z * 1.7, sd + 51, 4) - .6 * abs(gur(x * 1.1, y * 1.1, z * 1.1, sd + 61)))
     # uzun yarıklar: gövdeyi gezen derin çatlaklar (yaralandıkça içinden kor görünür)
-    g1 = gur(x * 1.3, y * 1.3, z * 1.3, 71); qx = x * .17 + .09 * gur(x * .5, y * .5, z * .5, 71) + .03 * g1; qy = y * .17 + .09 * gur(x * .5 + 5, y * .5, z * .5, 72) - .03 * g1; qz = z * .17 + .09 * gur(x * .5, y * .5 + 5, z * .5, 73) + .03 * g1; v2 = voro3(qx, qy, qz, 81)[0]; en = .012 + .016 * gur(x * .35, y * .35, z * .35, 91)
-    ya = (1 - gec(en * .5, en * 1.7 + .008, v2)) * Q[18] if en > 0 else 0.0; d -= .42 * ya
+    g1 = gur(x * 1.3, y * 1.3, z * 1.3, 71); qx = x * .17 + .09 * gur(x * .5, y * .5, z * .5, 71) + .03 * g1; qy = y * .17 + .09 * gur(x * .5 + 5, y * .5, z * .5, 72) - .03 * g1; qz = z * .17 + .09 * gur(x * .5, y * .5 + 5, z * .5, 73) + .03 * g1; v2, te_ = yarik(qx, qy, qz, 81, nx, ny, nz); en = .010 + .014 * gur(x * .35, y * .35, z * .35, 91)
+    ya = (1 - gec(en * .4, en * 1.5 + .006, v2)) * Q[18] * te_ if en > 0 else 0.0; d -= .42 * ya
     # levha yatağı ve içindeki sık çatlaklar
     if nl > 0:
         k, no, pa, pb = buzyer(x, y, z, L, nl)
