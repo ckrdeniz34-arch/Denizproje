@@ -8,7 +8,7 @@ def kemikler():
     K = [(a, v[0], v[1]) for a, v in ORTA.items()]
     for s, k in (('_r', 1), ('_l', -1)): K += [(a + s, v[0] + ('' if v[0] in ORTA else s), (v[1][0] * k, v[1][1], v[1][2])) for a, v in SAG.items()]
     for a, n in HALKA.items(): K += [(f'{a}{i}', 'kok', (0, 0, 0)) for i in range(n)]
-    K += [('kaya0', 'kok', (0, 0, 0)), ('kaya1', 'kok', (0, 0, 0)), ('gurz', 'kok', (0, 0, 0))]; ad = [k[0] for k in K]
+    K += [('kaya0', 'kok', (26, 3, 0)), ('kaya1', 'kok', (35, 3, 0)), ('gurz', 'kok', (60, 8, 0)), ('bilezik0', 'gogus2', (0, 30.7, -2.0)), ('bilezik1', 'onkol_r', (14.05, 14.6, -.95)), ('bilezik2', 'onkol_l', (-14.05, 14.6, -.95))]; ad = [k[0] for k in K]
     return [dict(ad=a, ana=-1 if b is None else ad.index(b), p=list(map(float, p))) for a, b, p in K]
 NO = {k['ad']: i for i, k in enumerate(kemikler())}
 YER = {k['ad']: k['p'] for k in kemikler()}

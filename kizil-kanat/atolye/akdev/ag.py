@@ -16,6 +16,28 @@ def kaynas(v, f):  # aynı yerdeki köşeleri birleştir, boş üçgeni at
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]; u, i = np.unique(f, return_inverse=True); return v[u], i.reshape(-1, 3)
 def alanlar(v, f): return np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) / 2
 def yonler(v, f): a = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); n = np.stack([np.bincount(f.ravel(), np.repeat(a[:, k], 3), len(v)) for k in range(3)], 1); return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+ACIK = dict(bel=12, gogus=12, gogus2=13, boyun=20, kafa=24, cene=22, kurek=20, kol=78, onkol=70, el=36, bas1=35, bas2=45, p1a=55, p1b=60, p2a=55, p2b=60, p3a=55, p3b=60, but=55, baldir=60, ayak=30, parmak=25)
+def pozlar(n, tohum=4):  # rastgele duruşlar: kemik -> 3x4 (dinlenmeden dünyaya); hangi üçgen hiç görünmüyor bulmak için
+    from scipy.spatial.transform import Rotation as Rt; from iskelet import kemikler
+    K = kemikler(); r = np.random.default_rng(tohum); O = []
+    for i in range(n):
+        M = []
+        for k in K:
+            p = np.array(k['p']); a = ACIK.get(k['ad'].split('_')[0], 0) * (i > 0); e = r.uniform(-1, 1, 3) * a * [1, .5, .6]; b = k['ad'].split('_')[0]
+            if b == 'onkol': e[0] = abs(e[0]) * 1.3
+            if b == 'baldir': e[0] = -abs(e[0]) * 1.4
+            if b[0] == 'p' and len(b) == 3 or b in ('bas1', 'bas2'): e[0] = abs(e[0]) * 1.2
+            L = np.eye(4); L[:3, :3] = Rt.from_euler('xyz', e, degrees=True).as_matrix(); L[:3, 3] = p - L[:3, :3] @ p; M.append(L if k['ana'] < 0 else M[k['ana']] @ L)
+        O.append(np.array(M))
+    return O
+def gorunur(P, n=9, kac=26, pay=.035):  # parçaların üçgenleri: herhangi bir duruşta dışarıdan görünüyor mu
+    from bakis import sahne, at, isinyon
+    v = np.concatenate([p[3] for p in P]); b = np.cumsum([0] + [len(p[3]) for p in P]); f = np.concatenate([p[4] + b[i] for i, p in enumerate(P)]); kem = np.concatenate([np.full(len(p[3]), NO[p[1]]) for p in P]); en = np.zeros(len(f))
+    for t, M in enumerate(pozlar(n)):
+        A = M[kem]; w = (A[:, :3, :3] * v[:, None]).sum(2) + A[:, :3, 3]; S = sahne(w, f); N = np.cross(w[f[:, 1]] - w[f[:, 0]], w[f[:, 2]] - w[f[:, 0]]); N = np.where(np.linalg.norm(N, axis=1)[:, None] > 1e-9, N, [0, 1., 0]); N /= np.linalg.norm(N, axis=1)[:, None]; g = np.zeros(len(f)); r = np.random.default_rng(t)
+        for e in isinyon(N, kac, t): u = r.random((len(f), 2)); q = u.sum(1) > 1; u[q] = 1 - u[q]; c = w[f[:, 0]] * (1 - u.sum(1))[:, None] + w[f[:, 1]] * u[:, :1] + w[f[:, 2]] * u[:, 1:]; g += at(S, c + N * .04, e, 60)[0] < 0
+        en = np.maximum(en, g / kac)
+    return [en[np.r_[0, np.cumsum([len(p[4]) for p in P])][i]:np.cumsum([len(p[4]) for p in P])[i]] > pay for i in range(len(P))]
 if __name__ == '__main__':
     t0 = time.time(); g = np.load(IS + 'yuksek.npz'); O = pickle.load(open(IS + 'parca.pkl', 'rb')); ad = [str(a) for a in g['ad']]; V, F, no = g['v'], g['f'], g['no']; HEDEF = int(al('--hedef', 20300)); fn = no[F[:, 0]]; H = {}
     for i, a in enumerate(ad):
@@ -34,15 +56,29 @@ if __name__ == '__main__':
                 if r > 60: continue
                 gm |= derin(v, q['P'], q['D']) < m
         k = ~(gm[f].all(1)); H[a] = kaynas(v, f[k])
-    W = {a: alanlar(*H[a]).sum() ** .82 * pay(a) for a in H}; top = sum(W.values()); P = []
+    # iki kat sıklıkta sadeleştir, hiçbir duruşta görünmeyeni at, sonra hedefe indir
+    def indir(v, f, h): v2, f2 = fs.simplify(v.astype(np.float32), f.astype(np.int32), target_count=min(h, len(f) - 2), agg=6 if h > 3000 else 7); return kaynas(v2.astype(np.float64), f2)
+    W = {a: alanlar(*H[a]).sum() ** .82 * pay(a) for a in H}; top = sum(W.values()); Q = []
+    for a in H: v, f = indir(*H[a], max(int(4 * HEDEF * W[a] / top), 200)); Q.append([a, O[a]['kemik'], 0, v, f])
+    govde_ = [q for q in Q if q[0][:4] not in ('kaya', 'gurz')]; G_ = gorunur(govde_)
+    for q, k in zip(govde_, G_):
+        for _ in range(1): e = np.bincount(q[4][k].ravel(), minlength=len(q[3])) > 0; k = k | (e[q[4]].sum(1) >= 2)  # kıyıda bir sıra pay
+        H[q[0]] = kaynas(q[3], q[4][k])
+    print('görünen', round(sum(alanlar(*H[a]).sum() for a in H)), 'm2', sum(len(H[a][1]) for a in H), round(time.time() - t0, 1), 'sn', flush=True); W = {a: alanlar(*H[a]).sum() ** .82 * pay(a) for a in H}; top = sum(W.values()); P = []
     for a in H:
-        v, f = H[a]; h = max(int(HEDEF * W[a] / top), 24); v2, f2 = fs.simplify(v.astype(np.float32), f.astype(np.int32), target_count=min(h * 4, len(f) - 2), agg=6); v2, f2 = fs.simplify(v2, f2, target_count=h, agg=7); v2, f2 = kaynas(v2.astype(np.float64), f2); o = O[a]; bol = {0: 0, 1: 1, 3: 3, 5: 5}[o['mal']]; P.append([a, o['kemik'], bol, v2, f2, sik(a), i])
-    for i, h in enumerate(HALKALAR): v, f = halka_ag(h, 26 if i == 0 else 20, False); P.append([f'halka{i}', h[0], 2, v, f, 1.0, 0])
+        v, f = H[a]; h = max(int(HEDEF * W[a] / top), 24); v2, f2 = indir(v, f, h); o = O[a]; bol = {0: 0, 1: 1, 3: 3, 5: 5}[o['mal']]; P.append([a, o['kemik'], bol, v2, f2, sik(a), i])
+    for i, h in enumerate(HALKALAR): v, f = halka_ag(h, 26 if i == 0 else 20, False); P.append([f'halka{i}', f'bilezik{i}', 2, v, f, 1.0, 0])
     for i, (c, r) in enumerate(GOZ): v, f = kure_ag(c, r, 8, 5); P.append([f'goz{i}', 'kafa', 4, v, f, 1.0, 0])
     for i in range(2): v, f = bakla_ag(False, i); P.append([f'bakla{i}', 'zsag0', 2, v + [26 + i * 2, 8, 0], f, 1.6, 0])
     SL = sacaklar(); en = int(np.argmin([abs(L - 3) + abs(y - .3) * 5 for _, _, L, y, _ in SL])); k, p, L, y, t = SL[en]; v, f = sacak_ag(p, L, y, t, 3, 4, False); P.append([f'sacak{en}', k, 6, v, f, 1.5, 0])
     # UV: sıklık payı kadar büyütülmüş ağlar tek atlasa
-    A = xatlas.Atlas(); [A.add_mesh((p[3] * p[5]).astype(np.float32), p[4].astype(np.uint32)) for p in P]; c = xatlas.ChartOptions(); c.max_cost = 9.; c.normal_deviation_weight = 1.0; c.roundness_weight = .02; c.straightness_weight = 3.; c.normal_seam_weight = 1.; c.max_iterations = 3; q = xatlas.PackOptions(); q.resolution = 2048; q.padding = 5; q.bilinear = True; q.bruteForce = '--iyi' in sys.argv; A.generate(c, q); print('atlas', A.width, A.height, 'doluluk', round(A.utilization, 3), 'ada', A.chart_count, round(time.time() - t0, 1), 'sn', flush=True)
+    def yumusa(v, f, tur):  # pürüzlü kayada adalar parçalanmasın: yerleşim yumuşatılmış ağdan hesaplanır
+        e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); w = np.bincount(e[:, 0], minlength=len(v)).astype(float)
+        for _ in range(tur): v = .45 * v + .55 * np.stack([np.bincount(e[:, 0], v[e[:, 1], k], len(v)) for k in range(3)], 1) / np.maximum(w, 1)[:, None]
+        return v
+    YT = int(al('--yumusa', 3)); A = xatlas.Atlas(); [A.add_mesh(((yumusa(p[3], p[4], YT) if p[2] in (0, 1, 3) else p[3]) * p[5]).astype(np.float32), p[4].astype(np.uint32)) for p in P]; c = xatlas.ChartOptions(); c.max_cost = 26.; c.normal_deviation_weight = .8; c.roundness_weight = .01; c.straightness_weight = 2.; c.normal_seam_weight = .6; c.max_iterations = 2; q = xatlas.PackOptions(); q.resolution = 2048; q.padding = 5; q.bilinear = True; q.bruteForce = '--iyi' in sys.argv; A.generate(c, q); print('atlas', A.width, A.height, 'doluluk', round(A.utilization, 3), 'texel/m', round(A.texels_per_unit * 2048 / max(A.width, A.height), 1), 'ada', A.chart_count, round(time.time() - t0, 1), 'sn', flush=True)
+    G_ = [A.get_mesh(j) for j in range(len(P))]; ra_ = np.concatenate([alanlar(P[j][3][m[0]], m[1].astype(int)) * P[j][5] ** 2 for j, m in enumerate(G_)]); ru = np.concatenate([alanlar(np.c_[m[2] * [A.width, A.height], np.zeros(len(m[2]))], m[1].astype(int)) for m in G_]) * (2048 / max(A.width, A.height)) ** 2; t_ = np.sqrt(ru / np.maximum(ra_, 1e-9)); o_ = np.argsort(t_); c_ = np.cumsum(ra_[o_]) / ra_.sum(); print('gerçek doluluk', round(ru.sum() / 2048 ** 2, 3), 'texel/m yüzdelikleri %5 %20 %50 %90:', [round(float(t_[o_][np.searchsorted(c_, q)]), 1) for q in (.05, .2, .5, .9)])
+    if '--dene' in sys.argv: sys.exit()
     if A.atlas_count > 1 or max(A.width, A.height) > 2100: print('UYARI atlas', A.atlas_count)
     o = dict(v=[], f=[], uv=[], n=[], nk=[], kb=[], ka=[], bol=[], lev=[], par=[]); N = 0; ek = []; adl = [p[0] for p in P]; S = max(A.width, A.height)
     def ekle(j, v, f, uv, n, nk, kem, bol, lev=0, ag=None):

@@ -11,6 +11,7 @@ def orman_karli(m, H, yerler, n=512):
     o = m.get('orman', {}); a, b = o.get('egim', [30, 41]); u = o.get('ust_kot', 170); s = o.get('tohum', 11); F = lambda boy, q=4, t=0: fbm(X, Z, boy, q, s + t); A = akis(gaussian_filter(h, 1)); nem = np.clip(np.log2(A + 1) / 9, 0, 1); cuk = np.clip((gaussian_filter(h, 7) - h) / 14 + .5, 0, 1)
     ust = u + 55 * F(420, 3, 1) + 26 * F(90, 3, 2) + 40 * (.5 - cuk); w = (1 - smooth(a, b, e + 4 * F(50, 3, 3))) * smooth(1.2, 4, h) * (1 - smooth(ust * .55, ust, h)); kume = smooth(-.25, .22, F(150) + .35 * F(46, 3, 5) + (nem - .4) * .5); w = w * (.05 + .95 * kume)
     bodur = (1 - smooth(a + 4, b + 6, e)) * smooth(ust * 1.45, ust * .8, h) * smooth(ust * .5, ust * .8, h) * smooth(.12, .40, F(38, 3, 6) + .3 * F(16, 2, 7)); w = np.maximum(w, .35 * bodur)
+    duzluk = gaussian_filter(1 - smooth(a, b, e), 1.7); w = w * smooth(.38, .74, duzluk)   # dar raflara ağaç dizilmez
     for q in o.get('sus', []): g = np.exp(-(((X - q[0]) ** 2 + (Z - q[1]) ** 2) / q[2] ** 2) ** 2); w = w * (1 - g) + np.clip(w * q[3], 0, 1) * g   # elle: [x, z, yarıçap, kat]
     for q in m.get('oyun', {}).get('kornis', []): p = np.array([[v[0], v[2]] for v in q['yol']]); D, t = yol_uz(X, Z, p); w = w * smooth(34 + 26 * t, 62 + 40 * t, D + 14 * F(60, 3, 8))
     for ad, y in yerler.items():

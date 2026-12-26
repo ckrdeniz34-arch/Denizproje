@@ -105,12 +105,26 @@ def tepe_cizgisi(H, k):
         hx, hz = hx * .72 + g[0] / (e + 1e-6) * .28, hz * .72 + g[1] / (e + 1e-6) * .28; n = math.hypot(hx, hz); hx, hz = hx / n, hz / n; x, z = x + hx * 6, z + hz * 6
         if q % 4 == 0: iz.append([x, float(ornek(H, [x], [z])[0]), z])
     R = lambda L: [[round(float(c), 1) for c in p] for p in L]; return R([[p[0], h, p[1]] for p, h in zip(o, y)]), R(iz)
+def bayraklar(H, m, sayi=56):
+    """rüzgârın kar savurduğu sırtlar: yüksek, sivri, rüzgâra dik uzanan tepe noktaları, en çok görünenler başta. [x, y, z, boy, en, güç]"""
+    from yuzey_karli import tepe_haritasi, RUZGAR
+    d = 4.; h = H.reshape(1024, 2, 1024, 2).max((1, 3)).astype('f4'); s = gaussian_filter(h, 1.); kab = s - gaussian_filter(h, 30 / d); gz, gx = np.gradient(gaussian_filter(h, 9 / d), d); c, _ = izgara(1024); X, Z = np.meshgrid(c, c); nx, nz = np.gradient(kab, d)[1], np.gradient(kab, d)[0]
+    f = np.abs(np.gradient(gaussian_filter(h, 2.), d)[1] * RUZGAR[0] + np.gradient(gaussian_filter(h, 2.), d)[0] * RUZGAR[1]); W = np.clip(kab / 22, 0, 2) * smooth(300, 620, h) * smooth(2000, 1700, np.hypot(X, Z)) * (.5 + smooth(-.5, .4, fbm(X, Z, 160, 3, 91)))
+    for x, z, r, k in m.get('bayrak_onem', []): W = W * (1 + (k - 1) * np.exp(-((X - x) ** 2 + (Z - z) ** 2) / (r * r)))
+    from scipy.ndimage import maximum_filter
+    tepe = (s >= maximum_filter(s, size=5) - .8); W = np.where(tepe, W, 0); r = np.random.default_rng(4); o = []
+    while len(o) < sayi:
+        q = int(W.argmax()); i, j = divmod(q, 1024); w = float(W[i, j])
+        if w <= .02: break
+        b = float(r.uniform(70, 150) * (.7 + .3 * min(w, 1.5))); o.append([round(float(c[j])), round(float(h[i, j]) - 1.5, 1), round(float(c[i])), round(b), round(b * float(r.uniform(.10, .17)), 1), round(.40 + .30 * min(w, 1.4), 2)]); W = W * smooth(30, 75, np.hypot(X - c[j], Z - c[i]))
+    return o
 def yayinla(ad, m, H):
     from yayin import yerler_yaz
     from ortak import CIKTI
     if m.get('kornis'):  # çığ kornişleri: yerler.kornis1.. merkez, oyun.kornis: tepe çizgisi ve akış yolu
         m['oyun'] = m.get('oyun', {}); m['oyun']['kornis'] = []
         for k in m['kornis']: c, iz = tepe_cizgisi(H, k); q = c[len(c) // 2]; m['yerler'][k['ad']] = dict(x=q[0], y=q[1], z=q[2], yon=k['yon']); m['oyun']['kornis'].append(dict(ad=k['ad'], yon=round(math.radians(k['yon']), 4), en=k['en'], altinda=k.get('altinda', ''), cizgi=c, yol=iz))
+    m['oyun']['bayrak'] = bayraklar(H, m)
     y = f'{CIKTI}/harita_{ad}.json'; es = json.load(open(y)) if os.path.exists(y) else {}; return yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer'))
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; n = int(sys.argv[sys.argv.index('--n') + 1]) if '--n' in sys.argv else 2048; t = time.time(); m = harita(ad); y = f'{CALISMA}/{ad}_h.npy' if n == 2048 else f'{CALISMA}/{ad}_h{n}.npy'

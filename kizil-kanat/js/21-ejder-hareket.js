@@ -408,7 +408,7 @@
     // ayağın yerdeki yeri (gövdenin altındaki düz yere göre): dinlenme yeri + yürüyüşün adımı + film duruşlarının kayması
     const AYK = new Float64Array(3), FZ = F64([.75, .25, .5, 0]); // yürüyüş sırası: sol arka, sol ön, sağ arka, sağ ön
     function ayakYer(i, a2, yu) {
-      const on = i < 2 ? 0 : 1, y = i & 1 ? -1 : 1; AYK[0] = J[a2 * 3] + y * flm.ayX[on] * X[UZN]; AYK[1] = J[a2 * 3 + 1]; AYK[2] = J[a2 * 3 + 2] - flm.ayE[on] * X[EGI] - flm.ayY[on] * X[UZN]; if (yu <= 0) return;
+      const on = i < 2 ? 0 : 1, y = i & 1 ? -1 : 1; AYK[0] = J[a2 * 3] + y * flm.ayX[on] * X[UZN]; AYK[1] = J[a2 * 3 + 1] - .12 /* pençe kayaya gömülür, taban değer: dinlenme duruşunda taban yerden 15-20 cm yukarıdaydı */; AYK[2] = J[a2 * 3 + 2] - flm.ayE[on] * X[EGI] - flm.ayY[on] * X[UZN]; if (yu <= 0) return;
       let p = S[sADIM] + FZ[i]; p -= floor(p); const D = FL.duty, L = FL.adim * D * .5, q = p < D ? 0 : (p - D) / (1 - D), z = p < D ? L * (1 - 2 * p / D) : L * (2 * yum1(q) - 1); AYK[2] -= z * yu; AYK[1] += FL.kaldir * sin(PI * q) * yu;
     }
     function yereBas() { // tünekte ayaklar yerinden oynamaz: iki kemikli ters kinematik

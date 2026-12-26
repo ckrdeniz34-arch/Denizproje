@@ -1,0 +1,24 @@
+"""Karlı haritanın dışındaki dağlar: 2 km'den 14 km'ye uzanan ucuz halka. uzak.py'nin yolu; farkları: yakın yükseklik dag.py'den (1 ve 4 m), vadiler gölün kotunun altına inebilir (dışarıda su yok), sırtlar daha sık üçgen alır, üçüncü bilgi baytı ağaç payı (ağaç sınırı alçak), dördüncü kar payı (rüzgâr altı ve yatık yer çok).
+Kullanım: python uzak_karli.py karli   Girdi: CALISMA/ham/<ad>_uzakham.npz, <ad>_h.npy   Çıktı: veri/arazi_<ad>_uzak.kkv ve CALISMA/<ad>_uzak.npz (paket_karli.py'nin ışın sahnesi için)"""
+import gzip, sys
+from dag import *
+from sadelestir import sadelestir, kose_alan
+from yuzey_karli import RUZGAR
+def yap(ad, hedef=30000, M=1152):
+    from bak3b import Isin
+    from paket import sekiz, _sirala, _filigran
+    a = Dag.__new__(Dag); a.m = m = harita(ad); a.ad = ad; a.W = {}; a.d = 20.; a.n = 0; H = np.load(f'{CALISMA}/{ad}_h.npy'); q = np.load(f'{CALISMA}/ham/{ad}_uzakham.npz'); U, R = q['H'], float(q['R']); r = [YARI - 26, YARI]; d = 14.
+    while r[-1] < 13900: r.append(r[-1] + d); d *= 1.098
+    r = np.array(r); t = (np.arange(M) + .5) / M * 4; s = np.floor(t); f = (t - s) * 2 - 1; bx = np.select([s == 0, s == 1, s == 2, s == 3], [f, 1 + 0 * f, -f, -1 + 0 * f]); bz = np.select([s == 0, s == 1, s == 2, s == 3], [-1 + 0 * f, f, 1 + 0 * f, -f]); X = (r[:, None] * bx).astype('f4'); Z = (r[:, None] * bz).astype('f4')
+    far = map_coordinates(gaussian_filter(U, .7), [(Z + R) / 20 - .5, (X + R) / 20 - .5], order=1, mode='nearest'); yak = a.oku(X, Z); u = np.maximum(np.abs(X), np.abs(Z)); w = 1 - smooth(3000, 3900, u); h = yak * w + far * (1 - w); kx = np.clip(X, -YARI + 1, YARI - 1); kz = np.clip(Z, -YARI + 1, YARI - 1); h = h + (ornek(H, kx, kz) - a.oku(kx, kz)) * np.exp(-np.maximum(u - YARI, 0) / 420)
+    g = np.array(kkv.oku(f"{VERI}/{m['gok']}.kkv")['bilgi']['gunYon']); L = math.hypot(g[0], g[2]); ux, uz, tg = g[0] / L, g[2] / L, g[1] / L; A = np.full(h.shape, 1e4, 'f4')
+    for x, z, y, rr in m.get('uzak', {}).get('gunesli', []): dx, dz = X - x, Z - z; t1 = dx * ux + dz * uz; ac = np.maximum(np.abs(dx * uz - dz * ux) - rr * 1.6, 0); A = np.minimum(A, np.where(t1 > 0, y + t1 * tg * .86 + ac * .9, 1e4))  # güneş yolu dışarıda da açık
+    k = np.clip(A / np.maximum(h * 1.05, 1), .15, 1); k = gaussian_filter(k, [1.5, 12], mode=['nearest', 'wrap']); h = np.where((h > 0) & (u > YARI + 40), h * k, h); h[0] -= 14.; P = np.stack([X, h, Z], -1).reshape(-1, 3).astype('f8'); n = len(r); i, j = np.meshgrid(np.arange(n - 1), np.arange(M), indexing='ij'); v0, v1, v2, v3 = i * M + j, i * M + (j + 1) % M, (i + 1) * M + (j + 1) % M, (i + 1) * M + j; F = np.concatenate([np.stack([v0, v1, v2], -1).reshape(-1, 3), np.stack([v0, v2, v3], -1).reshape(-1, 3)]); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F if np.median(fn[:, 1]) > 0 else F[:, ::-1].copy()
+    W = 1 / (1 + np.maximum(u.reshape(-1) - 1950, 0) / 420) * np.clip(1 + (h.reshape(-1) - 60) / 500, .25, 2.); kil = np.zeros(len(P), bool); kil[M:2 * M] = True; P, F, A, _, _, b = sadelestir(P, F, hedef, 1e30, W, kil, kose_alan(P, F, len(P)), 1400., 1e-7); N = A[:, :3] / np.linalg.norm(A[:, :3], axis=1)[:, None]; np.savez(f'{CALISMA}/{ad}_uzak.npz', P=P, F=F)
+    I = Isin(P, F); rg = np.random.default_rng(1); o = P + N * 4; ao = np.zeros(len(P)); gu = np.zeros(len(P))
+    for i in range(32): dd = rg.normal(size=(len(P), 3)); dd /= np.linalg.norm(dd, axis=1)[:, None]; dd += N; ao += (I.ilk(o, dd) < 0) & (dd[:, 1] > 0)
+    for i in range(8): gu += I.ilk(o, g + rg.normal(size=(len(P), 3)) * .006) < 0
+    ny = N[:, 1]; e = np.degrees(np.arccos(np.clip(ny, 0, 1))); x, z = P[:, 0].astype('f4')[None], P[:, 2].astype('f4')[None]; us = m.get('uzak', {}).get('agac_kot', 170); orm = (1 - smooth(28, 42, e)) * (1 - smooth(us * .4, us, P[:, 1] + 60 * fbm(x, z, 1100, 3, 6)[0])) * smooth(-.30, .15, fbm(x, z, 800, 4, 5)[0] + .15); lee = N[:, 0] * RUZGAR[0] + N[:, 2] * RUZGAR[1]; kar = np.clip(.62 + .55 * lee + .18 * fbm(x, z, 900, 3, 9)[0] - .25 * smooth(700, 1100, P[:, 1]), 0, 1)
+    mer = P[F].mean(1); di = ((np.arctan2(mer[:, 0], -mer[:, 2]) / (2 * np.pi) + 1) % 1 * 16).astype(int) % 16; F = np.concatenate([F[di == q][_sirala(F[di == q].astype('i8'), len(P))] for q in range(16)]); dil = np.cumsum([0] + [int((di == q).sum()) * 3 for q in range(16)]).tolist(); yeni, kd, s = _filigran(F.astype('i8'), len(P)); sr = np.argsort(np.where(yeni < 0, 1 << 40, yeni))[:s]; q = np.round(P[sr] * 2).astype('i2')
+    y = f'{CIKTI}/arazi_{ad}_uzak.kkv'; kkv.yaz(y, dict(olcek=.5, kose=int(s), ucgen=len(F), dilim=dil), fark=('p', 'n', 'b'), p=q, n=sekiz(N[sr]), b=np.round(np.stack([ao / 32, gu / 8, orm, kar], 1)[sr].clip(0, 1) * 255).astype('u1'), k=kd.astype('u2')); print('halka', len(P), len(F), 'bedel', b, 'KB', len(gzip.compress(open(y, 'rb').read(), 9)) // 1024, 'en yüksek', P[:, 1].max())
+if __name__ == '__main__': nb.set_num_threads(2); yap(sys.argv[1])
