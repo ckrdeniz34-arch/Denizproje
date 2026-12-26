@@ -1,0 +1,12 @@
+# NOT_arazi (Ak Geçit arazisi). Son: 26 Aralık 07:10 UTC
+Yer: Glacier Milli Parkı, Iceberg Lake sirki (USGS 1 m, gerçek boy). veri/harita_karli.json ve bütün arazi_karli* dosyaları YAYINDA; oyunda görmek için yamalar: yama_13-arazi, 14-su, 15-bitki, 12-gok, 05-yukle, index, dene + yeni dosya js/13k-kar.js (yazıldı). Hazır üst klasörü: karli/arazi/ust/ (node atolye/motor/foto.cjs ... --ust karli/arazi/ust), resim için: python karli/arazi/betik/cek.py cik.jpg --bitki 1 ad=x,y,z,yon,egim,aci ...
+DEĞİŞEN YERLER (07:05): kamp1 artık göl kıyısında (-238,14,530) yön 45°, 82x58; kamp2 gölün doğu kıyısında (712,36,196) yön 285°, 92x66 (çığ gerçekten üstüne aksın diye). Kimse sayı ezberlemesin, dosyadan okusun; yükseklik için KK.Arazi.yuk(x, z).
+basla (-290,140,1800) bakış 13°   esik sırttaki gediğin en alçak noktası (~345 m, x -200..-130, z ~930)   gol orta (145,0,270) 930 x 620 m
+kopru: boğaz kuzey-güney iner, köprü DOĞU-BATI geçer: orta (246,113,-562), 150 m, dip y 45, açıklık 91 m; ayak düzlükleri kopru_bati (150,-562), kopru_dogu (342,-562) y 113, 40x34. Boğazdan köprünün altından uçulur (en dar 53 m)
+surlar (268,120,-760) 384x30 m düz şerit (x 76..460), y 120; kapi önerisi (132,120,-760): boğazın başı duvarın 45 m önünde, orada donmuş şelale
+dev: (22, ~180, -630) surun batı ucunun yanındaki yamaç, 'genis' 84 x 'derin' 76 m, eğim 30°, doğuya bakar; ayağa kalkınca önünde 100 m düz geçit var
+manastir: (212,390,-1372) raf 160x56 m, güneye bakar (172°), önü 90 m uçurum, arkası kaya; teras1 (292,316,-1316), teras2 (118,352,-1306); yol izi karda (surların kapısından)
+raf (son film): (1108,420,566) 48x30 m, kuzeydoğuya bakar, sabah güneşinde
+kornis1..5: yer.kornisN = sırtın ortası; harita.kornis[] = { ad, yon (çığın aktığı yön, rad), en, altinda, cizgi: tepe çizgisi [[x,y,z]..] (çizilen ağın üstünde), yol: en dik iniş [[x,y,z]..] }. 1 kamp1'e, 2 kamp2'ye, 3 surun batı ucuna, 4 kuzey yamacı (boş), 5 göle iner
+Rüzgâr kuzeybatıdan güneydoğuya (x .8, z .6). Güneş 52°, 14°. Yalnız göl suyun altında (buz y 0): başka hiçbir yer y < 0.5 değil. Uçuş tavanı harita.tavan = 1100.
+Kar malzemesi (yapı, mancınık ve hayvanlar için): js/13k-kar.js içindeki renkler: kar vec3(.84,.86,.885), pürüz .88; kabuk .50; gölgede karGolge(); buz vec3(.07,.20,.285)-(.50,.67,.775), pürüz .12-.36. Kar, yüzü yukarı bakanda N.y > .56 + gürültü.

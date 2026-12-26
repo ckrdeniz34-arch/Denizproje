@@ -1,0 +1,11 @@
+// Ak Geçit'in yapılarını oyunun çizicisinde, 'ayaz' göğünde ve gerçek arazide gösterir. Bütün yamalar bir örtü klasöründe olmalı (--ust). Çalıştır:
+//   atolye/sira.sh node atolye/motor/foto.cjs /tmp/.../karli.png --kod atolye/yapi/goster_karli.js --ust <örtü> --sure 380 --sessiz 1 [--ortak ayar.js]
+//   ayar.js: const KAM = [['ad', x,y,z, bx,by,bz, fov], ...]; isteğe bağlı YIK = [['kimlik', dx, dz, [kareler], kamera]], EK = async (Y, L, H, cek, say, K) => { ... }
+const kamlar = typeof KAM !== 'undefined' ? KAM : [['on', 232, 392, -1190, 208, 392, -1372, 52], ['yan', 330, 402, -1290, 225, 398, -1352, 52], ['alt', 238, 366, -1290, 224, 384, -1330, 60], ['nef', 186, 412, -1330, 214, 407, -1352, 52], ['uzak', 215, 120, 420, 215, 300, -1300, 36], ['kapi', 176, 146, -700, 132, 132, -760, 55], ['kopru', 262, 72, -480, 246, 96, -562, 60]];
+KK.C.foto = 3; await Dene.kur({ gok: 'ayaz', harita: 'karli' }); if (typeof DUZEY !== 'undefined' && KK.Kalite) KK.Kalite.duzey = DUZEY; await KK.Efekt.yukle(); if (KK.Yangin.kur) KK.Yangin.kur();
+const Y = KK.Yapi, K = await KK.Y.json('kale_karli.json'), H = await KK.Y.json('harita_karli.json'); await Y.yukle(null, K); const L = { yapilar: [], makineler: [], mangalar: [], canlilar: [], esyalar: [] }; for (const a in K) if (H.yer[a]) Y.yerlestir(L, H.yer[a], K[a]); for (let i = 0; i < 4; i++) Dene.kare(1);
+const say = [], yapiPay = () => { let n = 0, c = 0; for (const a in Y.turler) { const t = Y.turler[a]; if (t.ciz) for (const k of ['y', 'o', 'u', 'ky', 'ku', 'ki', 'kk']) { const q = t.ciz[k]; if (q && q.n) { n += q.n * q.g.drawRange.count / 3; c++; } } } return Math.round(n / 1000) + 'k/' + c; };
+for (const [ad, x, y, z, bx, by, bz, f] of kamlar) { Dene.bak(x, y, z, bx, by, bz, f || 55); Dene.kare(2); Dene.kare(1); Dene.kare(1); await cek(ad); say.push([ad, KK.C.sayac.ucgen, KK.C.sayac.cagri, yapiPay()]); }
+if (typeof YIK !== 'undefined') for (const [ad, dx, dz, kareler, k] of YIK) { const e = Y.liste.find(q => q.kimlik === ad); Dene.bak(...k); Dene.kare(1); Y.yik(e.id, dx, dz, 'top'); let n = 0; for (const a of kareler) { Dene.kare(a); await cek(ad + '-' + n++); } }
+if (typeof EK === 'function') await EK(Y, L, H, cek, say, K);
+return JSON.stringify([say, KK.hatalar || []]).slice(0, 1500);

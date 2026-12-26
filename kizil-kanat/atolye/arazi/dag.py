@@ -1,5 +1,5 @@
 """Karlı dağların yükseklik alanı ("Ak Geçit"): Glacier Milli Parkı'ndaki Iceberg Lake sirki (USGS 1 m) oyunun düzlemine oturur; geçit sekisi, boğaz, sırttaki gedik, manastır kayası, kamplar yontulur.
-Kullanım: python dag.py karli [--n 2048|4096] [--yerler: hesaplama, eldeki yükseklikle yalnız veri/harita_<ad>.json] [--resim: yalnız plan]   Çıktı: CALISMA/<ad>_h.npy (n 2048) ya da <ad>_h4096.npy, <ad>_plan.png
+Kullanım: python dag.py karli [--n 2048|4096] [--yerler: hesaplama, eldeki yükseklikle yalnız veri/harita_<ad>.json] [--resim: yalnız plan] [--yasak: yapıların yerini kaya yasağına ekle]   Çıktı: CALISMA/<ad>_h.npy (n 2048) ya da <ad>_h4096.npy, <ad>_plan.png
 Bütün zincir (ARAZI_CALISMA çalışma klasörü, uzun işler ../sira.sh ile):
   v/bin/python -I kaynak_karli.py AD; v/bin/python -I kaynak.py AD uzak      gerçek yükseklikler (rasterio'lu ortam, bkz. REHBER.md)
   dag.py AD; dag.py AD --n 4096      yükseklik, plan resmi, yerlerin yayını
@@ -76,8 +76,8 @@ class Dag(Alan):
     def is_bogaz(s, o):
         """kanyon: yol [x, z, dip y, dipte yarı en, üstte yarı en]; duvar katman katman, dibinde kar etekleri. Yalnız oyar"""
         P = np.array(o['yol'], float); D, t = yol_uz(s.X, s.Z, P[:, :2]); L = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]; L /= L[-1]; y0, a, b = [np.interp(t, L, P[:, k]).astype('f4') for k in (2, 3, 4)]; n = o.get('oyna', 5) * (s.oyna(58, 71) + .55 * s.oyna(21, 72) + .22 * s.oyna(8, 73)); D = np.maximum(D + (n + s.kirik(o.get('kirik', 0))) * smooth(0, 1, D / a), 0); u = (D - a) / np.maximum(b - a, 1); boy = o.get('duvar', 60.)
-        h = y0 + .3 * s.oyna(14, 74) + np.where(D < a, .05 * D + .004 * D * D, .05 * a + .004 * a * a + boy * np.clip(u, 0, 9) ** o.get('us', .8)); h = s.katmanla(h, o.get('ara', 20.), w=smooth(4, 14, h - y0)); s.H = np.minimum(s.H, ymin(s.H, h, o.get('kaynas', 4)))
-        if o.get('dolgu', 1): s.H = np.where(D < a * 1.3, np.maximum(s.H, h - .5 - 11 * smooth(a * .45, a * 1.15, D)), s.H)   # dip, gerçek arazi daha çukursa da düz kalır; kenarı yatık iner
+        h = y0 + .3 * s.oyna(14, 74) + np.where(D < a, (.05 * D + .08 * D * D / a) * np.minimum(1, 25 / a), .13 * a * np.minimum(1, 25 / a) + boy * np.clip(u, 0, 9) ** o.get('us', .8)); h = s.katmanla(h, o.get('ara', 20.), w=smooth(4, 14, h - y0)); s.H = np.minimum(s.H, ymin(s.H, h, o.get('kaynas', 4)))
+        if o.get('dolgu', 1): s.H = np.where(D < a * 1.3, np.maximum(s.H, h - .5 - 11 * smooth(a * .45, a * 1.15, D) - 30 * smooth(.56, .70, t)), s.H)   # dip, gerçek arazi daha çukursa da düz kalır; kenarı yatık iner
     def is_eyer(s, o):
         """sırtta gedik: sırta dik geçişin kotu 'y'; en: sırt boyunca genişlik, boy: iki yana etki. Sırtın kendi biçimi (bıçak, ayrıntı) küçülerek kalır"""
         u, v = s.yerel(o); q = np.abs(u + .12 * o['en'] * s.oyna(80, 75)) / (o['en'] / 2); w = np.exp(-np.maximum(q, 0) ** o.get('us', 2.2)) * (1 - smooth(.55, 1.15, np.abs(v) / (o['boy'] / 2))); k = o['y'] / o['kot']; s.H = np.where(s.H > 0, s.H * (1 + (k - 1) * w), s.H)
@@ -128,7 +128,11 @@ def yayinla(ad, m, H):
         q = m['yerler']['esik']; zz = np.arange(q['z'] - 240, q['z'] + 240, 2.); en = min(((float(h.max()), x, float(zz[h.argmax()])) for x in np.arange(q['x'] - 140, q['x'] + 140, 4.) for h in [ornek(H, np.full(len(zz), x), zz)])); m['yerler']['esik'] = dict(q, x=en[1], z=en[2], y=round(en[0], 1))
     m['oyun']['bayrak'] = bayraklar(H, m)
     y = f'{CIKTI}/harita_{ad}.json'; es = json.load(open(y)) if os.path.exists(y) else {}; m2 = dict(m, yerler={a: ({**{k: v for k, v in q.items() if k not in ('en', 'boy', 'egik')}, 'genis': q['en'], 'derin': q['boy']} if q.get('egik') else {k: v for k, v in q.items() if k != 'cigne'}) for a, q in m['yerler'].items()}); return yerler_yaz(ad, m2, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer'))   # egik: yamaçtaki yer düz sayılmaz (dev)
+def yasak_tazele(ad):
+    """yapıların oturduğu yerlere serbest kaya konmasın: kale_<ad>.json 'acik' [x, z, r] listeleri haritalar/<ad>.json 'kaya_yasak'a geçer (yapi: 1 işaretliler yenilenir). Sonra: yerlestir.py AD kaya"""
+    y = f'{BURASI}/haritalar/{ad}.json'; m = json.load(open(y)); K = json.load(open(f'{VERI}/kale_{ad}.json')); L = [q for q in m.get('kaya_yasak', []) if not q.get('yapi')] + [dict(nokta=[[q[0], q[1]], [round(q[0] + .1, 1), q[1]]], r=round(min(q[2] * .8, 16), 1), yapi=1) for k in K.values() if isinstance(k, dict) for q in k.get('acik', [])]; m['kaya_yasak'] = L; json.dump(m, open(y, 'w'), ensure_ascii=False, indent=0); print('kaya yasağı', len(L))
 if __name__ == '__main__':
+    if '--yasak' in sys.argv: yasak_tazele(sys.argv[1]); sys.exit()
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; n = int(sys.argv[sys.argv.index('--n') + 1]) if '--n' in sys.argv else 2048; t = time.time(); m = harita(ad); y = f'{CALISMA}/{ad}_h.npy' if n == 2048 else f'{CALISMA}/{ad}_h{n}.npy'
     if '--resim' in sys.argv or '--yerler' in sys.argv: H = np.load(y)
     else: a = Dag(ad, n).hepsi(); H = a.H; np.save(y, H); print('bitti', H.shape, H.min(), H.max(), round(time.time() - t, 1), 's')

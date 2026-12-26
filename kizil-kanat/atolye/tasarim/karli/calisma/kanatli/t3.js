@@ -1,0 +1,6 @@
+const W = await KN.oyun({ harita: 'karli', yer: [120, 70, 640, 20], n: 6, suru: [420, 190, 380] }); const O = KK.Oyuncu, S = KK.Savas, L = W.liste, son = {}; let kare = 0, log = [];
+const bir = (a, k) => { if (son[a] || !k) return false; son[a] = 1; log.push(a); return true; };
+const uz = k => Math.hypot(k.p.x - O.p.x, k.p.y - O.p.y, k.p.z - O.p.z), on = k => { const F = S.eks.f; return ((k.p.x - O.p.x) * F[0] + (k.p.y - O.p.y) * F[1] + (k.p.z - O.p.z) * F[2]) / uz(k); };
+const bot = KN.avci(false); let g = 0;
+KN.kos(38, i => { g--; if (g > 0) return; for (const k of L) { const d = uz(k), o = on(k); if (bir('kol', k.durum === 2 && d < 120 && o > .8)) { g = 20; return 'kare'; } if (bir('ustten', k.durum === 2 && d < 62 && o > .7)) { g = 30; return 'kare'; } if (k.durum === 4 && o > .75) { if (bir('dal1' + k.no % 2, d < 130 && k.t > 1.4)) { g = 10; return 'kare'; } if (bir('dal2' + k.no % 2, d < 62)) { g = 6; return 'kare'; } if (bir('dal3' + k.no % 2, d < 34)) { g = 8; return 'kare'; } } if (bir('gec' + k.no % 2, k.durum === 5 && k.t > .9 && o > .8)) { g = 10; return 'kare'; } if (bir('kac', k.durum === 6 && o > .85 && d < 90)) { g = 10; return 'kare'; } } if (KN.R.length > 11) return false; }, bot);
+await KN.bas('a', 3); return { log, t: W.t, dalis: W.say.dalis, prg: 0 };

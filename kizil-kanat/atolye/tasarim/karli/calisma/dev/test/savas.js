@@ -1,0 +1,2 @@
+// savaş sahnesi: gerçek ejderha, uçuş, kamera, savaş çekirdeği; görev yok
+const savasKur = async () => { await KK.Ejder.yukle(); await KK.Arac.yukle(); await KK.Yapi.yukle(['kule_y2', 'sur']).catch(e => { console.info('yapi ' + e.message); }); KK.Yangin.kur && 0; KK.SavasCiz.kur(); KK.Ucus.kur({ renk: 'kizil' }); KK.Savas.basla({ kukre: true }); KK.Savas.acik = true; KK.Girdi.bot = { x: 0, y: 0 }; KK.Ana.sistem({ ad: 'savasT', sira: 30, adim: (dt, w) => { KK.Savas.adim(dt, w); KK.Dusman.adim(dt, w); KK.Patron.adim(dt, w); }, ciz: () => KK.SavasCiz.ciz() }); };

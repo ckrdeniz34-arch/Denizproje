@@ -1,0 +1,13 @@
+# NOT_dev (Ak Dev, patron). js/37b-akdev.js yayında (index.html'e bağlı değil: yama_index_dev.md). veri/akdev.kkv, akdev_renk/_normal/_ek.png
+Görev yazarına (js/38-karli ya da 34-bolumler verisi):
+- bölüm verisi: patron: 'akdev' (yama_33-gorev_dev.md 1: dosyaları yüklemede iner). Yerleşimde:
+  l.patron = { tur: 'akdev', x: Y.dev.x, y: Y.dev.y, z: Y.dev.z, yon: Y.dev.yon,
+    yuru: [[x,z] evre 1'de çevresinde durduğu yer, [x,z] evre 2, [x,z] evre 3 (surun önü)],   // düz, en az 45 m açık
+    kule: { x, z, dur: { x, z } },        // evre 3 başında söküp gürz yaptığı sur kulesi ve sökerken durduğu nokta (kulenin merkezinden 13-15 m)
+    dusus: { x, z } }                      // öldüğünde üstüne devrileceği sur noktası (evre 3 yerinden 14-22 m uzakta)
+- aşama: { ad: 'patron', hedef: { patron: 1 }, bitis: { patron: 1 }, film: 'patron', muzik: 'patron', kontrol: true }  film adı 'karli_patron' dosyanın içinde (uyanış, 11 sn, atlanabilir)
+- Uyurken yamacın parçası: başı (kayalık) ve omuz çamları görünür. KK.AkDev.uyandir() yalnız animasyon.
+- Sonunda kendi yazar: "Zincirleri kırıldı. Uyuyor artık." ve karli haritasında kar başlatır (Gok.yagis 'kar' .35). Ölünce surun üstünde yatar kalır.
+- Olaylar: patronBasladi patronEvre patronOldu devUyandi levhaEridi {no,kalan} devVurdu {ad} devAdim
+Ses yazarına: bütün sesler AD.AYAR.ses tablosunda [ad, güç, perde]; şimdilik eldeki sesler ağırlaştırılarak çalınıyor. İstenen özgün sesler: dev_uyan, dev_kukre, dev_adim, dev_soluk, dev_aci, dev_devril, buz_erir, buz_kir, zincir.
+Çığ yazarına: kornis3 surun batı ucuna iner; dev orada durursa çığ onu yıkmaz (dilerseniz 'kukredi' gibi KK.yay('cigVurdu', {x,z}) yayın, dev sersemler).

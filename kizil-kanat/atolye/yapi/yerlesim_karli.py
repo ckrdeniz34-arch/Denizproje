@@ -122,7 +122,7 @@ def kamp(ad, no):
 def uzak(K):
     """uzaktan görünen pencere ışıkları, fenerler ve baca dumanları: harita_karli.json'un 'uzak' alanı (13-arazi.js uzakKur; biçim harita_gol.json ile aynı). Çıktı karli_uzak.json: arazi yazarı haritaya koyar"""
     N = dict(man_nef=[(x, 7.2, -6.4, .95, 1.1, 0) for x in (16.9, 12.8, 8.65, 4.5)] + [(-3., 7.2, -9.4, 1.3, 1.6, 0), (-3., 22.9, -4.9, .9, 1.1, 0)], can_kulesi=[(0, 21.4, -4.2, .9, 1.0, 0), (0, 13.8, -4.2, .7, .8, 0), (-4.2, 21.4, 0, .9, 1.0, 0)], man_hucre=[(x, y, -6.3, .8, .9, 0) for x, y in ((-9.8, 1.6), (-3.2, 1.6), (6.4, 1.6), (-6.4, 4.9), (3.2, 4.9), (9.8, 4.9), (-9.8, 8.2), (0., 11.4))], man_hucre2=[(-3.4, 1.8, -5.2, .7, .8, 0), (0, 7.9, -5.2, .7, .8, 0), (3.6, 13.9, -6.2, .8, .9, 0)], man_kaya1=[(-2.8, 1.6, -2.7, .7, .8, 0)], man_kaya2=[(-2.4, 4.6, -3.2, .7, .8, 0)], kapi=[(-2., 16.2, -6.2, .8, .9, 0), (5.6, 16.2, -6.2, .8, .9, 0)], kule_y3=[(0, 21., -6.2, .75, .8, 0)], kule_k3=[(0, 21., -5.8, .75, .8, 0)], mangal=[(0, 1.6, 0, .9, 1.0, 1)])
-    I, B = [], []; BC = dict(man_hucre=(1.5, 20.4, 2.8, 70, 3.6, .7), man_hucre2=(2.8, 21.2, 2.6, 60, 3.2, .7), salon=(-9.5, 25., 2.2, 90, 4.4, .8))
+    I, B = [], []; BC = dict(man_hucre=(1.5, 20.4, 2.8, 55, 3.0, .38), man_hucre2=(2.8, 21.2, 2.6, 45, 2.8, .36), salon=(-9.5, 25., 2.2, 65, 3.6, .42))
     for a, s in K.items():
         p = YR.yer[a]; c, q_ = math.cos(p['yon']), math.sin(p['yon'])
         for q in s['yapilar']:

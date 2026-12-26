@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/783266936784/scratchpad/ej/karli/yapi; rm -f taslak/*; /tmp/claude-0/s/783266936784/scratchpad/kd/bl/bin/python bakk.py s6.jpg 3 man_nef:1.35,30,18,13,50 man_nef:.2,24,17,15,55 kapi:.4,44,30,16,50 salon:.8,34,24,14,50 man_hucre:.3,34,24,12,50 can_kulesi:.4,18,42,36,50 2>&1 | tail -3

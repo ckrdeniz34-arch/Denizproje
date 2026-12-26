@@ -1,0 +1,6 @@
+await dunya({ efekt: 1 }); const A = KK.AkDev; KK.C.foto = 4; A.koy(120, -690, 20 * Math.PI / 180); const d = Dv(), h = d.h; d.goz = d.gozH = 1; d.kar = d.karH = .22; d.uyku = 0; h.sifirla();
+const bak = (ac, uz, yk) => [h.x + Math.sin(h.yon + ac * Math.PI / 180) * uz, h.y + yk, h.z - Math.cos(h.yon + ac * Math.PI / 180) * uz];
+const cek1 = async (ad, ac, uz, yk, by, f, kay) => { const p = bak(ac, uz, yk); for (let i = 0; i < 150; i++) h.adim(1 / 60, ...p); d.ilkA = true; d.adim(0); kam(ac, uz, yk, by, f, kay); KK.Ana.ciz(1, 1 / 60); await kare(ad, 852); };
+await cek1('on kol', 20, 34, 13, 13, 44, 13); await cek1('gogus', 0, 30, 24, 24, 50); await cek1('bel', 10, 22, 18, 18, 40);
+{ const t = A.G.det.image, k = document.createElement('canvas'); k.width = 852; k.height = 393; const g = k.getContext('2d'); [[0, 0], [2, 256], [3, 512]].forEach(([c, x]) => { const q = g.createImageData(256, 256); for (let i = 0; i < 65536; i++) { q.data[i * 4] = t.data[i * 4 + c]; q.data[i * 4 + 1] = t.data[i * 4 + (c ? c : 1)]; q.data[i * 4 + 2] = c ? t.data[i * 4 + c] : 255; q.data[i * 4 + 3] = 255; } g.putImageData(q, x + 10, 60); }); KAG.push(k); }
+await kagit('a', 2); return KK.hatalar ? KK.hatalar.join('\n').slice(0, 1500) : 'ok';

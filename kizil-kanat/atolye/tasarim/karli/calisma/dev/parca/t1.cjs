@@ -1,0 +1,7 @@
+global.KK={}; global.window={KK:global.KK}; const fs=require('fs'); eval(fs.readFileSync('/home/user/Denizproje/kizil-kanat/js/00-temel.js','utf8')); KK.Arazi={yuk:(x,z)=>0}; const s=fs.readFileSync('1.js','utf8')+fs.readFileSync('2.js','utf8')+'})(KK);'; eval(s);
+const A=KK.AkDev,h=A.hareket(); h.koy(0,0,0); const f=v=>v.toFixed(1), P=n=>{const i=A.NO[n]*3; return n+'('+f(h.X[i])+','+f(h.X[i+1])+','+f(h.X[i+2])+')'}; const yaz=()=>['kok','gogus2','kafa','el_r','el_l','onkol_r','ayak_r','ayak_l','baldir_r'].map(P).join(' ');
+for(let i=0;i<120;i++) h.adim(1/60,30,20,-60); console.log('duruş',yaz()); 
+// kemik boyları korunuyor mu
+let en=0; for(let i=1;i<40;i++){const p=A.KEM.findIndex(k=>k[0]===A.KEM[i][1]); const a=A.KEM[i],b=A.KEM[p]; const L=Math.hypot(a[2]-b[2],a[3]-b[3],a[4]-b[4]), l=Math.hypot(h.X[i*3]-h.X[p*3],h.X[i*3+1]-h.X[p*3+1],h.X[i*3+2]-h.X[p*3+2]); en=Math.max(en,Math.abs(L-l));} console.log('boy hatası',en);
+for (const ad in A.EYLEM){ h.oyna(''); for(let i=0;i<200;i++) h.adim(1/60,30,20,-60); h.oyna(ad); let y=[],n=0; const T=A.EYLEM[ad].sure*60; for(let i=0;i<T;i++){ h.adim(1/60,30,20,-60); if(h.R.some(v=>v!==v)) n++; if(Math.abs(h.t-A.EYLEM[ad].at)<.009) y.push(P('el_r'),P('kafa'),P('kok')); } console.log(ad,n?'NAN':'',y.join(' ')); h.gurz=false; }
+h.oyna(''); h.koy(0,0,0); h.git={x:40,z:-60}; let ad=0; h.olay=o=>{if(o.ad==='adim'){ad++;}}; let t=process.hrtime.bigint(); for(let i=0;i<60*20;i++) h.adim(1/60,30,20,-60); console.log('yürüyüş',f(h.x),f(h.z),'adım',ad,'us/adım',Number(process.hrtime.bigint()-t)/1000/1200|0);

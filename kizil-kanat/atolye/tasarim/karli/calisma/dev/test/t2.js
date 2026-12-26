@@ -1,0 +1,5 @@
+await dunya({}); const A = KK.AkDev; A.koy(120, -690, 20 * Math.PI / 180); const d = Dv(), h = d.h; d.goz = d.gozH = 1; d.kar = .25; d.karH = .25; d.uyku = 0;
+KK.C.foto = 0; const P = { kaya: [.75, 1.25, 1.75, 2.15, 2.45, 2.8], savur: [.6, 1.1, 1.35, 1.55, 1.75, 2.1], alkis: [.6, 1.15, 1.4, 1.5, 1.7, 2.3], nefes: [.6, 1.25, 1.5, 2.4, 4, 5], gurz: [.6, 1.3, 1.6, 1.75, 1.95, 2.5], diz: [.35, .9, 1.7, 2.3, 2.75, 3.1], sok: [.7, 1.4, 1.95, 2.4, 2.75, 3.3], dus: [.45, 1.6, 2.6, 4.2, 5.5, 6.4] };
+const bak = () => [h.x + Math.sin(h.yon + .3) * 60, h.y + 34, h.z - Math.cos(h.yon + .3) * 60];
+for (const ad in P) { h.koy(120, -690, 20 * Math.PI / 180); h.oyna(''); h.gurz = ad === 'gurz' || ad === 'sok'; h.olc[A.NO.gurz] = h.gurz ? 1 : 0; h.donuk = false; for (let i = 0; i < 90; i++) h.adim(1 / 60, ...bak()); h.oyna(ad); let i = 0; for (const t of P[ad]) { while (h.t < t) h.adim(1 / 60, ...bak()); d.ilkA = true; d.adim(0); kam(38, 70, 22, 16, 44); KK.Ana.ciz(1, 1 / 60); await kare(ad + ' ' + t, 340); } }
+await kagit('a', 6); return KK.hatalar ? KK.hatalar.join('\n').slice(0, 1500) : 'ok';
