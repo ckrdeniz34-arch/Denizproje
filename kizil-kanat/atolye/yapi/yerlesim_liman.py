@@ -2,7 +2,7 @@
 Yerler veri/harita_liman.json'dan okunur, kasaba gerçek arazinin setlerine oturtulur: arazi değişince yeniden çalıştırmak yeter. Denetim: node atolye/yapi/denet_liman.js   Plan: --plan cikti.png
 Yer adları ve gruplar: fener (yapı kimlik/grup 'fener') · burc1, burc2 (yapı grup 'burc1'/'burc2', balistalar grup 'savunma') · liman (kasaba: grup 'liman'; rıhtım sessiz) · zincir: burc1 yerinde tur zincir1, zincir2 (grup 'zincir', kimlik 'zincir1'/'zincir2')"""
 import json, math, os, sys, random, numpy as np
-from liman_yer import Yer, FENER, BURC, KOK, ZC
+from liman_yer import Yer, KOK, ZC
 PI = math.pi; yuv = lambda v, n=2: round(float(v), n); YR = Yer(); R = random.Random(7)
 def yer(): return dict(yapilar=[], makineler=[], mangalar=[], canlilar=[], esyalar=[], isiklar=[])
 class Koyucu:
@@ -165,9 +165,9 @@ def liman():
     KUL = (min(q[0] for q in ambarlar) - 32., max(q[0] for q in ambarlar) + 30.)
     for q, ad in ((0, 'lk1'), (1, 'lk2')): x, z = KUL[q], ZK - 12.; h = float(YR.yuk(x, z)); G.yapi('kule_y1', x, z, PI, h, sinif='kule', kimlik=ad, grup='limanKule', can=250, onem=.9, boy=18., r=5.4, gizle=['cati'], ad='Liman kulesi'); G.makine('balista', x, z, PI, h + 18.03, grup='limanBalista', ust=ad); KULLANILAN.append((x, z, 6., 6., 0.))
     kot, L = setler[-1]; W = [(X0 + dx, (ara(L, X0 + dx) or (None, None))[1]) for dx in range(-150, 151, 24)]; W = [(x, z + 2.) for x, z in W if z is not None]
-    for i, ((xa, za), (xb, zb)) in enumerate(zip(W[:-1], W[1:])): x, z = (xa + xb) / 2, (za + zb) / 2; yo = math.atan2(-(zb - za) * -1, -(xb - xa) * -1) if False else math.atan2(zb - za, xb - xa); sx = math.hypot(xb - xa, zb - za) / 24; G.yapi('sur', x, z, yo, float(np.median(YR.yuk(np.linspace(xa, xb, 5), np.linspace(za, zb, 5)))), sinif='sur', grup='limanSur', can=400, onem=.15, boy=10.2, r=11., sx=yuv(sx, 3), gizle=['hurdic'], sessiz=1); (G.yapi('kule_y1', xa, za, yo, float(YR.yuk(xa, za)), sinif='kule', grup='limanSur', can=250, onem=.2, boy=18., r=5.4, sessiz=1) if i % 3 == 0 else None)
+    for i, ((xa, za), (xb, zb)) in enumerate(zip(W[:-1], W[1:])): x, z = (xa + xb) / 2, (za + zb) / 2; yo = math.atan2(-(zb - za) * -1, -(xb - xa) * -1) if False else math.atan2(zb - za, xb - xa); sx = math.hypot(xb - xa, zb - za) / 24; G.yapi('sur', x, z, yo, float(np.median(YR.yuk(np.linspace(xa, xb, 5), np.linspace(za, zb, 5)))), sinif='sur', grup='limanSur', can=400, onem=.15, boy=10.2, r=11., sx=yuv(sx, 3), gizle=['hurdic'], sessiz=1); (G.yapi('kule_y1', xa, za, yo, float(np.median(YR.cevre(xa, za, 4.))) + .9, sinif='kule', grup='limanSur', can=250, onem=.2, boy=18., r=5.4, sessiz=1) if i % 3 == 0 else None)
     # askerler ve halk
-    for x, n_ in ((X0 - 60, 6), (X0 + 2, 6), (X0 + 66, 6)): G.manga(x, ZR - 5.2, PI, n_, 'limanAsker', QY + .03, hat=[x - 7, ZR - 3.4, x + 7, ZR - 3.4])
+    for x, n_ in ((X0 - 68, 6), (X0 - 2, 6), (X0 + 66, 6)): G.manga(x, ZR - 5.2, PI, n_, 'limanAsker', QY + .03, hat=[x - 7, ZR - 3.6, x + 7, ZR - 3.6])
     for q, ad in ((0, 'lk1'), (1, 'lk2')): x, z = KUL[q], ZK - 12.; G.manga(x, z, PI, 4, 'limanOkcu', float(YR.yuk(x, z)) + 18.03, ust=ad, kule=3.2)
     G.canli('koylu', X0 + 10, ZR - 13, 10, 40, grup='halk'); G.canli('kadin', X0 - 20, ara(setler[0][1], X0 - 20)[0] - 6, 8, 40, grup='halk'); return G.K
 # ------------------------------------------------------------------ BURÇLAR
@@ -182,7 +182,7 @@ def burc(ad):
     q = 1 if no == '1' else -1; x, z, h = duz(q * 13.5, 17.5); G.yapi('burc_kule', x, z, yo, h, sinif='kule', kimlik='gk' + no, grup='burcKule', can=220, onem=.6, boy=19.3, r=3.6, ad='Gözetleme kulesi'); G.manga(x, z, yo, 3, 'burcOkcu', h + 19.34, ust='gk' + no, kule=2.0)
     for tur, lx, lz, dn in (('cadir2', q * -13, 20, .5), ('cadir2', q * -10.5, 24.5, .7), ('sandik', 1.5, 18.6, PI + .1), ('odun', q * 5.5, 19.6, .2), ('mangal', -3.2, 16.2, 0), ('mangal', 3.2, 16.2, 0), ('bayrak', q * -5.5, 17.2, 0), ('yigin', q * 9.5, 23.5, 1.)): x, z, h = duz(lx, lz); G.yapi(tur, x, z, yo + dn, h, sessiz=1)
     for lx, lz in ((-1.2, 20.4), (0.1, 20.9), (-.6, 21.6)): x, z, h = duz(lx, lz); G.esya('fici', x, z, 0., h)
-    x, z, h = duz(q * 2.5, 22); G.manga(x, z, yo, 6, 'burcAsker', h)
+    x, z, h = duz(q * 2.5, 22); G.manga(x, z, yo, 6, 'burcAsker')
     if no == '1':  # zincirin iki yarısı bu yerle gelir
         from liman_yapilar import zincir_eksen
         for i in (1, 2): L, (cx, cz, a) = zincir_eksen(i); G.yapi('zincir%d' % i, cx, cz, a, 0., sinif='yapi', kimlik='zincir%d' % i, grup='zincir', can=500, onem=.05, nisan=False, boy=6., r=6., sessiz=1)
@@ -196,7 +196,7 @@ def fener():
     for tur, lx, lz, dn in (('balikci', -9., 25., .25), ('odun', -2.6, 27.5, 1.7), ('kuyu', 4.5, 22., .4), ('ag', 9.5, 27., -.5), ('sandik', 6., 31.5, 2.4), ('fanus', 2.2, 13.2, PI), ('fanus', -4.2, 20.6, PI + .4), ('mangal', 6.2, 14.4, 0)):
         x, z, h = duz(lx, lz); G.yapi(tur, x, z, yo + dn, h - (.06 if tur == 'balikci' else 0), **(dict(sinif='ev', grup='bekci', can=60, onem=.2, boy=6.3, r=5., ad='Bekçi evi') if tur == 'balikci' else dict(sessiz=1)))
         if tur == 'fanus': G.isik(x, h + 3.1, z, 9.)
-    for lx, lz, n in ((3.5, 17.5, 5), (-10, 17, 4)): x, z, h = duz(lx, lz); G.manga(x, z, yo, n, 'fenerOkcu', h)
+    for lx, lz, n in ((3.5, 17.5, 5), (-10, 17, 4)): x, z, h = duz(lx, lz); G.manga(x, z, yo, n, 'fenerOkcu')
     for lx, lz in ((8.2, 18.4), (9.4, 19.)): x, z, h = duz(lx, lz); G.esya('fici', x, z, 0., h)
     G.K['mercek'] = dict(sag=yuv(G.yerel(X, Z)[0]), ileri=yuv(G.yerel(X, Z)[1]), kot=yuv(Y + 32.02)); return G.K
 def plan(K, yol, x0=0, x1=660, z0=-1130, z1=-640, o=2.4):

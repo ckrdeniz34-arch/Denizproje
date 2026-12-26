@@ -119,7 +119,7 @@ def dosek(s, w, z0, z1, y, m=DOSEME, sira=1.2, par=4., tekduze=1., **kw):
         if max(xa1 - xa0, xb1 - xb0) < .2: continue
         n = max(1, int(round((max(xa1, xb1) - min(xa0, xb0)) / par))); of = float(s.r.uniform(0, 4.8)); rn = 1 + s.r.uniform(-.10, .10) * tekduze
         for j in range(n): p = [(xa0 + (xa1 - xa0) * j / n, a), (xa0 + (xa1 - xa0) * (j + 1) / n, a), (xb0 + (xb1 - xb0) * (j + 1) / n, b), (xb0 + (xb1 - xb0) * j / n, b)][::-1]; s.kati([s._y([(x, y, z) for x, z in p], dict(m, renk=m['renk'] * rn), np.array([((x - min(xa0, xb0)) * m['us'] + of, v0 + (z - a) / dz * m['serit'][1]) for x, z in p]) / KARO[m['kat']], np.tile([0, 1, 0], (4, 1)))], **kw)
-def kor(s, F, w, h, z=0., e0=.10, e1=.01, sivri_=False, goz=0, **kw):  # içeride ateş yanan karanlık göz: dipten yukarı sönen sıcak yüz
+def kor(s, F, w, h, z=0., e0=.035, e1=.004, sivri_=False, goz=0, **kw):  # içeride ateş yanan karanlık göz: dipten yukarı sönen sıcak yüz
     o, R = F; q = [(-w, 0), (w, 0), (w, h), (-w, h)]; s.kati([s.camli([o + R @ a3(x, y, z) for x, y in q], np.array([e0, e0, e1, e1]), goz)], **kw)
 def fener_as(s, p, boy=.42, kol=None, **kw):  # asılı demir fener (ışıklı): p tepe noktası; kol: duvardaki tutunma yeri
     p = a3(*p); d = s.d; w = boy * .30; F = dik(p - a3(0, boy, 0), .5)
@@ -160,7 +160,7 @@ def burc(d):
     [disk(s, RA - .3, hA + .01, n, mal('blok', renk=.85), kume='duvar', sinif='ana')] if d else [s.kati(s.cevir(dik(), [(RA - .35 - 1.1 * i, hA + .01), (RA - 1.45 - 1.1 * i, hA + .01)], n, dict(DOSEME, renk=.78), don_=-math.pi / n), sinif='ana') for i in range(2)]
     yk = Yol(halka(RA - .02, n)); mazgal(s, yk, hA, T=.62, en=1.9, bos=1.0, h0=.7, h1=1.55, kume='altkor', uo=uo, kirik=.14)
     # üst gövde
-    yB = Yol(halka(RB, n)); LB = yB.U[-1]; goz = [(ua(math.radians(a), LB), hA, 1.6, 2.4, r.uniform(.05, .11)) for a in (-93, -62, -31, 0, 31, 62, 93)]; pen = [(ua(math.radians(a), LB), 12., .8, 1.8, e) for a, e in ((-78, .8), (-46, .6), (-15.5, 1.), (15.5, .7), (46, .9), (78, .55), (130, .8), (-130, .7), (165, .6))]
+    yB = Yol(halka(RB, n)); LB = yB.U[-1]; goz = [(ua(math.radians(a), LB), hA, 1.6, 2.4, r.uniform(.03, .06)) for a in (-93, -62, -31, 0, 31, 62, 93)]; pen = [(ua(math.radians(a), LB), 12., .8, 1.8, e) for a, e in ((-78, .8), (-46, .6), (-15.5, 1.), (15.5, .7), (46, .9), (78, .55), (130, .8), (-130, .7), (165, .6))]
     nis = ([(u - w / 2, u + w / 2, v, v + b, 1.3, KARA, 0) for u, v, w, b, e in goz] + [cam(*p, w=.5) for p in pen] + [(ua(math.radians(a), LB) - .15, ua(math.radians(a), LB) + .15, 14.4, 15.6, .9, KARA, 0) for a in (-62, -31, 0, 31, 62, 100, -100)]) if d == 0 else []
     VB = satir(hg, bol(d, 1.2, 5.4, 99), [x for q in nis for x in q[2:4]], hA - .6 if d < 2 else hA - .4); f_ = lambda v: .55 * max(0, 1 - (v - hA) / 5.) ** 1.6
     kb = s.kabuk(yB.yuz(VB, f_), yB.yuz(VB, -2.6), yB.U, VB, dis=tk(uo + 4, 0, tam_tur(LB), renk=.80), ic=mal('moloz', renk=.8), nis=nis, kapali=True, yuzluk=6, kume='ust', blok=1.3); s.govde = kb
@@ -214,7 +214,7 @@ def burc(d):
     s.carp = carp_duz([dict(t='s', x=0, z=0, r=RA + 1.1, y0=-7., y1=3.), dict(t='s', x=0, z=0, r=RA + .1, y0=3., y1=hA, zem=1), dict(t='s', x=0, z=0, r=RB + .4, y0=hA, y1=hg - 1.2), dict(t='s', x=0, z=0, r=ro + .1, y0=hg - 1.2, y1=H, zem=1), dict(t='s', x=0, z=cz, r=rt + .2, y0=H, y1=H + ht), dict(t='k', x=0, z=cz, r=rt + .5, y0=H + ht, y1=H + ht + 5.4, g=1)] + [dict(t='d', x=q * (RA + .7), z=0, hx=1.0, hz=2.1, a=0, y0=-4., y1=5.6) for q in (-1, 1)])
     dz_ = lambda f, R_, y: [round(math.sin(f) * R_, 2), y, round(-math.cos(f) * R_, 2), round(f, 3)]
     s.durak = [dz_(math.radians(a), 11.1, H + .04) for a in (-98, -82, -38, -24, 24, 38, 82, 98)] + [dz_(math.radians(a), 11.9, hA + .03) for a in (-100, -75, -47, -16, 16, 47, 75, 100)]; s.balista = [dz_(b, 8.5, H + .36) for b in BF]; s.ates = [[0, H + 1.2, -3., 3.2], [-7, hA + 2.5, -10., 2.2], [7, hA + 2.5, -10., 2.2], [0, H + ht + 1.5, cz, 2.]]; s.boy_ref = 18.
-    s.parca = dict(duvar=34, ust=38, doseme=20, korkuluk=16, altkor=12, kulecik=7, cati=6, sundurma=14, sepet=2); a_ = r.uniform(0, 6, 3); s.kutuk = lambda x, y_, z: y_ < 3.9 + 1.4 * math.sin(math.atan2(x, -z) * 2 + a_[0]) + 1.0 * math.sin(math.atan2(x, -z) * 5 + a_[1]) + 2.6 * max(0., z / 13.); s.bilgi = dict(can=700, isaret=[round(float(sp[0]), 2), round(float(sp[1]) + 3.7, 2), round(float(sp[2]), 2), 1.15], yanar=1, zincir=[[-(RA + 1.3), 3., 0], [RA + 1.3, 3., 0]]); return s
+    s.parca = dict(duvar=34, ust=38, doseme=20, korkuluk=16, altkor=12, kulecik=7, cati=6, sundurma=14, sepet=2); a_ = r.uniform(0, 6, 3); s.kutuk = lambda x, y_, z: y_ < 3.9 + 1.4 * math.sin(math.atan2(x, -z) * 2 + a_[0]) + 1.0 * math.sin(math.atan2(x, -z) * 5 + a_[1]) + 2.6 * max(0., z / 13.); s.bilgi = dict(can=700, devril=[0, 1], isaret=[round(float(sp[0]), 2), round(float(sp[1]) + 3.7, 2), round(float(sp[2]), 2), 1.15], yanar=1, zincir=[[-(RA + 1.3), 3., 0], [RA + 1.3, 3., 0]]); return s
 def _b_burc(P, N, kat, renk, ton, d):
     h = P[:, 1]; tas = np.isin(kat, (KNO['blok'], KNO['moloz'], KNO['kesme'])); lek = gur(P[:, 0] * .5, h * .35, P[:, 2] * .5); ince = gur(P[:, 0] * 1.7, h * 1.1, P[:, 2] * 1.7, 2); renk = np.where(tas, renk * (1 + .16 * lek + .07 * ince), renk); ton = np.where(tas, ton + .22 * lek + .12, ton)  # deniz havası: soğuk gri
     dip = 1 - ss(-.4, 2.6, h + lek * .9); renk = np.where(tas, renk * (1 - .45 * dip), renk); tuz = ss(2., 3.4, h) * (1 - ss(4., 6.4, h)) * np.clip(ince * .8 + .3, 0, 1); return np.where(tas, renk * (1 + .30 * tuz), renk), ton
@@ -350,7 +350,7 @@ def ambar(d):
         kosetasi(s, k, kose_u(y), 0., hA, h=.6)
         for i, u in enumerate(kapU):
             kemerli_goz(s, k, u, 0., 2.9, 3.3, isik=0, cik=.12, kal=.42); F = k.cer(u, .02); [s.kati(s.kutu(F, (0, h, -.50), (1.4, .10, .03), dict(KUSAK, renk=1.1, ton=.25), yuz='yYZ')) for h in (.55, 1.9)]
-            if i == 1: kor(s, F, .55, 2.5, -.44, .12, .01, goz=2)  # ortadaki kapı aralık: içeride ışık
+            if i == 1: kor(s, F, .55, 2.5, -.44, .034, .004, goz=2)  # ortadaki kapı aralık: içeride ışık
             fener_as(s, F[0] + F[1] @ a3(1.95, 3.35, .55), .5, kol=F[0] + F[1] @ a3(1.95, 3.1, 0))
     elif d == 1: [s.kati(s.dortgen([k.yer(u + a, b, -.05) for a, b in ((-1.4, 0), (1.4, 0), (1.4, 3.2), (-1.4, 3.2))], mal('tahta', renk=.45), uv=np.array([[0, 0], [2.8, 0], [2.8, 2.3], [0, 2.3]]) / 4.8)) for u in kapU]
     # tahta kat
@@ -368,7 +368,7 @@ def ambar(d):
     for i, x in enumerate((-8.2, 0, 8.2)):
         F = dik((x, hA + .35, -Z - .02)); kw = dict(kume='ust')
         s.kati(s.dortgen([F[0] + F[1] @ a3(a, b, .02) for a, b in ((-.95, 0), (.95, 0), (.95, 2.5), (-.95, 2.5))], KARA), **kw)
-        if i != 1 or d: kor(s, F, .9, 2.4, .035, .075, .004, goz=i + 1, **kw)
+        if i != 1 or d: kor(s, F, .9, 2.4, .035, .026, .003, goz=i + 1, **kw)
         if d == 0:
             for q in (-1, 1): G = don(git(F, q * 1.0, 1.25, .04), 1, q * -.5); s.kati(s.kutu(G, (q * .47, 0, 0), (.46, 1.24, .04), mal('tahta', serit=(.24 * int(r.integers(0, 6)), .96), renk=.8), yuz='xXyYzZ', uzun=1), **kw)
             kirisle(s, F[0] + F[1] @ a3(-1.1, -.08, .08), F[0] + F[1] @ a3(1.1, -.08, .08), .2, .18, no=2, **kw); s.kati(s.boru([F[0] + F[1] @ a3(-.9, .95, .12), F[0] + F[1] @ a3(.9, .95, .12)], .03, DEMIR, 4), **kw)
@@ -381,14 +381,14 @@ def ambar(d):
     for i, x in enumerate((-8.2, 8.2)):
         gz = dict(kume='cati', grup='mazgal'); zf = -Z - .55; F = dik((x, hB + .35, zf)); w = 1.35; h = 2.1
         s.kati(s.kutu(F, (0, h / 2, -2.2), (w, h / 2, 2.2), mal('tahta', dik=True, renk=.75), yuz='xXyZ' if d < 2 else 'xXZ', uzun=0), sinif='ana', **gz); s.kati(s.prizma(F, [(-w - .3, h - .12), (w + .3, h - .12), (0, h + 1.35)], -5.0, .35, mal('padavra'), kapak=(False, False)), sinif='ana', **gz); s.kati(s.prizma(F, [(-w, h - .02), (w, h - .02), (0, h + 1.2)], -.2, .02, mal('tahta', dik=True, renk=.75), kapak=(True, False), yan=False), sinif='ana', **gz)
-        s.kati(s.dortgen([F[0] + F[1] @ a3(a, b, .02) for a, b in ((-.8, .15), (.8, .15), (.8, 1.95), (-.8, 1.95))], KARA), **gz); kor(s, F, .76, 1.75, .03, .05, .003, goz=i, **gz)
+        s.kati(s.dortgen([F[0] + F[1] @ a3(a, b, .02) for a, b in ((-.8, .15), (.8, .15), (.8, 1.95), (-.8, 1.95))], KARA), **gz); kor(s, F, .76, 1.75, .03, .020, .003, goz=i, **gz)
         if d < 2: kirisle(s, F[0] + F[1] @ a3(0, h + .35, -.6), F[0] + F[1] @ a3(0, h + .35, 1.55), .2, .24, no=2, **gz); s.kati(s.boru([F[0] + F[1] @ a3(0, h + .2, 1.35), F[0] + F[1] @ a3(0, -3.6 if i else -5.4, 1.35)], .035, IPM, 4 if d == 0 else 3), **gz)
         if d == 0: Fc = F[0] + F[1] @ a3(0, -4.55 if i else -6.3, 1.35); [s.kati(s.kutu(dik(Fc), (0, .35 + .0 * q, 0), (.42, .33, .36), CUVAL, pah=.12), **gz) for q in (0,)]
     # yan sundurma: odun ve fıçı altlığı
     if d < 2:
         kh = dict(kume='sundurma', grup='hurdic'); egik(s, (X + 3.4, 2.7, Z - .6), (0, 0, -1), (-1, .42, 0), 2 * Z - 1.2, 3.55, .14, 'padavra', nu=bol(d, 4, 1, 1), nv=bol(d, 2, 1, 1), cok=.08, kume='sundurma', grup='hurdic'); [kirisle(s, (X + 3.1, 0, z), (X + 3.1, 2.75, z), .2, .2, no=2, ust=(0, 0, 1), **kh) for z in ((-4.8, -1.6, 1.6, 4.8) if d == 0 else (-4.8, 4.8))]
         if d == 0: [fici(s, dik((X + 1.3 + .85 * (i % 2), 0, -4.2 + .85 * i)), **kh) for i in range(5)]; [sandik_kutu(s, dik((X + 1.6, 0, 2.2 + 1.2 * i), .1 * i), 1.0, .9, 1.0, **kh) for i in range(2)]
-    s.carp = carp_duz([dict(t='d', x=0, z=0, hx=X, hz=Z, a=0, y0=-2., y1=hB), dict(t='c', x=0, z=0, hx=X + .6, hz=Z + .7, a=0, y0=hB - .4, y1=hB + rh)]); s.ates = [[-7, hB + 3, 0, 3.4], [0, hB + 4.2, 0, 3.8], [7, hB + 3, 0, 3.4], [0, 5.5, -6.5, 2.2]]; s.boy_ref = 14.; s.parca = dict(duvar=24, ust=22, cati=24, sundurma=6); s.kutuk = lambda x, y_, z: y_ < 1.7 + .9 * math.sin(x * .9 + uo) + .6 * math.sin(z * 1.3 + x * .4); s.bilgi = dict(can=160, madde='ahsap', devril=[0, -1]); return s
+    s.carp = carp_duz([dict(t='d', x=0, z=0, hx=X, hz=Z, a=0, y0=-2., y1=hB), dict(t='c', x=0, z=0, hx=X + .6, hz=Z + .7, a=0, y0=hB - .4, y1=hB + rh)]); s.ates = [[-7, hB + 3, 0, 3.4], [0, hB + 4.2, 0, 3.8], [7, hB + 3, 0, 3.4], [0, 5.5, -6.5, 2.2]]; s.boy_ref = 14.; s.parca = dict(duvar=24, ust=22, cati=24, sundurma=6); s.kutuk = lambda x, y_, z: y_ < 1.7 + .9 * math.sin(x * .9 + uo) + .6 * math.sin(z * 1.3 + x * .4); s.bilgi = dict(can=160, madde='ahsap', devril=[0, 1]); return s
 # ==================================================================== liman kilisesi
 def liman_kilise(d):
     """liman kilisesi: önünde (-Z) 6,6 m kare çan kulesi (kemerli çan odası 15,6-19,8 m, içinde tunç çan), sivri arduvaz külah 34 m, tepesinde gemi; arkasında 21 m nef. Çan ayrı parçadır: yıkılınca düşer"""
@@ -435,7 +435,7 @@ def liman_kilise(d):
         for i in range(3): s.kati(s.kutu(dik((0, .10 + .16 * i - .02, cz - tw - 1.35 + .42 * i)), (0, 0, 0), (2.1 - .25 * i, .10, .8), DOSEME, pah=.03, yuz='xXyYZ', uzun=0), **kc)
         [fener_as(s, F[0] + F[1] @ a3(q * 1.9, 3.2, .55), .5, kol=F[0] + F[1] @ a3(q * 1.9, 3.0, 0), **kc) for q in (-1, 1)]; [s.akinti(kt, u, 15.4, r.uniform(2, 6), r.uniform(.4, 1.), r.uniform(.4, .75), dal=.06, tur=2) for u in np.linspace(.8, Lt - .8, 11)]
     s.carp = carp_duz([dict(t='d', x=0, z=cz_, hx=hx + .5, hz=hz, a=0, y0=-3., y1=h), dict(t='c', x=0, z=cz_, hx=hz + .1, hz=hx + .5, a=math.pi / 2, y0=h - .3, y1=h + rh, g=1), dict(t='d', x=0, z=cz, hx=tw + .2, hz=tw + .2, a=0, y0=-3., y1=H), dict(t='k', x=0, z=cz, r=tw + .9, y0=H, y1=H + 13.3, g=1), dict(t='d', x=hx + 2.2, z=11., hx=2.4, hz=2.8, a=0, y0=-2., y1=4.4)])
-    s.durak = [[0, 15.7, cz - 2.2, 0]] if False else []; s.ates = [[0, h + 4.5, 2, 3.], [0, h + 4.5, 9, 3.], [0, 17, cz, 1.8], [0, H + 3, cz, 2.]]; s.boy_ref = 21.; a_ = r.uniform(0, 6); s.kutuk = lambda x, y_, z: y_ < 2.6 + 1.2 * math.sin(z * .8 + a_) + .9 * math.sin(x * 1.1) + (2.6 if z < z0 else 0); s.parca = dict(duvar=26, cati=16, can=26); s.bilgi = dict(can=320, devril=[0, -1], zil=[0, yb + .7, cz]); return s
+    s.durak = [[0, 15.7, cz - 2.2, 0]] if False else []; s.ates = [[0, h + 4.5, 2, 3.], [0, h + 4.5, 9, 3.], [0, 17, cz, 1.8], [0, H + 3, cz, 2.]]; s.boy_ref = 21.; a_ = r.uniform(0, 6); s.kutuk = lambda x, y_, z: y_ < 2.6 + 1.2 * math.sin(z * .8 + a_) + .9 * math.sin(x * 1.1) + (2.6 if z < z0 else 0); s.parca = dict(duvar=26, cati=16, can=26); s.bilgi = dict(can=320, devril=[0, 1], zil=[0, yb + .7, cz]); return s
 def _b_kilise(P, N, kat, renk, ton, d):
     tas = np.isin(kat, (KNO['moloz'], KNO['blok'], KNO['kesme'])); lek = gur(P[:, 0] * .6, P[:, 1] * .4, P[:, 2] * .6); return np.where(tas, renk * (1 + .13 * lek), renk), np.where(tas, ton + .15 * lek + .12, ton)
 BOYA['liman_kilise'] = BOYA['ambar'] = BOYA['burc_kule'] = _b_kilise
@@ -588,7 +588,7 @@ def yuksek_ev(ad, d, hx, hz, tas, katlar, h, mm, tohum, can=80, renk=1., tasma=.
     baca(s, -X * .4, Z * .30, yy + h * .4, yy + h + 1.2, .45)
     if ek: ek(s, X, Z, yy)
     if d == 0: fener_as(s, (hx + .55, tas - .15, -hz * .05), .46, kol=(hx, tas - .4, -hz * .05))
-    s.carp = carp_duz([dict(t='d', x=0, z=0, hx=X, hz=Z + .05, a=0, y0=-2., y1=yy), dict(t='c', x=0, z=0, hx=X + .45, hz=Z + .45, a=0, y0=yy - .3, y1=yy + h)]); s.ates = [[0, yy + h * .6, 0, 2.2], [X * .6, yy + h * .3, 0, 1.8], [-X * .6, yy + .5, 0, 1.8], [hx + .3, 1.6, 0, 1.2]]; s.boy_ref = yy + h; s.kutuk = lambda x, y_, z: y_ < min(tas * .7, 1.6) + .7 * math.sin(x * 1.4 + uo) + .5 * math.sin(z * 1.9); s.parca = dict(duvar=26, cati=14); s.bilgi = dict(can=can, madde='ahsap', devril=[0, -1]); return cevir90(s)
+    s.carp = carp_duz([dict(t='d', x=0, z=0, hx=X, hz=Z + .05, a=0, y0=-2., y1=yy), dict(t='c', x=0, z=0, hx=X + .45, hz=Z + .45, a=0, y0=yy - .3, y1=yy + h)]); s.ates = [[0, yy + h * .6, 0, 2.2], [X * .6, yy + h * .3, 0, 1.8], [-X * .6, yy + .5, 0, 1.8], [hx + .3, 1.6, 0, 1.2]]; s.boy_ref = yy + h; s.kutuk = lambda x, y_, z: y_ < min(tas * .7, 1.6) + .7 * math.sin(x * 1.4 + uo) + .5 * math.sin(z * 1.9); s.parca = dict(duvar=26, cati=14); s.bilgi = dict(can=can, madde='ahsap', devril=[0, 1]); return cevir90(s)
 def balikci(d):
     """balıkçı evi: tek katlı kireç badanalı taş ev, arduvaz çatı, kalın ocak bacası, yanda padavra kulübe. Kapısı -Z"""
     s = YapiL('balikci', d); r = s.r; hx, hz, h, rh = 4.3, 2.7, 2.6, 3.5; pen = [(1, .16, .95, .7, .85, .9), (1, .74, .95, .7, .85, .8), (3, .3, .95, .7, .85, .5), (3, .7, .95, .7, .85, .7)]; Y1.taban(s, hx, hz, h, 1.4, kapi_=(1, .45, 1.0, 2.0), pen=pen, mm='siva'); Y1.ev_kalkan(s, hx, hz, h, rh, 2., pen=True); besik(s, hx, hz, h + .2, rh, sacak=.45, yan_s=.3, kal=.2, mm='arduvaz', nu=4, nv=4, cok=.12); baca(s, hx - .1, 0, 0. if d == 0 else 2., h + rh + 1.2, .55)
@@ -613,7 +613,7 @@ def zincir(no, d):
             for j in range(int(r.integers(1, 4))): p = c + t * r.uniform(-.9, .9) + v * r.uniform(-.6, .6) - a3(0, .1, 0); h = r.uniform(.5, 1.9); g = yon(r.uniform(0, 6)) * r.uniform(.05, .12); Q = [p - g, p + g, p + g * .3 - a3(0, h, 0), p - g * .3 - a3(0, h, 0)]; ym = mal('saz', renk=.30, ton=-.3); s.kati(s.dortgen(Q, ym) + s.dortgen(Q[::-1], ym), kume='zincir', bag=('bakla', i))
         if i % 29 == 14: fener_as(s, c - a3(0, .75, 0), bol(d, .8, .8, 1.2), kume='zincir', bag=('bakla', i))
     if d == 0: s.kati(s.kutu(dik((0, -8., 0)), (0, 0, 0), (.1, .1, .1), KARA), kume='zincir', bag='sabit')
-    N = 9; s.carp = carp_duz([dict(t='d', x=float((P[a][0] + P[min(a + N, n)][0]) / 2), z=0, hx=float(P[min(a + N, n)][0] - P[a][0]) / 2, hz=.7, a=0, y0=float(min(P[a][1], P[min(a + N, n)][1])) - .6, y1=float(max(P[a][1], P[min(a + N, n)][1])) + .6) for a in range(0, n, N)]); s.ates = []; s.boy_ref = 10.; s.parca = dict(zincir=0); s.kutuk = None; s.bilgi = dict(can=500, dumansiz=1, ust=round(float(P[:, 1].max()), 1)); return s
+    N = 9; s.carp = carp_duz([dict(t='d', x=float((P[a][0] + P[min(a + N, n)][0]) / 2), z=0, hx=float(P[min(a + N, n)][0] - P[a][0]) / 2, hz=.7, a=0, y0=float(min(P[a][1], P[min(a + N, n)][1])) - .6, y1=float(max(P[a][1], P[min(a + N, n)][1])) + .6) for a in range(0, n, N)]); s.ates = []; s.boy_ref = 10.; s.parca = dict(zincir=0); s.kutuk = None; s.bilgi = dict(can=500, dumansiz=1, yikSes='demir_sek', ust=round(float(P[:, 1].max()), 1)); return s
 def _b_zincir(P, N, kat, renk, ton, d): h = P[:, 1]; dm = kat == KNO['demir']; a = 1 - ss(6.5, 13., h + gur(P[:, 0] * .3, 0, 0, 3) * 1.5); return np.where(dm, renk * (1 - .45 * a), renk), np.where(dm, ton - .30 * a, ton)
 BOYA['zincir1'] = BOYA['zincir2'] = _b_zincir
 def iz_zincir(no):
@@ -671,7 +671,7 @@ def sen_agac(hk, R, aci=0., bol_=(), w=.2, k=.62, birak=1.0, ince=()):
         g = max(yan_(c), 0); return d * (1. + (5.5 + 4 * kr(c)) * g) + a3(kr(c, 3) * 1.6, (2. + 2 * kr(c, 1)) * g, kr(c, 4) * 1.6), wx * (.4 + 1.2 * g + kr(c, 2))
     sn = dict(sabit=lambda c, ad: govde(ad) and c[1] < h1(c) and not kama(c, ad), obek=lambda c, ad: tek(c) if kama(c, ad) else 'ust', hiz=hz, kir=4., gevrek=lambda ad: .6 if ad[0] in ince else 1., bekle=lambda c, ad: 0. if not kama(c, ad) else max(0., (.75 - yan_(c)) * .9 + kr(c, 5) * .3), iri=.05, kok=300, mil=dict(ad='ust', p=a3(0, hk - .2, 0) - d * R * .3, eksen=wx, w=w, k=k, birak=birak))
     sn['ayir'] = [((lambda es: lambda g, t: bool(sn.get('serbest')) and t > sn['serbest'][0] + es and g['ad'] == 'ust' and len(g['p']) > 4)(es), (lambda y0: lambda c: c[1] > y0)(y0)) for es, y0 in bol_]; return sn
-SENL = dict(burc=lambda y: sen_burc(), burc_kule=lambda y: [sen_cok(8.2, yk=5.), sen_agac(6.2, 2.7, 90., [(.05, 12.4), (.25, 18.9)], ince=('ust', 'cati', 'doseme'))], rihtim=lambda y: [dict(q, su=0., batar=True) for q in sen_dus(yuk=.6, zem=-8.4, dis=1.3)], rihtim_kose=lambda y: [dict(q, su=0., batar=True) for q in sen_dus(yuk=.6, zem=-8.4, dis=1.3)], vinc=lambda y: sen_vinc(), ambar=lambda y: sen_ev(5.4, (0, -1), 5.), liman_kilise=lambda y: sen_kilise(),
+SENL = dict(burc=lambda y: sen_burc(), burc_kule=lambda y: [sen_cok(8.2, yk=5.), sen_agac(6.2, 2.7, 90., [(.05, 12.4), (.25, 18.9)], ince=('ust', 'cati', 'doseme'))], rihtim=lambda y: [dict(q, su=0., batar=True) for q in sen_dus(yuk=.6, zem=-8.4, dis=1.3)], rihtim_kose=lambda y: [dict(q, su=0., batar=True) for q in sen_dus(yuk=.6, zem=-8.4, dis=1.3)], vinc=lambda y: sen_vinc(), ambar=lambda y: sen_ev(5.4, (0, 1), 5.), liman_kilise=lambda y: sen_kilise(),
     sandik=lambda y: sen_sac((0, 1), 4., 4., 3.), ag=lambda y: sen_sac((0, 1), 1.2, .8, 3.), odun=lambda y: sen_sac((0, 1), 3., 2.4, 3.), fanus=lambda y: sen_sac((1, 0), 1.2, .3, 2.5), balikci=lambda y: sen_ev(2.6), kulube=lambda y: sen_ev(1.9)[1:], sandal=lambda y: sen_sac((0, 1), 3., 2.2, 3.), liman_ev1=lambda y: sen_ev(5., (0, 1)), liman_ev2=lambda y: sen_ev(4.6, (0, 1)), liman_ev3=lambda y: sen_ev(6., (0, 1)))
 YIGINL = dict(burc=1.1, burc_kule=1, ambar=.55, liman_kilise=.8, balikci=.5, liman_ev1=.5, liman_ev2=.5, liman_ev3=.55)
 FY = [-85., -50., -20., 6., 30.]  # fenerin devrilebildiği yönler (yerel derece; 0 = ön yüz, deniz): hepsinde yar denize iner
@@ -717,8 +717,9 @@ def izler(ad, y, tek_=None):
     y.bilgi['kutuk'] = Y1.kutuk_sekil(y, L)
     if ad in YIGINL: import yikim; yikim.yigin_ekle(y, L, pay=.62 * YIGINL[ad], enb=max(1.2, min(y.boy_ref * .17, 4.5)), hucre=1.5 if y.boy_ref < 20 else 1.9)
     return L
+KUCUK = dict(sandik=520, ag=420, odun=360, fanus=700, bahce=420, kulube=520, sandal=420, basamak=650, istinat=900)  # bu uzaklıktan (m) ötede çizilmez; aynaya ve uzak gölgeye girmez (yama_16-yapi.md; yama yoksa etkisizdir)
 def uretl(ad, kirik=True):
-    Y = [TURL[ad](d).bitir() for d in (0, 1, 2)]; iz = None
+    Y = [TURL[ad](d).bitir() for d in (0, 1, 2)]; iz = None; Y[0].bilgi.update(uzak=KUCUK[ad]) if ad in KUCUK else None
     if kirik and not os.environ.get('KIRIKSIZ'): iz = OZEL[ad](Y[0]) if ad in OZEL else izler(ad, Y[0]) if ad in SENL else None
     return yazl(ad, Y, iz)
 if __name__ == '__main__':
