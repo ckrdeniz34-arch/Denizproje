@@ -15,11 +15,12 @@ def pencere(U, c, n, w, h, par, tur='#3b2f27'):
     """çerçeveli, kayıtlı, ışıklı pencere"""
     c = np.asarray(c, float); n, y, u = eksenler(n); q = lambda a, b, o=0.: c + y * a + u * b + n * o
     kare(U, q(-w / 2, -h / 2, .02), q(w / 2, -h / 2, .02), q(w / 2, h / 2, .02), q(-w / 2, h / 2, .02), PENC, CAM, par, uv=(0, 0, (3 if w > 1.1 else 2) - 1e-3, 2.999), ton=.12, n=n)
-    if U.d == 2: return
+    if U.d == 1: kare(U, q(-w / 2 - .17, -h / 2 - .16, .006), q(w / 2 + .17, -h / 2 - .16, .006), q(w / 2 + .17, h / 2 + .18, .006), q(-w / 2 - .17, h / 2 + .18, .006), TAHTA, tur, par, n=n)
+    if U.d: return
     for a, b, k, g in ((q(-w / 2 - .07, -h / 2 - .1), q(-w / 2 - .07, h / 2 + .1), .11, .15), (q(w / 2 + .07, -h / 2 - .1), q(w / 2 + .07, h / 2 + .1), .11, .15), (q(-w / 2 - .20, -h / 2 - .08), q(w / 2 + .20, -h / 2 - .08), .20, .16), (q(-w / 2 - .20, h / 2 + .10), q(w / 2 + .20, h / 2 + .10), .20, .16)): cubuk(U, a, b, g, k, n, tur, par, TAHTA, U.d == 0)
 # ---------------------------------------------------------------- tekne
 def tekne(U):
-    R = np.random.default_rng(3); nt, ng = ((49, 11), (25, 7), (13, 4))[U.d]; t = np.linspace(0, 1, nt); t = np.unique(np.r_[t, ha(ZK)]); nt = len(t); g = np.linspace(0, 1, ng) ** .85; tc = (t[1:] + t[:-1]) / 2; kir = ha(ZK)
+    R = np.random.default_rng(3); nt, ng = ((41, 9), (25, 7), (13, 4))[U.d]; t = np.linspace(0, 1, nt); t = np.unique(np.r_[t, ha(ZK)]); nt = len(t); g = np.linspace(0, 1, ng) ** .85; tc = (t[1:] + t[:-1]) / 2; kir = ha(ZK)
     t_, g_, tc_ = t, g, tc
     for s in S1:
         for ic in (0, 1):
@@ -103,7 +104,8 @@ def kasa_(U):
         n = (22, 22, 8)[U.d]; zz = np.linspace(ZB + .2, ZS - .2, n + 1)
         for i in range(n):
             z = (zz[i] + zz[i + 1]) / 2; w = (zz[i + 1] - zz[i]) * .66; c = kw(z, YU + .62, s, .10)
-            if U.d < 2: cubuk(U, kw(z - w / 2, YU + .66, s, -.08), kw(z + w / 2, YU + .66, s, -.08), 1.12, .16, KN(s), 'kara', yar(z) + '_govde.siper_' + Yy(s), arka=True, pah=.06)
+            if U.d == 1: kare(U, kw(z - w / 2, YU + .1, s, .06), kw(z + w / 2, YU + .1, s, .06), kw(z + w / 2, YU + 1.22, s, .06), kw(z - w / 2, YU + 1.22, s, .06), DEMIR, 'kara', yar(z) + '_govde.siper_' + Yy(s), n=KN(s))
+            elif U.d < 2: cubuk(U, kw(z - w / 2, YU + .66, s, -.08), kw(z + w / 2, YU + .66, s, -.08), 1.12, .16, KN(s), 'kara', yar(z) + '_govde.siper_' + Yy(s), pah=.06)
             else: kare(U, kw(zz[i], YU, s, .1), kw(zz[i + 1], YU, s, .1), kw(zz[i + 1], YU + .9, s, .1), kw(zz[i], YU + .9, s, .1), PLAKA, 'levhakoyu', yar(z) + '_govde.siper_' + Yy(s), n=KN(s))
 def diken(U, c, n, r, h, par, renk='celik'):
     """dört yüzlü demir diken"""
@@ -133,10 +135,11 @@ def bas(U):
                 for i in range(n):
                     z = (a[i] + a[i + 1]) / 2; p0, p1, p2 = bp(a[i], (y0 + y1) / 2, s, .05), bp(a[i + 1], (y0 + y1) / 2, s, .05), bp(z, y1, s, .05); n_ = birim(np.cross(p1 - p0, p2 - (p0 + p1) / 2)); n_ = n_ if n_[0] * s > 0 else -n_; w = np.linalg.norm(p1 - p0); plaka(U, (p0 + p1) / 2 + n_ * .06, n_, (0, 1, 0), w - .05, y1 - y0, f'o_lb{Yy(s)}{i}.a' if r and i % 2 else 'o_govde.levbas')
             m = (12, 6)[U.d]; a = -30 + 13.3 * np.linspace(0.004, 1, m + 1) ** 1.2; kusakS(U, [bp(z, YB - .06, s, -.12) for z in a], np.tile([0, 1, 0], (m + 1, 1)), .42, .20, 'koyu', lambda c: 'o_govde.bas', KALAS)
-            [cubuk(U, bp(z - .42, YB + .55, s, -.15), bp(z + .42, YB + .55, s, -.15), .95, .14, (s, 0, -.2), 'levhakoyu', 'o_govde.bas', arka=True, pah=.05) for z in np.linspace(-27.2, ZA - .8, (8, 5)[U.d])]
+            [cubuk(U, bp(z - .42, YB + .55, s, -.15), bp(z + .42, YB + .55, s, -.15), .95, .14, (s, 0, -.2), 'levhakoyu', 'o_govde.bas', pah=.05) for z in np.linspace(-27.2, ZA - .8, (8, 5)[U.d])]
     U.kiris((0, 8.2, -30.6), (0, 9.4, -30.3), .5, .5, 'koyu', 'o_govde.bas', bol=1)
     tt = zz; e = np.array([bp(z, YD, 1)[0] - .18 for z in tt]); X = np.linspace(-1, 1, 5 if U.d == 0 else 3); U.yuzey(np.stack([np.outer(X, e), np.full((len(X), nt), YD), np.tile(tt, (len(X), 1))], -1), 'gri', 'o_govde.bas', KALAS)
     a = bp(ZA, YD, 1)[0]; kare(U, (-a, 2.9, ZA), (a, 2.9, ZA), (a, YD, ZA), (-a, YD, ZA), KATRAN, 'tarkoyu', 'o_govde.bas', n=(0, 0, 1)); U.kiris((-a, YD + .5, ZA + .02), (a, YD + .5, ZA + .02), 1.0, .14, 'koyu', 'o_govde.bas', KALAS, yukari=(0, 0, 1), bol=2) if U.d < 2 else None
+    [U.kiris((0, y, -29.2), (0, y, -30.5), w, .9, 'tarkoyu', 'o_govde.bas', bol=1) for y, w in ((3.4, 1.7), (5.2, 2.6), (7.2, 2.4))]  # yüzün oturduğu takozlar
     # baston (öne uzanan direk) ve altındaki payanda
     U.boru([(0, 8.0, -25.5), (0, 10.6, -31.5), (0, 13.6, -38.6)], [.36, .32, .16], 'koyu', 'o_govde.bas', TAHTA, 8); [U.kusak((0, y, z), (0, .42, -1), .74 - k * .08, .74 - k * .08, .20, .03, 'o_govde.bas', percin=False) for k, (y, z) in enumerate(((9.5, -28.9), (11.0, -32.4), (12.1, -35.0)))]
     # mahmuz: demir kaplı üç dişli gaga
@@ -151,7 +154,7 @@ def bas(U):
         C = f'o_capa{Yy(s)}.a'; p = bp(-22.6, 6.6, s, .75); U.kiris(bp(-22.6, 8.4, s, -.8), bp(-22.6, 8.7, s, 1.0), .34, .38, 'koyu', 'o_govde.bas', bol=1) if U.d < 2 else None
         if U.d == 2: U.boru([p + [0, 1.3, 0], p + [0, -1.7, 0]], .16, 'kara', C, DEMIR, 3); U.boru([p + [0, -.9, -1.0], p + [0, -1.7, 0], p + [0, -.9, 1.0]], .16, 'kara', C, DEMIR, 3); continue
         U.boru([p + [0, 1.45, 0], p + [0, -1.7, 0]], [.11, .15], 'kara', C, DEMIR, 5, False); q = np.linspace(-1.05, 1.05, 7 if U.d == 0 else 4); U.boru([p + A3(0, -1.75 + 1.25 * (1 - math.cos(a)), 1.45 * math.sin(a)) for a in q], [.08, .15, .16, .18, .16, .15, .08] if U.d == 0 else .15, 'kara', C, DEMIR, 4, False); cubuk(U, p + [-s * .1, 1.15, -1.1], p + [-s * .1, 1.15, 1.1], .22, .20, (s, 0, 0), 'koyu', C, TAHTA); [cubuk(U, p + [0, -.95, e * 1.18], p + [0, -.55, e * 1.52], .42, .07, (0, 1, e), 'kara', C) for e in S1] if U.d == 0 else None
-        zincir2(U, [p + [0, 1.55, 0], bp(-22.6, 8.5, s, .85)], .55, .06, C); zincir2(U, [bp(-26.4, 5.4, s, .06), kar(bp(-26.4, 5.4, s, .06), p + [0, 1.5, 0], .5) - [0, .9, 0], p + [0, 1.5, 0]], .62, .07, C)
+        zincir2(U, [p + [0, 1.55, 0], bp(-22.6, 8.5, s, .85)], .55, .06, C); zincir2(U, [bp(-26.4, 5.4, s, .06), kar(bp(-26.4, 5.4, s, .06), p + [0, 1.5, 0], .5) - [0, .9, 0], p + [0, 1.5, 0]], .92, .09, C)
     agatar(U, 'o_n0', A3(0, YD, -23.2))
 def agatar(U, on, p):
     """ağ atar: döner tablada burulmalı kol, ucunda kepçe; ağ topak halinde bekler. on+'d' taban döner, 'k' kol (dönme ekseni p + 1.3 m), 'y' yük"""
@@ -165,7 +168,7 @@ def agatar(U, on, p):
     z, U.zorla = U.zorla, True; kaya_agi(U, q(0, 1.98, 3.10), .52, L); U.zorla = z
 def kaya_agi(U, c, r, par):
     """dürülmüş ağ topağı: halat yumağı, aralarından gülleler sarkar"""
-    for k in range((4, 2)[min(U.d, 1)]): a = k * .9; e = birim(A3(math.sin(a * 2.1), math.cos(a * 1.3), math.cos(a * 2.7))); _, y, u = eksenler(e); w = np.linspace(0, 2 * math.pi, 8 if U.d == 0 else 5); U.boru(c + (y * np.cos(w)[:, None] + u * np.sin(w)[:, None] * .82) * r * (.82 + .06 * (k % 3)) + e * (k % 3 - 1) * r * .30, r * .24, 'halat', par, HALAT, 4, False)
+    for k in range((3, 2)[min(U.d, 1)]): a = k * .9; e = birim(A3(math.sin(a * 2.1), math.cos(a * 1.3), math.cos(a * 2.7))); _, y, u = eksenler(e); w = np.linspace(0, 2 * math.pi, 8 if U.d == 0 else 5); U.boru(c + (y * np.cos(w)[:, None] + u * np.sin(w)[:, None] * .82) * r * (.82 + .06 * (k % 3)) + e * (k % 3 - 1) * r * .30, r * .24, 'halat', par, HALAT, 4, False)
     for k in range((6, 0)[min(U.d, 1)]): a = k * 1.05; w = A3(math.cos(a), -.30 + .5 * (k % 2), math.sin(a)); U.cevir([(0, .13), (.12, 0), (0, -.13)], c + w * r * 1.05, (0, 1, 0), 'kara', par, DEMIR, 6)
 # ---------------------------------------------------------------- kıç kale
 HARF = dict(D=(.70, [(0, 0, 0, 1), (0, 1, .42, 1), (.42, 1, .70, .74), (.70, .74, .70, .26), (.70, .26, .42, 0), (.42, 0, 0, 0)]), E=(.58, [(0, 0, 0, 1), (0, 1, .58, 1), (0, .52, .46, .52), (0, 0, .58, 0)]), M=(.88, [(0, 0, 0, 1), (0, 1, .44, .38), (.44, .38, .88, 1), (.88, 1, .88, 0)]), I=(.10, [(.05, 0, .05, .80)]), R=(.64, [(0, 0, 0, 1), (0, 1, .46, 1), (.46, 1, .64, .80), (.64, .80, .64, .66), (.64, .66, .46, .48), (.46, .48, 0, .48), (.26, .48, .64, 0)]), N=(.68, [(0, 0, 0, 1), (0, 1, .68, 0), (.68, 0, .68, 1)]))
@@ -216,9 +219,9 @@ def kic(U):
         for s in S1:
             m = max(2, int((z1 - z0) / (1.35 if U.d == 0 else 2.6))); zz = np.linspace(z0, z1, m + 1)
             if U.d == 2: kare(U, (s * f(z0, y), y, z0), (s * f(z1, y), y, z1), (s * f(z1, y), y + .9, z1), (s * f(z0, y), y + .9, z0), PLAKA, 'levhakoyu', p, n=(s, 0, 0)); continue
-            [cubuk(U, A3(s * (f(zz[i], y) - .06), y + .55, zz[i] + .1), A3(s * (f(zz[i + 1], y) - .06), y + .55, zz[i] + (zz[i + 1] - zz[i]) * .68), 1.05, .15, (s, 0, 0), 'levhakoyu', p, arka=True, pah=.05) for i in range(m)]
+            [cubuk(U, A3(s * (f(zz[i], y) - .06), y + .55, zz[i] + .1), A3(s * (f(zz[i + 1], y) - .06), y + .55, zz[i] + (zz[i + 1] - zz[i]) * .68), 1.05, .15, (s, 0, 0), 'levhakoyu', p, pah=.05) for i in range(m)]
     for y, z, w, p in ((14.6, 32.0, 5.0, 'k_kale2.a'), (14.6, 23.2, 5.0, 'k_kale2.a'), (11.6, 18.6, 5.7, 'k_kale1.a')):
-        m = (7, 4, 1)[U.d]; xx = np.linspace(-w, w, m + 1); [cubuk(U, (xx[i] + .08, y + .55, z), (xx[i] + (xx[i + 1] - xx[i]) * (.68 if m > 1 else 1), y + .55, z), 1.05, .15, (0, 0, 1 if z > 30 else -1), 'levhakoyu', p, arka=True, pah=.05) for i in range(m)]
+        m = (7, 4, 1)[U.d]; xx = np.linspace(-w, w, m + 1); [cubuk(U, (xx[i] + .08, y + .55, z), (xx[i] + (xx[i + 1] - xx[i]) * (.68 if m > 1 else 1), y + .55, z), 1.05, .15, (0, 0, 1 if z > 30 else -1), 'levhakoyu', p, pah=.05) for i in range(m)]
     # tepedeki taç arması ve üç büyük fener
     if U.d < 2: tac3(U, (0, 15.0, 32.12), 2.1, 'k_kale2.a')
     for i, (x, y, k) in enumerate(((-3.7, 16.1, 1.55), (0, 17.6, 2.0), (3.7, 16.1, 1.55))):
@@ -226,7 +229,7 @@ def kic(U):
         fener(U, (x, y, 32.6), k, f'k_fener{i}.a', n=8 if U.d == 0 else 6)
     # dümen, dümen dolabı, vinç, ağ atar
     U.kiris((0, -3.1, 31.1), (0, 4.3, 30.6), 2.0, .34, 'tarkoyu', 'k_dumen.a', KATRAN, yukari=(1, 0, 0), bol=2); [U.kiris((0, y, 29.9), (0, y, 31.9), .42, .14, 'kara', 'k_dumen.a', DEMIR, bol=1) for y in (-1.6, .6, 2.8)] if U.d < 2 else None
-    if U.d < 2: U.tekerlek((0, 12.95, 20.9 - 2.0), (0, 0, 1), .95, .10, 8, 'k_carh.a'); U.kiris((0, 11.6, 19.15), (0, 13.0, 19.15), .30, .30, 'koyu', 'k_kale1.a', bol=1)
+    if U.d < 2: U.tekerlek((0, 12.95, 20.9 - 2.0), (0, 0, 1), .95, .10, 6, 'k_carh.a'); U.kiris((0, 11.6, 19.15), (0, 13.0, 19.15), .30, .30, 'koyu', 'k_kale1.a', bol=1)
     vinc(U); agatar(U, 'k_n1', A3(0, 11.6, 21.3)) if U.d < 2 else agatar(U, 'k_n1', A3(0, 11.6, 21.3))
 def tac3(U, c, r, par):
     """Demir Kral'ın tacı: üç dişli, düz demirden kesme"""
@@ -241,7 +244,7 @@ DIREK = [dict(z=-18.2, y0=7.6, y1=27., y2=37., r=.44, alt=(21.0, 15.4, 12.6), us
 def yelken2(U, par, y0, y1, w0, w1, z, sis, arma=False, nu=19, nv=15, tohum=1, renk='yel'):
     """kara yelken: şişkin, eteği yıpranmış ve yırtık, kenarı halatlı; arma kat 12"""
     rn = np.random.default_rng(tohum); et = rn.uniform(-.5, .75, 40); f = lambda u, v: np.stack([(u - .5) * kar(w0, w1, v) * (1 - .04 * np.sin(math.pi * v)), kar(y0, y1, v) + .40 * np.sin(math.pi * u) * v ** 3 + v ** 7 * np.interp(np.asarray(u) * 39, np.arange(40), et) * .9, z - sis * np.sin(math.pi * np.clip(u, 0, 1)) ** .75 * np.sin(math.pi * np.clip(v * .82 + .06, 0, 1)) ** .8], -1); ym = kar(y0, y1, .46); k0 = len(U.P)
-    def boya(u, v): e = np.minimum(np.minimum(u, 1 - u) * w0, np.minimum(v, 1 - v) * (y0 - y1)); q = np.floor(u * 9.999) * 7 + np.floor(v * 3.999) * 3; return kar(renk_(renk) * (.86 + .34 * ((q * 37.7) % 1))[:, None], renk_('yelkenar') * .55, ss(.34, .20, e)[:, None])
+    def boya(u, v): e = np.minimum(np.minimum(u, 1 - u) * w0, np.minimum(v, 1 - v) * (y0 - y1)); q = np.floor(u * 9.999) * 7 + np.floor(v * 3.999) * 3; return kar(renk_(renk) * (.86 + .34 * ((q * 37.7) % 1))[:, None], renk_('yelkenar') * .55, ss(.34, .20, e)[:, None] * (U.d < 2))
     U.bez(f, nu, nv, renk, par, lambda u, v: .10 + .90 * (np.sin(math.pi * u) * np.sin(math.pi * np.clip(v, 0, .97))) ** .6, boya=boya, uvf=lambda u, v: np.stack([16 + (u - .5) * kar(w0, w1, v), 16 + ym - kar(y0, y1, v)], 1))
     if arma: kat_yap(U, ARMA, k0)
     if U.d == 0:
@@ -251,7 +254,7 @@ def direkler(U):
     for i, D in enumerate(DIREK):
         h = 'ook'[i]; z, y0, y1, y2, r = D['z'], D['y0'], D['y1'], D['y2'], D['r']; A, B = f'{h}_dr{i}.a', f'{h}_dr{i}.b'; X = f'{h}_ip{i}.a'
         U.boru([(0, y0 - 1.2, z), (0, (y0 + y1) / 2, z), (0, y1, z)], [r, r * .94, r * .80], 'koyu', A, TAHTA, 10); U.boru([(0, y1 - 2.2, z - r * 1.5), (0, y2, z - r * 1.5)], [r * .60, r * .26], 'koyu', B, TAHTA, 8)
-        if U.d < 2: [U.kusak((0, y, z), (0, 1, 0), r * 2.02, r * 2.02, .24, .04, A, percin=False) for y in np.arange(y0 + 1.6, y1 - 1, 3.1 if U.d == 0 else 6.2)]; [U.kusak((0, y, z - r * .75), (0, 1, 0), r * 1.6, r * 3.2, .34, .05, A, percin=False) for y in (y1 - 1.9, y1 - .25)]
+        if U.d < 2: [U.cevir([(r * 1.10, -.13), (r * 1.10, .13)], (0, y, z), (0, 1, 0), 'kara', A, DEMIR, 8) for y in np.arange(y0 + 1.6, y1 - 1, 3.1 if U.d == 0 else 6.2)]; [U.kusak((0, y, z - r * .75), (0, 1, 0), r * 1.6, r * 3.2, .34, .05, A, percin=False) for y in (y1 - 1.9, y1 - .25)]
         U.cevir([(0, .30), (.16, .20), (.20, 0), (.10, -.10)] if U.d == 0 else [(0, .3), (.18, 0)], (0, y2, z - r * 1.5), (0, 1, 0), 'tunc', B, DEMIR, 7); u0, v0 = y2 - .5, z - r * 1.5
         U.bez(lambda u, v: np.stack([.10 * np.sin(u * 7 + i), u0 - .35 * u - 1.25 * v * (1 - .72 * u) + .30 * (abs(v - .5) < .2) * ss(.6, 1, u) * 0, v0 + 6.4 * u], -1), 9, 3, 'deniz', B, lambda u, v: u)
         if D['can']: # demir dişli çanaklık
@@ -259,8 +262,8 @@ def direkler(U):
             [U.boru([A3(math.cos(a) * 1.50, c + 1.1, z + math.sin(a) * 1.50), A3(math.cos(a) * 1.72, c + 1.85, z + math.sin(a) * 1.72)], [.06, .008], 'kara', A, DEMIR, 4, False) for a in np.arange(8) * math.pi / 4 + .2] if U.d == 0 else None
         if D['alt']: # iki dörtköşe yelken
             for k, (ys, w, yb) in enumerate((D['alt'], D['ust'])):
-                S_ = f'{h}_se{i}{k}.a'; zs = z - r * (1.5 if k == 0 else 2.2) - .25; sk = .24 if k == 0 else .17; U.boru([(-w / 2 - .9, ys - .35, zs), (-w / 4, ys, zs), (0, ys + .06, zs), (w / 4, ys, zs), (w / 2 + .9, ys - .35, zs)], np.array([.45, .85, 1, .85, .45]) * sk, 'koyu', S_, TAHTA, 7); [U.kusak((x * w, ys - .02, zs), (1, 0, 0), sk * 2 * .95, sk * 2 * .95, .16, .03, S_, percin=False) for x in (-.33, -.12, .12, .33)] if U.d == 0 else None
-                kose = yelken2(U, f'{h}_ye{i}{k}.a', ys - .28, yb, w, w * 1.04, zs - .16, 2.3 if k == 0 else 1.5, i == 1 and k == 0, (19, 15)[k], (13, 9)[k], 3 + i * 2 + k)
+                S_ = f'{h}_se{i}{k}.a'; zs = z - r * (1.5 if k == 0 else 2.2) - .25; sk = .24 if k == 0 else .17; U.boru([(-w / 2 - .9, ys - .35, zs), (-w / 4, ys, zs), (0, ys + .06, zs), (w / 4, ys, zs), (w / 2 + .9, ys - .35, zs)], np.array([.45, .85, 1, .85, .45]) * sk, 'koyu', S_, TAHTA, 7); [U.kusak((x * w, ys - .02, zs), (1, 0, 0), sk * 2 * .95, sk * 2 * .95, .16, .03, S_, percin=False) for x in (-.30, .30)] if U.d == 0 else None
+                kose = yelken2(U, f'{h}_ye{i}{k}.a', ys - .28, yb, w, w * 1.04, zs - .16, 2.3 if k == 0 else 1.5, i == 1 and k == 0, (17, 15)[k], (11, 9)[k], 3 + i * 2 + k)
                 if U.d < 2: [U.halat([kose[a > 0], (a * (kw(z + 5, 8, 1)[0] - .2), y0 + 1.0, z + (6.5 if i else 5.2))] if k == 0 else [kose[a > 0], (a * D['alt'][1] * .46, D['alt'][0], z - .6)], .05, par=X, n=4) for a in S1]; [U.halat([(a * (w / 2 + .7), ys - .3, zs), (0, ys + 5.0 if k == 0 else y2 - 1.2, z - r)], .04, par=X, n=4) for a in S1]
         else: # kıçta latin yelken: uzun eğik seren
             S_ = 'k_se20.a'; a, b = A3(.55, 14.6, 8.4), A3(.55, 33.2, 23.6); U.boru([a, kar(a, b, .4), b], [.15, .24, .09], 'koyu', S_, TAHTA, 7); c = A3(.4, 17.6, 26.3); rn = np.random.default_rng(9)
@@ -279,8 +282,8 @@ KZN = [-13.6 + 2.72 * i for i in range(10)]; KMY = 1.95
 def kurekler(U):
     for i, z in enumerate(KZN):
         for s in S1:
-            x = float(T.en(ha(z), KMY)); h = yar(z); p = f'{h}_kr{i}{Yy(s)}.a'; U.boru([(s * (x - 2.6), KMY, z), (s * (x + 6.6), KMY, z)], [.095, .08], 'koyu', p, TAHTA, 4, False); [cubuk(U, (s * (x + 6.2), KMY, z), (s * (x + 8.6), KMY, z), .48, .05, (0, 0, e), 'acik', p, TAHTA, U.d == 0) for e in S1]
-            if U.d < 2: U.disk((s * (x + .13), KMY, z), (s, .12, 0), .34, 'siyah', h + '_govde.kus_' + Yy(s), DEMIR, 7)
+            x = float(T.en(ha(z), KMY)); h = yar(z); p = f'{h}_kr{i}{Yy(s)}.a'; U.boru([(s * (x - 2.6), KMY, z), (s * (x + 6.6), KMY, z)], [.095, .08], 'koyu', p, TAHTA, 4, False); [cubuk(U, (s * (x + 6.2), KMY, z), (s * (x + 8.6), KMY, z), .48, .05, (0, 0, e), 'acik', p, TAHTA, False) for e in S1] if U.d == 0 else kare(U, (s * (x + 6.2), KMY - .24, z), (s * (x + 8.6), KMY - .24, z), (s * (x + 8.6), KMY + .24, z), (s * (x + 6.2), KMY + .24, z), TAHTA, 'acik', p, n=(0, 0, 1))
+            if U.d < 2: U.disk((s * (x + .13), KMY, z), (s, .12, 0), .34, 'siyah', h + '_govde.kus_' + Yy(s), DEMIR, 6)
 def esya(U):
     if U.d == 2: return
     # üst güverte: ızgaralı ambar ağzı, filika, mangallar, sandıklar, halat kangalları, iskele yeri
@@ -288,11 +291,11 @@ def esya(U):
         U.kiris((-1.5, 8.35, z), (1.5, 8.35, z), 3.0, .34, 'koyu', h + '_govde.ust', KALAS, bol=1)
         if U.d == 0: [U.kiris((x, 8.56, z - 1.3), (x, 8.56, z + 1.3), .09, .09, 'kara', h + '_govde.ust', DEMIR, bol=1) for x in (-1.0, -.5, 0, .5, 1.0)]
     TB = Tekne(6.4, 1.9, .55, .35, .45, .30, 2.4, .7, 3, .5, .6); tt = np.linspace(0, 1, 9 if U.d == 0 else 5); gg = np.linspace(0, 1, 5 if U.d == 0 else 3); [U.yuzey(TB.nok(tt[None], gg[:, None]) * [s, 1, 1] * [1, -1, 1] + [2.9, 9.35, 11.3], 'gri', 'k_govde.ust', KALAS) for s in S1]; [U.kiris((1.7, 8.55, z), (4.1, 8.55, z), .2, .6, 'koyu', 'k_govde.ust', bol=1) for z in (9.8, 12.8)]
-    for x, z in ((-3.4, -14.6), (3.4, -14.6), (-3.4, 14.2), (3.4, 14.2)): h = yar(z); U.boru([(x, 8.2, z), (x, 9.35, z)], .07, 'kara', h + '_govde.ust', DEMIR, 5, False); U.cevir([(.12, 1.12), (.42, 1.34), (.46, 1.52), (.38, 1.52), (.0, 1.30)], (x, 8.2, z), (0, 1, 0), 'demir', h + '_govde.ust', DEMIR, 8)
+    for x, z in ((-3.4, -14.6), (3.4, -14.6), (-3.4, 14.2), (3.4, 14.2)): h = yar(z); U.boru([(x, 8.2, z), (x, 9.35, z)], .07, 'kara', h + '_govde.ust', DEMIR, 5, False); U.cevir([(.12, 1.12), (.42, 1.34), (.46, 1.52), (.38, 1.52), (.0, 1.30)], (x, 8.2, z), (0, 1, 0), 'demir', h + '_govde.ust', DEMIR, 7)
     rn = np.random.default_rng(6)
     for x, y, z, w in ((-3.9, 8.2, -6.4, .9), (-3.0, 8.2, -6.7, .7), (-3.8, 9.1, -6.5, .6), (3.6, 8.2, 2.4, .95), (3.4, 8.2, 3.6, .7), (4.3, 7.6, -19.4, .8), (-3.6, 8.2, 8.4, .85)): U.kiris((x, y + w / 2, z - w / 2), (x, y + w / 2, z + w / 2), w * 1.2, w, 'mese' if rn.random() < .5 else 'koyu', yar(z) + '_govde.ust', KALAS, bol=1)
     [fici2(U, (x, y + .5, z), (0, 1, 0), .38, 1.0, yar(z) + '_govde.ust', n=8) for x, y, z in ((3.5, 8.2, -7.0), (4.2, 8.2, -6.4), (-3.2, 8.2, 3.6))] if U.d == 0 else None
-    for s in S1: [halka(U, (s * (float(T.en(ha(z), 1.55)) + .34), 1.75, z), (s, .1, 0), .62, yar(z) + '_govde.kus_' + Yy(s), 'siyah') for z in ((-8, 0.0 + 1.6, 8) if U.d == 0 else ())]
+    for s in S1: [halka(U, (s * (float(T.en(ha(z), 1.55)) + .34), 1.75, z), (s, .1, 0), .62, yar(z) + '_govde.kus_' + Yy(s), 'siyah') for z in ((-8, 7.4) if U.d == 0 else ())]
     # iskele tarafında bordadan inen basamaklar
     [U.kiris(kw(9.2 - .55, y, -1, .22), kw(9.2 + .55, y, -1, .22), .16, .20, 'gri', 'k_govde.kus_l', bol=1, yukari=(-1, .2, 0)) for y in np.arange(3.2, 8.2, .62)] if False else None
 ASF = [(-6.1, 9.9, -16.3), (6.1, 9.9, -16.3), (0, 12.3, -36.6), (-6.0, 9.9, 15.4), (6.0, 9.9, 15.4), (0, 25.4, -18.2), (0, 31.4, -1.3)]
@@ -306,15 +309,15 @@ def asma(U):
 def demiryuz(U):
     D = np.load(LEJ + 'yuz.npz'); d = U.d; V, F = D[f'v{d}'], D[f'f{d}']; N = D[f'n{d}']; r = D[f'c{d}']; z, U.zorla = U.zorla, True; U.koy(V, F, N, D[f'u{d}'], DEMIR, r, 'o_yuz.a', ton=.04)
     for s in S1: # gözler: çukurda yanan iki fener camı
-        c = D['goz'] * [s, 1, 1]; U.cevir([(.0, .24), (.20, .17), (.32, .0)] if d < 2 else [(0, .2), (.32, 0)], c, birim(D['gozn'] * [s, 1, 1]), CAM, 'o_goz.a', ISIK, 9 if d == 0 else 6, ton=0, n2=4)
+        c = D['goz'] * [s, 1, 1]; U.cevir([(.0, .24), (.20, .17), (.32, .0)] if d < 2 else [(0, .2), (.32, 0)], c, birim(D['gozn'] * [s, 1, 1]), CAM, 'o_goz.a', ISIK, 12 if d == 0 else 7, ton=0, n2=4); U.cevir([(.31, .02), (.36, .10), (.44, .06), (.46, -.06)] if d == 0 else [(.31, .02), (.45, .0)], c, birim(D['gozn'] * [s, 1, 1]), 'kara', 'o_yuz.a', DEMIR, 12, n2=5)
     U.zorla = z
 def demirnine(U):
     tekne(U); kasa_(U); bas(U); kic(U); direkler(U); kurekler(U); esya(U); asma(U); demiryuz(U)
 OK_ = [[-3.6, 7.6, -20.0, -1.2], [3.6, 7.6, -20.0, 1.2], [-2.0, 7.6, -26.3, -.4], [2.0, 7.6, -26.3, .4], [-4.9, 8.2, -9.6, -1.57], [4.9, 8.2, -9.6, 1.57], [-5.0, 8.2, 1.9, -1.57], [5.0, 8.2, 1.9, 1.57], [-4.8, 8.2, 12.2, -1.57], [4.8, 8.2, 12.2, 1.57], [-4.4, 11.6, 19.8, -1.2], [4.4, 11.6, 19.8, 1.2], [3.9, 14.6, 29.8, 2.2], [3.9, 14.6, 25.0, 1.4]]
-BILGI = dict(demirnine=dict(can=2400, r=36, h=46, adet=2, su=1, kati=1, boyut=[60, 15.4, .95], kapi=dict(z=list(KAPI), x=4.35, y=3.35, s=1.22, mil=1.42), mentese=[[round(abs(kw(k, PY1 + .04, 1, .16)[0]), 3), PY1 + .04, k] for k in KAPI], asf=[list(a) for a in ASF], ag=[[0, 7.6, -23.2], [0, 11.6, 21.3]], direk=[[D['y0'], D['z'], D['y2'], round(D['z'] - D['r'] * 1.5, 2), D['alt'][0] if D['alt'] else 0, D['ust'][0] if D['ust'] else 0] for D in DIREK], kanca=HOK.tolist(), mil=[[round(float(T.en(ha(z), KMY)), 3), KMY, z] for z in KZN], kirik=ZK,
+BILGI = dict(demirnine=dict(can=2400, r=36, h=46, adet=2, su=1, kati=1, boyut=[60, 15.4, .95], kapi=dict(z=list(KAPI), x=4.35, y=3.35, s=1.22, mil=1.42), mentese=[[round(abs(kw(k, PY1 + .04, 1, .16)[0]), 3), PY1 + .04, k] for k in KAPI], asf=[list(a) for a in ASF], ag=[[0, 7.6, -23.2], [0, 11.6, 21.3]], direk=[[D['y0'], D['z'], D['y2'], round(D['z'] - D['r'] * 1.5, 2), D['alt'][0] if D['alt'] else 0, D['ust'][0] if D['ust'] else 0] for D in DIREK], kanca=HOK.tolist(), latin=[[.55, 14.6, 8.4], [.55, 33.2, 23.6]], mil=[[round(float(T.en(ha(z), KMY)), 3), KMY, z] for z in KZN], kirik=ZK,
     kutu=[[0, .6, -6, 7.4, 2.6, 13], [0, .6, 15, 6.9, 2.6, 13.5], [0, 1.4, -25.5, 4.2, 2.6, 4.6], [0, 5.6, -.5, 6.8, 2.7, 16.0], [0, 6.2, -23.4, 5.4, 2.6, 5.6], [0, .2, -34, .8, 1.0, 3.6], [0, 5.6, 23.1, 6.3, 2.5, 7.5], [0, 9.9, 25, 6.0, 1.8, 6.6], [0, 13.2, 27.7, 5.3, 1.7, 4.6], [0, 22, -18.4, .6, 15, .6], [0, 27, -1.6, .7, 19, .7], [0, 21, 16.7, .55, 14, .55], [0, 16.8, -19.6, 7.8, 4.2, .8, 1], [0, 27, -19.8, 5.2, 4.6, .8, 1], [0, 19.6, -3.0, 10.2, 6.5, .9, 2], [0, 33.4, -3.2, 6.7, 6.0, .9, 2], [.7, 22.5, 18.5, .9, 5.5, 6.5, 3]],
     alev=[[0, 8.8, 5.6, 3.2], [0, 9.0, -9.4, 3.0], [0, 12.4, 25, 3.0], [0, 8.6, -22.5, 2.6]],
-    yer=dict(yelken=[[0, 22, -20.2], [0, 25.6, -3.2], [.8, 22.5, 18.8]], kapakI=[[-7.4, 4.85, z, -1.5708] for z in KAPI], kapakS=[[7.4, 4.85, z, 1.5708] for z in KAPI], kasara=[[0, 11, 25]], ag=[[0, 9.8, -23.6], [0, 13.8, 20.9]], fener=[[-3.7, 16.9, 32.6], [0, 18.7, 32.6], [3.7, 16.9, 32.6], [-1, 6.6, -32.0], [1, 6.6, -32.0], [0, 30.0, -1.3], [0, 24.0, -18.2]], kafes=[HOK.tolist()], mahmuz=[[0, .3, -37.4]], iskele=[[-7.6, 3.2, 9.2, -1.5708]], bas=[[0, 6.5, -24]], bel=[[0, 6, 0]],
+    yer=dict(yelken=[[0, 22, -20.2], [0, 25.6, -3.2], [.8, 22.5, 18.8]], kapakI=[[-7.4, 4.85, z, -1.5708] for z in KAPI], kapakS=[[7.4, 4.85, z, 1.5708] for z in KAPI], kasara=[[0, 11, 25]], ag=[[0, 9.8, -23.6], [0, 13.8, 20.9]], fener=[[-3.7, 16.9, 32.6], [0, 18.7, 32.6], [3.7, 16.9, 32.6], [-1, 6.57, -31.7], [1, 6.57, -31.7], [0, 30.0, -1.3], [0, 24.0, -18.2]], kafes=[HOK.tolist()], mahmuz=[[0, .3, -37.4]], iskele=[[-7.6, 3.2, 9.2, -1.5708]], bas=[[0, 6.5, -24]], bel=[[0, 6, 0]],
         okcu=OK_, tayfa=[[-1.3, 7.6, -20.9, .2], [1.3, 7.6, -20.9, -.2], [-1.6, 11.6, 22.6, .3], [1.6, 11.6, 22.6, -.3], [-2.4, 8.2, -11.6, 1.2], [2.2, 8.2, -3.8, -.8], [-2.0, 8.2, 4.4, 2.0], [1.4, 8.2, 13.8, .1], [-2.6, 8.2, -15.2, 0], [-1.6, 14.6, 28.6, -1.4]], dumen=[[0, 11.6, 19.95, 0]]), yanSure=60))
 GO = dict(boy=600, en=1180, yuk=50, egim=(10, 26))
 if __name__ == '__main__':

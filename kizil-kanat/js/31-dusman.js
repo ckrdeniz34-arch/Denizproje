@@ -1,6 +1,6 @@
 /* Düşmanlar ve canlılar: okçu mangaları, balistalar, mancınıklar, savaş kayıkları, köylüler, hayvanlar ve yapı hedefleri.
    Yerleşim veriden gelir: KK.Dusman.kur(liste) (biçimi 34-bolumler.js'in başında). Çizim KK.Kal / KK.Arac / KK.Yapi işidir; hiçbiri yokken de (id -1) mantık yürür.
-   Görev yürütücüsü grupla konuşur:  sag(grup) kalan   toplam(grup)   yakin(grup, x,y,z) -> en yakın sağ hedef   uyandir(grup) / uyut(grup) makineler susar   grupOldur(grup)   baris (true: kimse atmaz)
+   Görev yürütücüsü grupla konuşur:  sag(grup) kalan   toplam(grup)   yakin(grup, x,y,z) -> en yakın sağ hedef   uyandir(grup) / uyut(grup) makineler ve okçular susar   grupOldur(grup)   baris (true: kimse atmaz)   sus(sn) bu süre kimse yeni nişan almaz
    Savaş çekirdeği çağırır:  yak(x,y,z,r)  savur(x,y,z,r,güç)  kork(x,y,z,r,sn)  yakinVar(x,y,z,r)  tutulur(x,y,z,r)  yapiHedef(id)
    Adalet: aynı 1,5 saniyede en çok 2 balista ve 2 manga atar (jeton); yeni kavganın ilk atışı yakından ıskalar; manga kameranın arkasından atmaz.
    Olay: yapiDustu (yapı hedefi: { ad, tur, grup, p }) */
@@ -30,6 +30,7 @@
   const jeton = { bal: [-9, -9], man: [-9, -9] };
   const jetonAl = D.jeton = ad => { const L = jeton[ad]; for (let i = 0; i < 2; i++) if (t - L[i] >= A.jeton * D.yavas) { L[i] = t; return true; } return false; }; D.jetonlar = jeton;
   const atisOldu = () => { D.sonAtis = t; D.say.atis++; };
+  D.sus = sn => { jeton.bal[0] = jeton.bal[1] = jeton.man[0] = jeton.man[1] = t + sn - A.jeton * D.yavas; };
 
   /* ==================== birimler ==================== */
   // yer: 0 serbest zemin, 1 sur çizgisi, 2 kule başı, 3 kayık güvertesi, 4 makine başı. isci: işini KK.Arac yürütür (tayfa). oto: KK.Kal'ın sürüsünde kendi yaşar (hayvan)
@@ -124,7 +125,7 @@
   };
   const atabilir = m => { let k = 0; for (let i = 0; i < m.birim.length; i++) { const b = m.birim[i]; if (b.m === m && b.var && !b.olu && b.durum <= AT && b.tur !== 'mizrakci') k++; } return k > 0 && onde(m.x, m.y, m.z) && S.gorur(m.x, m.y + 2, m.z, O.p.x, O.p.y, O.p.z, m.engel); };
   const mangaAdim = (m, w) => {
-    if (m.durum === 5) return; m.t += w; m.bekle -= w; if ((no + m.no) % 6) return; m.nokta(m.p); if (D.baris || O.olu || !S.acik) { if (m.durum > 1) m.durum = 1; return; }
+    if (m.durum === 5) return; m.t += w; m.bekle -= w; if ((no + m.no) % 6) return; m.nokta(m.p); if (D.baris || m.uyku || O.olu || !S.acik) { if (m.durum > 1) m.durum = 1; return; }
     const a = A.okcu, d = uz3(O.p.x - m.x, O.p.y - m.y, O.p.z - m.z);
     if (m.durum === 0) { if ((d < a.fark || m.uyanik) && S.gorur(m.x, m.y + 1.8, m.z, O.p.x, O.p.y, O.p.z, m.engel)) { m.durum = 1; m.bekle = Math.max(m.bekle, .8 + R()); m.uyanik = true; } return; }
     if (m.durum === 2) { if (m.t > a.nisan + a.yayil + .2) { m.durum = 1; m.ilk = false; m.sonAtis = t; m.bekle = (a.ara[0] + R() * (a.ara[1] - a.ara[0])) * D.yavas; atisOldu(); } return; }

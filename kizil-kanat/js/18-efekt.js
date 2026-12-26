@@ -1,6 +1,7 @@
 /* Efektler: ateş, patlama, duman, toz, su. Hepsi her an güvenle çağrılır; yer yoksa sessizce atlar. Çizen: js/17-parcacik.js
    await E.yukle()                                         filmleri indirir, sistemi kurar (bir kez)
    E.nefes(acik, x,y,z, dx,dy,dz, vx,vy,vz, guc)           ejderha alevi; her adımda çağrılır (kapalıyken de). d: ağzın yönü, v: ejderhanın hızı, guc 0-1
+   E.nefesKes()                                            alevi o anda bütünüyle keser (film, yeniden doğuş); E.nefes acik = true ile çağrılana dek yeni gaz çıkmaz
    E.topIz(x,y,z)                                          uçan ateş topu; her adımda, her top için bir kez
    E.patla(x,y,z, boy, tur)                                boy 1 = 14 m; tur 'ates' | 'tas' | 'su' | 'barut'
    E.toz(x,y,z, r, tur)                                    yıkıntı tozu, dışa yuvarlanır; tur 'tas' (varsayılan) | 'kar' | 'kum' | 'kul'
@@ -81,8 +82,10 @@
     const ag = b === 0 && N.acik, i0 = gX(b), ara = (i, j) => sqrt((gx[i] - gx[j]) ** 2 + (gy[i] - gy[j]) ** 2 + (gz_[i] - gz_[j]) ** 2); let L0 = ag ? sqrt((gx[i0] - gvx[i0] * geri - N.x) ** 2 + (gy[i0] - gvy[i0] * geri - N.y) ** 2 + (gz_[i0] - gvz[i0] * geri - N.z) ** 2) : 0, L = L0; for (let q = b; q < u; q++) L += ara(gX(q), gX(q + 1)); if (L < .6) { H.n = 0; return; }
     let q = b, c0 = 0, c1 = L0, ia = i0, ib = i0; for (let k = 0; k < K; k++) { const h = L * k / (K - 1), o = k * 7; while (c1 < h - 1e-4 && q < u) { q++; ia = ib; ib = gX(q); c0 = c1; c1 += ara(ia, ib); } const f = c1 > c0 ? clamp((h - c0) / (c1 - c0), 0, 1) : 0;
       if (ag && q === b) { const i = i0; yaz1(a, o, i, i, 0, geri); a[o] = N.x + (a[o] - N.x) * f; a[o + 1] = N.y + (a[o + 1] - N.y) * f; a[o + 2] = N.z + (a[o + 2] - N.z) * f; a[o + 3] = gazR(0, 1) + (a[o + 3] - gazR(0, 1)) * f; a[o + 4] *= f; a[o + 6] += 1.5 * (1 - f); } else yaz1(a, o, ia, ib, f, geri); } H.n = K; };
+  // ejderha film ya da doğuş için başka yere konurken: gaz dilimi kalmaz, hortumun boyu 0 olur. N.var = false iken kapalı çağrı (çekilen alevin artığı) gaz vermez
+  E.nefesKes = () => { gn = gvar = 0; gbir = 0; P.hortum.n = 0; N.var = N.acik = N.vur = false; N.guc = N.birik = N.yal = 0; };
   E.nefes = (acik, x, y, z, dx, dy, dz, vx, vy, vz, guc) => {
-    if (!hazir) return; if (!(sayi(x, y, z) && sayi(dx, dy, dz) && sayi(vx, vy, vz))) return; guc = guc >= 0 ? min(guc, 1.5) : acik ? 1 : 0; const w = U.uZaman.value.w || 1 / 60; if (!N.var || Math.abs(x - N.x) + Math.abs(y - N.y) + Math.abs(z - N.z) > 12) { N.ox = x; N.oy = y; N.oz = z; gn = gvar = 0; P.hortum.n = 0; /* ejderha başka yere kondu (doğuş, film): eski gaz yeni ağza bağlanmasın */ } else { N.ox = N.x; N.oy = N.y; N.oz = N.z; }
+    if (!hazir) return; if (!(sayi(x, y, z) && sayi(dx, dy, dz) && sayi(vx, vy, vz))) return; guc = guc >= 0 ? min(guc, 1.5) : acik ? 1 : 0; const w = U.uZaman.value.w || 1 / 60; if (!N.var || Math.abs(x - N.x) + Math.abs(y - N.y) + Math.abs(z - N.z) > 12) { E.nefesKes(); /* ejderha başka yere kondu (doğuş, film): eski gaz yeni ağza bağlanmasın, çekilen alevin artığı yeni yerden çıkmasın */ if (!acik) return; N.ox = x; N.oy = y; N.oz = z; } else { N.ox = N.x; N.oy = N.y; N.oz = N.z; }
     // nişan birden başka hedefe atlasa da hortum en çok saniyede 260 derece döner: akış kopmaz, kırbaç gibi savrulur
     if (acik && N.acik) { const c = clamp(dx * N.dx + dy * N.dy + dz * N.dz, -1, 1), en = 4.5 * w, an = Math.acos(c); if (an > en) { const k = Math.sin(en) / Math.sin(min(an, 3.1)), q = Math.sin(max(an - en, 0)) / Math.sin(min(an, 3.1)); dx = N.dx * q + dx * k; dy = N.dy * q + dy * k + (an > 3.1 ? .05 : 0); dz = N.dz * q + dz * k; const l = sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l; } }
     N.var = true; N.x = x; N.y = y; N.z = z; N.dx = dx; N.dy = dy; N.dz = dz; N.guc = guc; N.son = t; const ilk = acik && !N.acik; N.acik = acik; if (guc < .02) { if (gvar) gazAt(w, x, y, z, dx * HIZ + vx, dy * HIZ + vy, dz * HIZ + vz, 0, 1, false, 0); return; }

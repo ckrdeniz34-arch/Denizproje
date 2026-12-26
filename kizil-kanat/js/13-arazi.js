@@ -239,8 +239,14 @@ void main(){ vec3 P = vP; vec4 t = texture(uTas, vU, uEkran.w), dq = normalize(v
   const FSI = `in vec2 vQ; in vec3 vP; in float vG;
 #ifdef AYNA
 #define yumusak(x) 1.6
+#else
+uniform sampler2D uDuman; uniform vec4 uDumanA;
 #endif
-void main(){ float d2 = dot(vQ, vQ), k = (exp(-d2 * 2.1) + .05 * exp(-d2 * .5)) * smoothstep(9., 6., d2) * vG * yumusak(4.); if (k < .001) discard; vec3 D = vP - uGoz; float L = length(D); oRenk = vec4(vec3(4.9, 1.75, .36) * k * exp(-sisKalin(D / L, L) * .8 * SIS_RENK), 0.); }`;
+void main(){ float d2 = dot(vQ, vQ), k = (exp(-d2 * 2.1) + .05 * exp(-d2 * .5)) * smoothstep(9., 6., d2) * vG * yumusak(4.);
+#ifndef AYNA
+  k *= 1. - uDumanA.z * textureLod(uDuman, gl_FragCoord.xy / uEkran.xy * uDumanA.xy, 0.).a; /* bu noktalar dumanın üstüne çizilir: önündeki duman onları örtsün */
+#endif
+  if (k < .001) discard; vec3 D = vP - uGoz; float L = length(D); oRenk = vec4(vec3(4.9, 1.75, .36) * k * exp(-sisKalin(D / L, L) * .8 * SIS_RENK), 0.); }`;
   const VSB = `in vec3 position; in vec4 aP, aG; out vec2 vQ; out vec3 vP, vC, vY; out float vG; void main(){ float y = position.y, t = uZaman.x; vec3 C = aP.xyz + vec3(0., aP.w * y, 0.), K = normalize(cross(uGoz - C, vec3(0., 1., 0.))); float e = y * sqrt(y); C.xz += uRuzgar.xy * (aP.w * .62 * e) + vec2(sin(t * .11 + aG.z * 9. + y * 3.1), cos(t * .09 + aG.z * 5. + y * 2.7)) * (aP.w * .05 * y); float w = aG.x * (.45 + 2.6 * pow(y, .85)); vC = C; vY = K; vP = C + K * position.x * w; vQ = vec2(position.x, y); vG = aG.y * smoothstep(70., 190., distance(uGoz.xz, aP.xz)); gl_Position = vG < .004 ? vec4(2., 2., 2., 1.) : uGP * vec4(vP, 1.); }`;
   const FSB = `in vec2 vQ; in vec3 vP, vC, vY; in float vG; void main(){ float x = vQ.x, y = vQ.y, t = uZaman.x, h = y * 9. - t * .16, a = gurultu(vec2(x * 1.5 + 4., h * 1.1)), b = gurultu(vec2(x * 3.6 + a * 1.4, h * 2.7 + 7.)), c0 = gurultu(vec2(x * 8. + b * 1.6, h * 6.1)), n = a * .48 + b * .32 + c0 * .20, k = smoothstep(1., .25, abs(x) + (n - .5) * 1.1), al = min(k * smoothstep(.0, .03, y) * pow(1. - y, .7) * mix(1.25, .60, sqrt(y)) * (.40 + 1.15 * n) * vG, .96) * yumusak(7.); if (al < .004) discard; vec3 V = normalize(uGoz - vP), N = normalize(vY * (x * 1.2 + (n - .5) * .9) + V * .7 + vec3(0., .35, 0.)); float g = gunesHava(vC), mu = max(dot(-V, uGunYon), 0.); vec3 c = mix(vec3(.050, .046, .043), vec3(.21, .20, .185), smoothstep(.05, .9, y)) * (ortam(N) * .95 + uGunRenk * g * (.06 + .26 * max(dot(N, uGunYon), 0.) + .16 * mu * mu * mu * mu * (1.2 - k))); c = sis(c, vP); oRenk = vec4(c * al, al); }`;
   const VSM = `in vec3 position; in vec4 aP, aG; out vec2 vQ; out vec3 vP; out float vG; void main(){ vec3 V = uGoz - aP.xyz; vec3 s = normalize(cross(vec3(0., 1., 0.), vec3(V.x, 0., V.z))); vP = aP.xyz + s * (position.x * aP.w) + vec3(0., position.y * aG.x, 0.); vQ = vec2(position.x, position.y); vG = aG.y * smoothstep(160., 420., length(V.xz)) * smoothstep(-.35, .15, dot(normalize(V.xz), vec2(0., 1.))) * smoothstep(.30, .16, V.y / length(V)); gl_Position = vG < .004 ? vec4(2., 2., 2., 1.) : uGP * vec4(vP, 1.); }`;

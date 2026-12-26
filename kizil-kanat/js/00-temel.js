@@ -26,5 +26,7 @@ window.KK = window.KK || {};
   // Küçük olay hattı: KK.on('yikildi', f), KK.yay('yikildi', veri). Dönen işlev dinlemeyi bırakır
   const L = {}; KK.on = (n, f) => { (L[n] = L[n] || []).push(f); return () => { const i = L[n].indexOf(f); if (i >= 0) L[n].splice(i, 1); }; }; KK.yay = (n, d) => { const l = L[n]; if (l) for (let i = 0; i < l.length; i++) l[i](d); };
   KK.renk = h => { const n = parseInt(h.slice(1), 16), f = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return [f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)]; }; // '#rrggbb' -> doğrusal ışık [r, g, b]
-  KK.HATA = (m, e) => { KK.hatalar = KK.hatalar || []; if (KK.hatalar.length < 50) KK.hatalar.push(String(m) + (e ? ' ' + (e.stack || e.message || e) : '')); if (KK.GELISTIR) console.error(m, e || ''); };
+  // hatanın yazısı: ileti hep ilk satırda. Safari'de e.stack iletiyi taşımaz (yalnız satırlar), resim hatası ise ileti yerine olay verir; yükleme hatasını iletisinden tanırız (91-oyun.js dunya)
+  const ileti = e => { const m = String(e.message || (e.type ? 'olay ' + e.type : e)), s = String(e.stack || ''); return ' ' + (s.indexOf(m) >= 0 ? s : s ? m + '\n' + s : m); };
+  KK.HATA = (m, e) => { KK.hatalar = KK.hatalar || []; if (KK.hatalar.length < 50) KK.hatalar.push(String(m) + (e ? ileti(e) : '')); if (KK.GELISTIR) console.error(m, e || ''); };
 })(window.KK);

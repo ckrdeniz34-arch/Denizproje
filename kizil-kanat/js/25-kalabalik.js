@@ -15,6 +15,7 @@
    KK.Kal.uc(id, out)                           out[0..2] = okun çıktığı yer
    KK.Kal.yakin(x, y, z, r, out) -> n           yarıçaptaki canlıların numaralarını out dizisine yazar
    KK.Kal.sil(id)   .temizle()   .guncelle(kam)  (döngüye kendisi bağlanır; ayrıca çağırmak zararsız)
+   KK.Kal.dusur(x, y, z, r)   y'den yüksekte yatan ve altındaki döşeme yıkılmış ölüler yeniden düşer (yapı yıkılınca kendiliğinden)   .kaldir(x, y, z, r)  aynı silindirdeki ölüleri siler
    Olay: KK.on('kal', o => ...)  o.ad 'ok' (ok ya da mızrak elden çıktı) | 'emir' (yüzbaşı kılıcını indirdi) | 'dustu' (uçan gövde vurdu; o.su, o.hiz) | 'oldu' | 'bitti' (tek seferlik klip bitti); o.id o.tur o.x o.y o.z o.grup   (tek nesne yeniden kullanılır, saklamayın) */
 (function (KK) {
   'use strict';
@@ -147,6 +148,11 @@ void main(){ vec3 N = normalize(vN), q0 = dFdx(vP), q1 = dFdy(vP), v = normalize
   };
   // çok ceset birikirse en eskisi, gözden uzaktayken kalkar
   const cesetler = () => { let n = 0, e = -1, t = 0; for (let i = 0; i < son; i++) { const u = U[i]; if (!u.var || u.canli || u.havada) continue; n++; if (u.oluT > t && (u.satir < 0 || u.oluT > 45)) { t = u.oluT; e = i; } } if (n > 44 && e >= 0 && t > 6) K.sil(e); };
+  // altındaki döşeme yıkılan ölü havada yatmaz, yeniden düşer ('yikildi' olayında kendiliğinden). kaldir: silindirin içinde y'den yüksektekiler silinir (çöken dam: patlamanın ve tozun altında)
+  const ustte = (u, x, y, z, r) => u.var && !u.canli && !(u.suda > 0) && u.T.tip !== 'kus' && u.y > y && (u.x - x) * (u.x - x) + (u.z - z) * (u.z - z) < r * r;
+  K.dusur = (x, y, z, r) => { for (let i = 0; i < son; i++) { const u = U[i]; if (!ustte(u, x, y, z, r) || u.havada || Math.max(zemin(u.x, u.z), doseme(u.x, u.y, u.z, .9, 90)) > u.y - .8) continue; K.firlat(i, (Math.random() - .5) * 4, Math.random() * 2, (Math.random() - .5) * 4); } };
+  K.kaldir = (x, y, z, r) => { for (let i = son - 1; i >= 0; i--) if (ustte(U[i], x, y, z, r)) K.sil(i); };
+  KK.on('yikildi', o => { const d = o && KK.Yapi.durum(o.id); if (d) K.dusur(o.x, o.y + 2, o.z, d.r + 4); });
   const alevAyar = u => { const E = KK.Efekt; if (u.kor > .12 && u.alev < 0 && alevli < ay.alev && u.satir >= 0) { u.alev = E.alev(u.x, u.y + .1, u.z, .8, u.kor); } if (u.alev >= 0) { alevli++; if (u.kor <= .1) { E.alevSil(u.alev); u.alev = -1; } else { const k = u.kosar && u.canli ? .35 : 0; E.alevAyar(u.alev, u.x - sin(u.yon) * k, u.y + (u.havada ? .5 : u.canli ? .05 : -.12) * u.olcek, u.z + cos(u.yon) * k, u.T.tip === 'dort' ? 1.05 : u.canli ? .82 : .95, u.kor); } } };
   let alevli = 0; const TURUNCU = [9, 3.4, .8];
   const yanma = (u, dt) => {

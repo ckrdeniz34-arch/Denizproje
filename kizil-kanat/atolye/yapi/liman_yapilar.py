@@ -561,7 +561,7 @@ def istinat(d):
         for x in (-4.4, .6, 4.9): s.kati(s.kutu(dik((x, -2.1, -.75)), (0, 0, 0), (.13, .13, .16), KARA, yuz='Z'), **kw)
     s.carp = carp_duz([dict(t='d', x=0, z=1.6, hx=hx, hz=2.3, a=0, y0=-5.5, y1=.02, zem=1), dict(t='d', x=0, z=-.15, hx=hx, hz=.3, a=0, y0=-1., y1=.85)]); s.boy_ref = 1.; s.kutuk = None; s.bilgi = dict(can=1e9, sabit=1); return s
 def seki(d):
-    """ev altı taş seki, 12 x 10 m: üstü y 0, istinat duvarı 6 m aşağı iner; önünde (-Z) yan basamak. Yamaçtaki evlerin düz tabanı"""
+    """(şimdilik kullanılmıyor, TURL listesinde yok) ev altı taş seki, 12 x 10 m: üstü y 0, istinat duvarı 6 m aşağı iner; önünde (-Z) yan basamak. Yamaçtaki evlerin düz tabanı"""
     s = YapiL('seki', d); hx, hz = 6., 5.; y = Yol(dortgen(hx, hz), pah=.10 if d == 0 else 0, ekle=bol(d, 4., None, None)); V = np.array([-6., -4.8, -3.6, -2.4, -1.2, 0.]) if d == 0 else np.array([-6., -3., 0.]) if d == 1 else np.array([-6., 0.]); s.kabuk(y.yuz(V, lambda v: -.10 * v), y.yuz(V, -1.), y.U, V, dis=mal('moloz', uo=2., renk=.74), ust=dict(KAPAK, renk=.75), kapali=True, pah=y.pah, blok=None if d else 9., bag='sabit', kume='sabit'); kw = dict(kume='sabit', bag='sabit', sinif='ana')
     s.kati(s.dortgen([(-hx + .9, 0, hz - .9), (hx - .9, 0, hz - .9), (hx - .9, 0, -hz + .9), (-hx + .9, 0, -hz + .9)], mal('blok', renk=.60), uv=np.array([[0, 0], [10.2, 0], [10.2, 8.2], [0, 8.2]]) / 9.6), **kw)
     if d == 0: [s.kati(s.kutu(dik((3.6 - .38 * i, -.2 - .3 * i, -hz - .75)), (0, 0, 0), (.24, .5, .6), dict(DOSEME, renk=.7), yuz='xXYZ'), **kw) for i in range(8)]
@@ -631,7 +631,7 @@ def iz_zincir(no):
         return None if tek_ is not None else o
     return f
 # ==================================================================== tablolar
-TURL = dict(fener=fener, burc=burc, burc_kule=burc_kule, rihtim=rihtim, rihtim_duz=lambda d: rihtim(d, 'rihtim_duz', False), rihtim_kose=rihtim_kose, vinc=vinc, ambar=ambar, liman_kilise=liman_kilise, zincir1=lambda d: zincir(1, d), zincir2=lambda d: zincir(2, d), sandik=sandik, ag=ag, odun=odun, fanus=fanus, seki=seki, balikci=balikci,
+TURL = dict(fener=fener, burc=burc, burc_kule=burc_kule, rihtim=rihtim, rihtim_duz=lambda d: rihtim(d, 'rihtim_duz', False), rihtim_kose=rihtim_kose, vinc=vinc, ambar=ambar, liman_kilise=liman_kilise, zincir1=lambda d: zincir(1, d), zincir2=lambda d: zincir(2, d), sandik=sandik, ag=ag, odun=odun, fanus=fanus, balikci=balikci,
     basamak=basamak, istinat=istinat, bahce=bahce, kulube=kulube, sandal=sandal,
     liman_ev1=lambda d: yuksek_ev('liman_ev1', d, 4.4, 2.75, 2.8, (2.6, 2.4), 5.0, 'arduvaz', 21), liman_ev2=lambda d: yuksek_ev('liman_ev2', d, 3.9, 2.45, 2.7, (2.5,), 4.6, 'padavra', 22, can=65), liman_ev3=lambda d: yuksek_ev('liman_ev3', d, 5.0, 3.1, 3.0, (2.7, 2.5, 2.3), 5.6, 'arduvaz', 23, can=100, tasma=.26))
 # ==================================================================== yıkılma senaryoları (düz zeminde, kitin çözücüsüyle). Fener ve zincir kendi çözücülerini kullanır: liman_yikim.py

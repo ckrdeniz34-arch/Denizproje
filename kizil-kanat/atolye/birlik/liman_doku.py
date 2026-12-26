@@ -3,7 +3,7 @@ PY liman_doku.py        -> LEJ/doku_katran.npz, doku_plaka.npz + önizleme
 PY liman_doku.py topla  -> veri/arac_liman_renk.png (512 x 2048), veri/arac_liman_ek.png (512 x 2048: normal xy, pürüz)
 Eski beş katman (kiriş, kalas, demir, bez, halat) arac_renk.png'den gelir; burada tekrarlanmaz."""
 from dokular import *
-LEJ = '/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/is/'; os.makedirs(LEJ, exist_ok=True)
+LEJ = os.environ.get('LIMAN_ARA', '/tmp/claude-0/s/783266936784/scratchpad/ej/liman/arac/is/'); os.makedirs(LEJ, exist_ok=True)
 def k_katran():
     """4,8 m x 2,4 m: sekiz sıra 30 cm'lik borda tahtası; üstü kat kat katran, derzleri üstüpüyle basılmış, yer yer aşınıp tahtası çıkmış, tuz lekeli"""
     s_ = 8; k = np.floor(v_ * s_).astype(int); y = v_ * s_ - k; R = np.random.default_rng(21); kay = R.random(s_); ton = R.uniform(.80, 1.22, s_); d, b = damar(23, np.mod(u_ + kay[k], 1), v_, 58, 4); c = catlak(27, 22, (.04, .18), .0011); ek = np.array([.11, .58, .31, .84, .47, .69, .20, .93])[k]; du = (u_ - ek + .5) % 1 - .5

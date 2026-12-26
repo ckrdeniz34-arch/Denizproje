@@ -7,7 +7,7 @@
      .durum { asama (ad), no, yazi, etiket, hedef {x,y,z} | null, uzaklik, patron { ad, can 0-1 } | null, kalan, toplam, ilerleme 0-1, sure, serbest, film }
      .isaret null | { p:{x,y,z}, ad, m, sayi } (m: uzaklık yerine yazılacak sayı, sayi: dünyada işaret çizme)      .patron null | { ad, can, azami }
    OLAYLAR  'asama' {no, ad, yazi, etiket}  'kontrol' {bolum, veri}  'madalya' {ad, yazi, alt}  'isaretAtesi' {x,y,z}  'filmBasla' / 'filmBitti' {ad}
-            'bitti' ve 'gorevBitti' { bolum, sure (sn), yildiz 1-3, madalya: { ad: 1 }, kor, dusme } */
+            'gorevKazanildi' son filmden önce (o an kaydedilir), 'bitti' ve 'gorevBitti' filmden sonra; üçünde de aynı nesne { bolum, sure (sn), yildiz 1-3, madalya: { ad: 1 }, kor, dusme } */
 (function (KK) {
   'use strict';
   const M = KK.M, S = KK.Savas, D = KK.Dusman, P = KK.Patron, O = KK.Oyuncu, uz3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
@@ -17,7 +17,8 @@
 
   /* ==================== yükleme ve yerleşim ==================== */
   const dene = async (f, ad) => { try { return await f(); } catch (e) { KK.HATA('görev yüklemesi: ' + ad, e); return null; } };
-  const jsonAl = async ad => { try { return await KK.Y.json(ad); } catch (e) { return null; } };
+  // yayında yerleşim dosyaları da ötekiler gibi şarttır: inmezse yükleme ekranı söyler. Geliştirirken eksik dosyanın yerine bölümün yedeği geçer
+  const jsonAl = async ad => { try { return await KK.Y.json(ad); } catch (e) { if (KK.Y0) throw e; return null; } };
   G.yukle = async (id, ilerle) => {
     const b = KK.Bolumler[id]; if (!b || !b.hazir) throw new Error('bölüm hazır değil: ' + id); if (G.hazir) G.temizle(); const t = b.tur || {}, H = await jsonAl('harita_' + id + '.json'); G.id = id; G.B = b; G.K = await jsonAl('kale_' + id + '.json');
     // [iş, ağırlık, ad]: ilerleme çubuğu ağırlıkla dolar
@@ -38,11 +39,12 @@
 
   /* ==================== başlatma ==================== */
   G.basla = (id, o) => {
-    o = o || {}; if (!G.hazir || G.id !== id) throw new Error('önce KK.Gorev.yukle(' + id + ')'); if (!G.temiz) kurDunya(); G.temiz = false; sistem(); const b = G.B, v = o.devam || null; G.aktif = true; G.serbest = DU.serbest = !!o.serbest; G.filmsiz = !!o.filmsiz; G.sure = v && v.sn || 0; G.mad = {}; G.dusme = v && v.dusme || 0; G.no = -1; G.dusmeAsama = 0; as = null; film = null; DU.film = null; isaretT = isaretG = bitB = 0; bosT = 6; bosS = false;
+    o = o || {}; if (!G.hazir || G.id !== id) throw new Error('önce KK.Gorev.yukle(' + id + ')'); if (!G.temiz) kurDunya(); G.temiz = false; sistem(); const b = G.B, v = o.devam || null; G.aktif = true; G.serbest = DU.serbest = !!o.serbest; G.filmsiz = !!o.filmsiz; G.sonuc = null; G.kul = !!(v && v.kul); G.sure = v && v.sn || 0; G.mad = {}; G.dusme = v && v.dusme || 0; G.no = -1; G.dusmeAsama = 0; as = null; film = null; DU.film = null; isaretT = isaretG = bitB = 0; bosT = 6; bosS = false;
     S.basla({ kukre: b.kukre || KK.yavru && KK.yavru('gol') || o.kukre }); D.baris = false; if (KK.Kamera.takip) KK.Kamera.takip(0);
     if (G.serbest) { const y = b.serbest || ilkYer(); G.dogum = y; S.yerlestir(y.x, y.y, y.z, y.yon, y.hiz || 30); temizDurum(); KK.Muzik.durum('sakin', 2); D.baris = true; G.uyku = true; /* serbest uçuşta ilk ateşi oyuncu açar: yalnız uçmak isteyene kimse atmaz */ return; } G.uyku = false;
     let i = 0; if (v && v.a > 0 && v.a < b.asamalar.length) { // yarım kalan görev: geçilmiş aşamaların yıktıkları yıkık başlar
-      i = v.a; S.kor = v.kor || 0; if (KK.Oyun) KK.Oyun.kor = Math.round(S.kor); for (const a of v.mad || []) G.mad[a] = 1; S.sayma = false; try { for (let j = 0; j < i; j++) atla(b.asamalar[j]); for (const g of v.yok || []) D.grupOldur(g); } finally { S.sayma = true; } S.sustur(); }
+      i = v.a | 0; S.kor = v.kor || 0; if (KK.Oyun) KK.Oyun.kor = Math.round(S.kor); for (const a of v.mad || []) G.mad[a] = 1; S.sayma = false; try { for (let j = 0; j < i; j++) atla(b.asamalar[j]); for (const g of v.yok || []) D.grupOldur(g); } finally { S.sayma = true; } S.sustur(); }
+    if (v) { D.say.ev = Math.max(0, v.ev | 0); D.say.sivil = Math.max(0, v.sivil | 0); } // köye yapılanlar kontrol noktasından sonra da sayılır (Merhamet madalyası)
     const d = dogumYeri(b.asamalar[i], i); G.dogum = d; S.yerlestir(d.x, d.y, d.z, d.yon, d.hiz || 30); asamaGec(i, !!v);
   };
   // görevin ilk doğuş yeri: açılış filminin ejderhayı bıraktığı nokta (bölümün 'ilk'i), yoksa haritanın başlangıcı
@@ -61,11 +63,12 @@
   };
 
   /* ==================== aşamalar ==================== */
+  const barisMi = () => !!(as && (as.baris || as.sakin)); // sakin: ilk ateşi oyuncu açar, askerler yerinde durur
   const muzik = (ad, sn) => { if (KK.Muzik && KK.Muzik.durum) KK.Muzik.durum(ad, sn); };
   const asamaGec = (i, devam) => {
     const L = G.B.asamalar, on = as; if (on && on.cikis) on.cikis(G); if (on && on.isaret && isaretT >= 0) { isaretT = -1; alarm(); } /* haber filminden önce iki kule de düştüyse kalenin ateşleri yine yanar */ if (on && on.ipucu) { ipucuAdim(); if (!on._ip && KK.Hud.ipucuSil) KK.Hud.ipucuSil(); } /* biten aşamanın ipucu ekranda kalmaz */ while (!devam && i < L.length - 1 && L[i].bitis.yok && D.toplam(L[i].bitis.yok) && !D.sag(L[i].bitis.yok)) i++; // işi önceden bitmiş aşama (yan patlamayla düşen kapı) hiç gösterilmez
     if (i >= L.length) { bitir(); return; } G.no = i; as = L[i]; sayac = 0; asT = bitB = 0; anB = 0; anI = false; S.sabirK = 1; kalanT = 0; G.dusmeAsama = 0; S.kolay = 1; D.yavas = 1; DU.asama = as.ad; DU.no = i; DU.yazi = as.yazi; DU.etiket = as.etiket; DU.ilerleme = 0; const q = as.bitis || {}; S.onemGrup = q.yok || (q.patron ? 'patron' : as.hedef && as.hedef.grup) || null; DU.toplam = q.yok ? D.sag(q.yok) : 0; DU.kalan = DU.toplam;
-    D.baris = !!as.baris; if (as.baris) { S.sustur(); D.bozgun(); } if (as.kontrol) kontrol(i, devam); if (q.patron) P.basla(); if (as.giris) as.giris(G); sesAc(as.sesler); as._ip = false; topB = S.say.top; AS.no = i; AS.ad = as.ad; AS.yazi = as.yazi; AS.etiket = as.etiket; KK.yay('asama', AS); if (as.muzik) muzik(as.muzik, 2.5);
+    D.baris = barisMi(); if (as.baris) { S.sustur(); D.bozgun(); } if (as.kontrol) kontrol(i, devam); if (q.patron) P.basla(); if (as.giris) as.giris(G); sesAc(as.sesler); as._ip = false; topB = S.say.top; AS.no = i; AS.ad = as.ad; AS.yazi = as.yazi; AS.etiket = as.etiket; KK.yay('asama', AS); if (as.muzik) muzik(as.muzik, 2.5);
     const goster = () => { if (as.baslik && KK.Hud.baslik) KK.Hud.baslik(as.baslik[0], as.baslik[1], 3.2); if (KK.Hud.amac) KK.Hud.amac(as.yazi, as.etiket); if (as.ipucu && KK.Hud.ipucu) KK.Hud.ipucu(as.ipucu[0], as.ipucu[1], as.ipucu[2]); }; if (as.film && !devam) filmOynat(as.film, goster); else goster();
   };
   // aşamanın sürekli sesleri: kalenin çanı, yumurtanın kalbi. yer 'ejder' ya da 'yumurta' ise onunla gider
@@ -88,7 +91,7 @@
   const YUI = [3.4, .95, .17], yumurtaIsik = () => { const e = G.yumurta; if (O.tut !== 'yumurta' || !e || !KK.Isik) return; const t = D.t * 2.1, n = Math.pow(.5 + .5 * Math.sin(t), 5) + .55 * Math.pow(.5 + .5 * Math.sin(t - 1.1), 7), y = as && as.ad === 'yuva' ? M.clamp(1 - DU.uzaklik / 2100, 0, 1) : 0; KK.Isik.ekle(e.x, e.y + .6, e.z, 15, YUI, (.35 + .65 * n) * (.5 + 1.1 * y)); };
   // ipucu işi yapılınca silinir
   const YAPILDI = { cubuk: () => sayac > .4, alev: () => S.nefes.acik, top: () => S.say.top > topB, hiz: () => !!O.takla, pence: () => !!O.tut }; let topB = 0; const ipucuAdim = () => { const q = as.ipucu; if (!q || as._ip || !YAPILDI[q[0]] || !YAPILDI[q[0]]()) return; as._ip = true; if (KK.Hud.ipucuBitti) KK.Hud.ipucuBitti(q[0]); };
-  const kontrol = (i, sessiz) => { G.dogum = i && !sessiz ? dogumYeri(as, i) : G.dogum || ilkYer(); if (sessiz || !i) return; const mad = []; for (const a in G.mad) mad.push(a); if (KK.Hud.kontrol) KK.Hud.kontrol(); KK.yay('kontrol', { bolum: G.id, veri: { a: i, sn: Math.round(G.sure), dusme: G.dusme, kor: Math.round(S.kor), mad, yok: D.sag('liman') ? [] : ['liman'] } }); };
+  const kontrol = (i, sessiz) => { G.dogum = i && !sessiz ? dogumYeri(as, i) : G.dogum || ilkYer(); if (sessiz || !i) return; const mad = []; for (const a in G.mad) mad.push(a); if (KK.Hud.kontrol) KK.Hud.kontrol(); KK.yay('kontrol', { bolum: G.id, veri: { a: i, sn: Math.round(G.sure), dusme: G.dusme, kor: Math.round(S.kor), mad, yok: D.sag('liman') ? [] : ['liman'], ev: D.say.ev, sivil: D.say.sivil, kul: G.kul || kulMu() ? 1 : 0 } }); };
   G.asamaya = i => asamaGec(i, true); // deneme: doğrudan aşamaya geç
 
   // hedefin yeri HE'ye yazılır; yoksa false
@@ -110,12 +113,13 @@
   /* ==================== film ==================== */
   // KK.Film.oynat(ad, bilgi) söz döndürür; .oynuyor alanı varsa ona bakılır (eşzamanlı hızlı denemede sözler işlemez). En çok 26 sn beklenir
   const filmOynat = (ad, sonra) => {
-    if (G.filmsiz || !KK.Film || !KK.Film.oynat) { if (sonra) sonra(); return; } film = { ad, sonra, bitti: false }; filmT = 0; DU.film = ad; S.acik = false; S.sustur(); D.baris = true; KK.yay('filmBasla', film); const f = film, tamam = () => { f.bitti = true; }; try { const s = KK.Film.oynat(G.id + '_' + ad, { G, yer: G.Y }); if (s && s.then) s.then(tamam, tamam); else tamam(); } catch (e) { KK.HATA('film ' + ad, e); tamam(); } if (KK.Film.oynuyor === undefined || KK.Film.oynuyor === false) f.bitti = true;
+    if (G.filmsiz || !KK.Film || !KK.Film.oynat) { if (sonra) sonra(); return; } film = { ad, sonra, bitti: false }; filmT = 0; DU.film = ad; S.acik = false; S.sustur(); S.nefesKes(); D.baris = true; KK.yay('filmBasla', film); const f = film, tamam = () => { f.bitti = true; }; try { const s = KK.Film.oynat(G.id + '_' + ad, { G, yer: G.Y }); if (s && s.then) s.then(tamam, tamam); else tamam(); } catch (e) { KK.HATA('film ' + ad, e); tamam(); } if (KK.Film.oynuyor === undefined || KK.Film.oynuyor === false) f.bitti = true;
   };
-  const filmAdim = dt => { filmT += dt; const f = film; if (!f.bitti && KK.Film.oynuyor !== false && filmT < 26) return; if (!f.bitti && KK.Film.oynuyor && KK.Film.dur) { /* film takıldı: oyuncu ejderhasız kalmasın */ try { KK.Film.dur(); } catch (e) { KK.HATA('film bırakma', e); } if (O.durum === 'film') { KK.Ucus.film(null); KK.Kamera.takip(0); } } film = null; DU.film = null; S.acik = !O.olu; D.baris = !!(as && as.baris); KK.yay('filmBitti', f); if (f.sonra) f.sonra(); };
+  const filmAdim = dt => { filmT += dt; const f = film; if (!f.bitti && KK.Film.oynuyor !== false && filmT < 26) return; if (!f.bitti && KK.Film.oynuyor && KK.Film.dur) { /* film takıldı: oyuncu ejderhasız kalmasın */ try { KK.Film.dur(); } catch (e) { KK.HATA('film bırakma', e); } if (O.durum === 'film') { KK.Ucus.film(null); KK.Kamera.takip(0); } } film = null; DU.film = null; S.acik = !O.olu; D.baris = barisMi(); KK.yay('filmBitti', f); if (f.sonra) f.sonra(); };
 
   /* ==================== olaylar ==================== */
-  const madalya = G.madalyaVer = ad => { if (G.serbest || !G.aktif || G.mad[ad] || !G.B.madalya[ad]) return; G.mad[ad] = 1; const m = G.B.madalya[ad]; if (KK.Hud.madalya) KK.Hud.madalya(ad, m[0]); S.ses('yildiz', O.p.x, O.p.y, O.p.z, 1); KK.yay('madalya', { ad, yazi: m[0], alt: m[1] }); };
+  const madalya = G.madalyaVer = ad => { if (G.serbest || !G.aktif || G.mad[ad] || !G.B.madalya[ad]) return; G.mad[ad] = 1; madalyaGoster(ad); };
+  const madalyaGoster = ad => { const m = G.B.madalya[ad]; if (KK.Hud.madalya) KK.Hud.madalya(ad, m[0]); S.ses('yildiz', O.p.x, O.p.y, O.p.z, 1); KK.yay('madalya', { ad, yazi: m[0], alt: m[1] }); };
   // taş kemerden geçiş: kapının düzlemini genişliği ve boyu içinde kesmek
   let kemerY = 0; const kemerAdim = () => { const k = G.Y.kemer; if (!k || G.mad.kemer) return; const s = Math.sin(k.yon), c = Math.cos(k.yon), dx = O.p.x - k.x, dz = O.p.z - k.z, il = dx * s - dz * c, ya = dx * c + dz * s, y = O.p.y - (k.y || 0); if (Math.abs(il) < 30 && kemerY && Math.sign(il) !== kemerY && Math.abs(ya) < (k.en || 48) * .5 && y < (k.boy || 34) + 2 && y > -1) { if (!G.serbest) madalya('kemer'); else if (KK.Hud.altyazi && !G.kemerS) { G.kemerS = true; KK.Hud.altyazi('Kemerden geçtin!', 2); } } kemerY = Math.abs(il) < 30 ? Math.sign(il) || kemerY : 0; };
   // işaret ateşi: ilk kule yıkılınca (yıkılışı görüldükten sonra), uzun süre yaralı kalınca ya da yanında oyalanılınca öteki kule ateşi yakar, kale borularla karşılık verir
@@ -136,17 +140,23 @@
   G.don = () => { const n = G.dusmeAsama, d = G.serbest ? KK.Ucus.guvenli ? KK.Ucus.guvenli() : G.dogum : as && !as.kontrol ? dogumYeri(as, G.no) : G.dogum || ilkYer(); S.kolay = [1, .8, .65, .5][Math.min(n, 3)]; D.yavas = [1, 1.15, 1.35, 1.6][Math.min(n, 3)]; /* aynı yerde her düşüşten sonra düşman gizlice yumuşar */ D.jetonlar.bal[0] = D.jetonlar.bal[1] = D.jetonlar.man[0] = D.jetonlar.man[1] = D.t + 2.5; S.dogur(d.x, Math.max(d.y, 20), d.z, d.yon); };
 
   /* ==================== bitiş ==================== */
-  const bitir = () => { const f = G.B.asamalar[G.B.asamalar.length - 1]; as = null; if (f.sonFilm) filmOynat(f.sonFilm, sonuc); else sonuc(); };
-  const sonuc = () => { const b = G.B; sesKes(2); if (G.sure < b.hizli) madalya('hizli'); if (!G.dusme) madalya('dusmeden'); if (D.toplam('devriye') + D.toplam('liman') > 0 && D.sag('devriye') + D.sag('liman') === 0) madalya('filo'); if (D.say.sivil + D.say.ev === 0 || kulMu()) madalya('koy'); let n = 0; for (const a in G.mad) n++; const s = { bolum: G.id, sure: Math.round(G.sure), yildiz: n >= 4 ? 3 : n >= 2 ? 2 : 1, madalya: Object.assign({}, G.mad), kor: Math.round(S.kor), dusme: G.dusme }; G.sonuc = s; G.aktif = false; S.acik = false; S.birak(); D.baris = true; temizDurum(); muzik('zafer', 1); KK.yay('bitti', s); KK.yay('gorevBitti', s); };
+  // Sonuç son filmden ÖNCE hesaplanır ve haber verilir (js/91-oyun.js o an kaydeder): film sürerken bırakılan uçuş ya da ölen sayfa bitmiş görevi kaybettirmez. Madalyaların gösterilmesi ve 'gorevBitti' filmden sonra, aynı nesneyle
+  const bitir = () => { const f = G.B.asamalar[G.B.asamalar.length - 1]; as = null; const s = G.sonuc = hesap(), son = () => sonuc(s); KK.yay('gorevKazanildi', s); if (f.sonFilm) filmOynat(f.sonFilm, son); else son(); };
+  const hesap = () => { const b = G.B, sonda = [], al = ad => { if (G.mad[ad] || !b.madalya[ad]) return; G.mad[ad] = 1; sonda.push(ad); }; if (G.sure < b.hizli) al('hizli'); if (!G.dusme) al('dusmeden'); if (D.toplam('devriye') + D.toplam('liman') > 0 && D.sag('devriye') + D.sag('liman') === 0) al('filo'); if (D.say.sivil + D.say.ev === 0 || G.kul || kulMu()) al('koy'); let n = 0; for (const a in G.mad) n++; return { bolum: G.id, sure: Math.round(G.sure), yildiz: n >= 4 ? 3 : n >= 2 ? 2 : 1, madalya: Object.assign({}, G.mad), kor: Math.round(S.kor), dusme: G.dusme, sonda }; };
+  const sonuc = s => { sesKes(2); for (const ad of s.sonda) madalyaGoster(ad); G.aktif = false; S.acik = false; S.birak(); D.baris = true; temizDurum(); muzik('zafer', 1); KK.yay('bitti', s); KK.yay('gorevBitti', s); };
   // taş üstünde taş kalmadı mı: köy ve kampın bütün yapıları
   const kulMu = () => { let n = 0, k = 0; for (const h of D.yapilar) if (h.say === 'ev' || h.tur === 'cadir') { n++; if (!h.sag) k++; } return n > 0 && k === n; };
 
   /* ==================== serbest uçuş ==================== */
-  G.yenile = () => { if (!G.hazir) return; const p = { x: O.p.x, y: O.p.y, z: O.p.z, yon: O.yon, hiz: O.hiz }, a = !D.baris; kurDunya(); S.basla({ kukre: O.kukreVar }); D.baris = !a; S.yerlestir(p.x, p.y + 6, p.z, p.yon, p.hiz); };
+  // yıkıntının üstündeyken yeniden kurulan yapının içinde kalınmasın: boş yer bulunana kadar yükselir
+  const bosY = (x, y, z) => { for (let i = 0; i < 24; i++, y += 4) { YN.x = x; YN.y = y; YN.z = z; YI.x = YI.y = YI.z = 0; if (!(KK.Yapi.carp && KK.Yapi.carp(YN, 5, YI)) && !(KK.Arazi.carp && KK.Arazi.carp(YN, 5, YI))) break; } return y; };
+  G.yenile = () => { if (!G.hazir) return; const p = { x: O.p.x, y: O.p.y, z: O.p.z, yon: O.yon, hiz: O.hiz }, a = !D.baris; kurDunya(); S.basla({ kukre: O.kukreVar }); D.baris = !a; S.yerlestir(p.x, bosY(p.x, p.y + 6, p.z), p.z, p.yon, p.hiz); };
   G.dusmanlar = ac => { D.baris = !ac; G.uyku = false; };
 
   /* ==================== adım ==================== */
-  const isaretYaz = () => { if (as && !film && hedefBul(as)) { DU.hedef = HE; DU.uzaklik = uz3(HE.x - O.p.x, HE.y - O.p.y, HE.z - O.p.z); IS.ad = DU.etiket; if (as.olcu === 'su') { IS.m = Math.max(0, Math.round(O.p.y - KK.Su.yuk(O.p.x, O.p.z) - 2)); IS.sayi = true; } else { IS.m = undefined; IS.sayi = false; } G.isaret = IS; } else { DU.hedef = null; DU.uzaklik = 0; G.isaret = null; } const d = P.durum; if (d) { PA.ad = PB.ad = d.ad; PA.can = d.can; PA.azami = d.azami; PB.can = d.can / d.azami; G.patron = PA; DU.patron = PB; } else { G.patron = null; DU.patron = null; } };
+  // serbest uçuşta patronun adı ve canı yalnız kavga oradayken durur: uzaklaşınca ve düşman ateşi kapalıyken çekilir (vurulunca birkaç saniye yine görünür)
+  let ptB = null, ptC = 0, ptT = -99, ptY = false; const patronGor = () => { const b = P.b; if (!G.serbest || !b) return true; if (b !== ptB) { ptB = b; ptC = b.can; ptT = -99; ptY = false; } if (b.can !== ptC) { ptC = b.can; ptT = D.t; } ptY = uz3(b.x - O.p.x, 0, b.z - O.p.z) < (ptY ? 560 : 480); return ptY && (!D.baris || D.t - ptT < 8); };
+  const isaretYaz = () => { if (as && !film && hedefBul(as)) { DU.hedef = HE; DU.uzaklik = uz3(HE.x - O.p.x, HE.y - O.p.y, HE.z - O.p.z); IS.ad = DU.etiket; if (as.olcu === 'su') { IS.m = Math.max(0, Math.round(O.p.y - KK.Su.yuk(O.p.x, O.p.z) - 2)); IS.sayi = true; } else { IS.m = undefined; IS.sayi = false; } G.isaret = IS; } else { DU.hedef = null; DU.uzaklik = 0; G.isaret = null; } const d = patronGor() ? P.durum : null; if (d) { PA.ad = PB.ad = d.ad; PA.can = d.can; PA.azami = d.azami; PB.can = d.can / d.azami; G.patron = PA; DU.patron = PB; } else { G.patron = null; DU.patron = null; } };
   // suyu sıyırırken yanı başında balıklar sıçrar
   const balik = w => { if (O.siyir < .5) return; balikT -= w; if (balikT > 0) return; balikT = .35 + S.rast() * .5; const s = Math.sin(O.yon), c = Math.cos(O.yon), u = 18 + S.rast() * 22, v = (S.rast() < .5 ? -1 : 1) * (5 + S.rast() * 9), x = O.p.x + s * u + c * v, z = O.p.z - c * u + s * v; if (KK.Arazi.yuk(x, z) < -1) KK.Efekt.sicrat(x, z, .7, s * 3, -c * 3); };
   G.adim = (dt, w) => {
@@ -157,6 +167,7 @@
     // serbest uçuşta yıkılacak bir şey kalmadıysa bir kez söylenir
     if (G.serbest && !bosS && (bosT -= w) <= 0) { bosT = 3; let n = 0; for (const h of D.yapilar) if (h.sag && !h.nisansiz && h.can < 1e8) n++; for (const h of D.makineler) if (h.sag) n++; for (const h of D.kayiklar) if (h.sag) n++; if (n < 6) { bosS = true; if (KK.Hud.altyazi) KK.Hud.altyazi('Her yer kül oldu. Dünyayı moladan yeniden kurabilirsin.', 6); } }
     if (G.serbest && P.b && P.b.durum === 0 && !D.baris && uz3(P.b.x - O.p.x, 0, P.b.z - O.p.z) < 330) P.basla(); // serbest uçuşta patron yaklaşınca uyanır
+    if (as && as.sakin && D.baris && (S.say.isabet > 2 || D.say.kayik > 0)) D.baris = false;
     if (as && !O.olu) { if (bitB > 0 || bittiMi(as, w)) { /* son yıkılan şey görülsün, sonra yeni amaç (ardından film geliyorsa daha uzun) */ const s = G.B.asamalar[G.no + 1]; bitB += w; if (bitB > (as.bitis.yok ? s && s.film && !G.filmsiz ? 2.1 : .9 : 0)) asamaGec(G.no + 1); } else { if (as.isaret) isaretAdim(w); ipucuAdim(); asT += w; S.sabirK = 1 + M.clamp((asT - 75) / 80, 0, 1.5); if (as.anlar) anAdim(w); } } isaretYaz();
   };
   // görevi bırak, harita dursun (mola menüsünden başlığa dönüş): kimse atmaz, sesler susar, zincir çözülür; sonraki basla dünyayı baştan kurar

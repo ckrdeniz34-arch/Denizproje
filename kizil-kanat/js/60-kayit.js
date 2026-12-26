@@ -12,7 +12,7 @@
   // geliştirmeler: carp[düzey] çarpan, bedel[düzey] sıradaki adımın koru. yazi tek satırdır (en çok 33 harf), yuvada altına başlık gelir
   KK.GUC = {
     alev: { ad: 'Alev', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Alevin uzar, daha çabuk yakar.' },
-    kor: { ad: 'Kor', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Nefesin daha geç tükenir.' },
+    kor: { ad: 'Nefes', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Nefesin daha geç tükenir.' },
     top: { ad: 'Ateş topu', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Topların daha geniş patlar.' },
     pul: { ad: 'Pul', carp: [1, 1.3, 1.65, 2.1], bedel: [400, 650, 950], yazi: 'Daha çok yaraya dayanırsın.' },
     kanat: { ad: 'Kanat', carp: [1, 1.08, 1.16, 1.25], bedel: [400, 650, 950], yazi: 'Hızlanır, daha sık yuvarlanırsın.' },
@@ -30,12 +30,12 @@
   let doc = null, zam = 0, yaziyor = false, kirli = false, sure = 0, araniyor = false, sonAra = 0; const K = KK.Kayit = { v: bos(), hazir: null, tutuyor: true, hesap: false, bekle: 1500 };
   // ---- süzgeç ---- dışarıdan gelen her kopya buradan geçer: eksik, eski ya da bozuk alan oyunu düşürmez
   // kontrol noktasının içi: görev yürütücüsü (33-gorev.js) bunları okur; bozuk bir liste "Devam et"i her seferinde düşürmesin
-  const liste = L => Array.isArray(L) ? L.filter(a => typeof a === 'string') : [], veriTamam = q => { if (!isO(q)) return null; const r = Object.assign({}, q); for (const k of ['a', 'sn', 'dusme', 'kor']) if (k in r) r[k] = Math.max(0, say(r[k], 0)); for (const k of ['mad', 'yok']) if (k in r) r[k] = liste(r[k]); return r; };
+  const liste = L => Array.isArray(L) ? L.filter(a => typeof a === 'string') : [], veriTamam = q => { if (!isO(q)) return null; const r = Object.assign({}, q); for (const k of ['a', 'sn', 'dusme', 'kor']) if (k in r) r[k] = Math.max(0, Math.floor(say(r[k], 0))); for (const k of ['mad', 'yok']) if (k in r) r[k] = liste(r[k]); return r; };
   const tamam = K.tamam = d => {
     const f = bos(); if (!isO(d)) return f; f.seq = Math.max(0, say(d.seq, 0)); f.sil = Math.max(0, say(d.sil, 0)); if (typeof d.cihaz === 'string' && d.cihaz) f.cihaz = d.cihaz; if (typeof d.renk === 'string' && KK.RENK[d.renk]) f.renk = d.renk;
     if (isO(d.kaz)) for (const k in d.kaz) { const n = Math.floor(say(d.kaz[k], 0)); if (n > 0) f.kaz[k] = n; } if (isO(d.guc)) for (const k in KK.GUC) { const n = Math.floor(say(d.guc[k], 0)); if (n > 0) f.guc[k] = Math.min(3, n); }
     if (isO(d.bolum)) for (const b in d.bolum) { const o = d.bolum[b]; if (!isO(o)) continue; const m = {}; if (isO(o.madalya)) for (const a in o.madalya) if (o.madalya[a]) m[a] = 1; f.bolum[b] = { bitti: Math.max(0, Math.floor(say(o.bitti === true ? 1 : o.bitti, 0))), yildiz: Math.min(3, Math.max(0, Math.floor(say(o.yildiz, 0)))), sure: Math.max(0, say(o.sure, 0)), madalya: m }; }
-    if (Array.isArray(d.biten)) f.biten = d.biten.filter(n => typeof n === 'number').slice(-24); if (isO(d.surec)) for (const b in d.surec) { const o = d.surec[b]; if (isO(o) && typeof o.no === 'number' && !f.biten.includes(o.no)) f.surec[b] = { no: o.no, asama: say(o.asama, 0), sn: say(o.sn, 0), z: say(o.z, 0), veri: veriTamam(o.veri) }; }
+    if (Array.isArray(d.biten)) f.biten = d.biten.filter(n => typeof n === 'number').slice(-24); if (isO(d.surec)) for (const b in d.surec) { const o = d.surec[b]; if (isO(o) && typeof o.no === 'number' && !f.biten.includes(o.no)) f.surec[b] = { no: o.no, asama: Math.max(0, Math.floor(say(o.asama, 0))), sn: say(o.sn, 0), z: say(o.z, 0), veri: veriTamam(o.veri) }; }
     if (isO(d.iz)) for (const a of Object.keys(d.iz).slice(0, 8)) if (isO(d.iz[a])) f.iz[a] = d.iz[a]; if (isO(d.gordu)) for (const a in d.gordu) if (d.gordu[a]) f.gordu[a] = 1; if (isO(d.ayar)) for (const a in VARSAYILAN) if (typeof d.ayar[a] === typeof VARSAYILAN[a] && d.ayar[a] === d.ayar[a]) f.ayar[a] = d.ayar[a]; return f; };
   // ---- birleştirme ---- a: bu telefon, b: öteki kopya. Sıra değişse de sonuç aynı içeriktir; yalnız zevk işleri (renk, ayar) son yazılandan gelir, ekran yönü ile görüntü düzeyi bu telefonunkidir
   const birles = K.birles = (a, b) => {
@@ -47,14 +47,16 @@
   // ---- bellek ----
   const yerel = () => { try { localStorage.setItem(AD, JSON.stringify(K.v)); K.tutuyor = true; } catch (e) { K.tutuyor = K.hesap; } };
   const kur = d => { K.v = d; Object.assign(KK.Ayar, VARSAYILAN, d.ayar); if (KK.Oyun) KK.Oyun.yavrular = BOLUM.filter(b => bit(d, b)); };
-  K.yukle = () => { let m = null; try { const t = localStorage.getItem(AD); if (t) m = JSON.parse(t); } catch (e) { m = null; } kur(tamam(m)); K.hazir = uzak(0); return K.v; };
+  // bellek kapalıysa (kum havuzundaki çerçeve, dolu telefon) baştan bilinsin: oyun 'buradan devam edersin' demesin
+  const yokla = () => { try { localStorage.setItem(AD + '-dene', '1'); if (localStorage.removeItem) localStorage.removeItem(AD + '-dene'); K.tutuyor = true; } catch (e) { K.tutuyor = K.hesap; } };
+  K.yukle = () => { let m = null; try { const t = localStorage.getItem(AD); if (t) m = JSON.parse(t); } catch (e) { m = null; } yokla(); kur(tamam(m)); K.hazir = uzak(0); return K.v; };
   K.yaz = simdi => { K.v.seq++; K.v.ayar = Object.assign({}, KK.Ayar); yerel(); kirli = true; if (K.hesap) sonra(simdi ? 60 : K.bekle); else if (!araniyor && window.claude && Date.now() - sonAra > 60000) uzak(4); KK.yay('kaydedildi'); };
   const sonra = ms => { if (!zam) zam = setTimeout(K.gonder, ms); };
   // ---- hesap ---- önce oku, birleştir, sonra yaz: öteki cihazın bu arada yazdığı da kaybolmaz. Okunmadan asla yazılmaz
   const oku = async () => { const s = await doc.get(); if (!s) return undefined; const v = !!s.exists; if (!v && s.metadata && s.metadata.fromCache) return undefined; const r = v ? s.data() : null; if (r && typeof r.json === 'string') { try { return tamam(JSON.parse(r.json)); } catch (e) { return null; } } return null; };
   const katil = u => { const once = ozet(K.v), m = birles(K.v, u), yeni = ozet(m) !== once; if (yeni) { kur(m); yerel(); KK.yay('kayitGeldi'); } else K.v.seq = m.seq; return ozet(m) !== ozet(u); };
   const uzak = async n => { araniyor = true; try { await uzak_(n); } finally { araniyor = false; sonAra = Date.now(); } };
-  const uzak_ = async n => { try { const c = window.claude; if (!c || !c.use) return; const [db, us] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !us) return; const id = await us.id(); if (!id) return; doc = db.doc('data/users/' + id + '/oyun'); const u = await oku(); if (u === undefined) { doc = null; if (n < 5) { await new Promise(r => setTimeout(r, 4000)); return uzak_(n + 1); } return; } K.hesap = true; if (u ? katil(u) : K.v.seq > 0) { kirli = true; } if (kirli) sonra(800); } catch (e) { doc = K.hesap ? doc : null; /* hesap alanı yok: telefondaki kayıt yeter */ } };
+  const uzak_ = async n => { try { const c = window.claude; if (!c || !c.use) return; const [db, us] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !us) return; const id = await us.id(); if (!id) return; doc = db.doc('data/users/' + id + '/oyun'); const u = await oku(); if (u === undefined) { doc = null; if (n < 5) { await new Promise(r => setTimeout(r, 4000)); return uzak_(n + 1); } return; } K.hesap = K.tutuyor = true; if (u ? katil(u) : K.v.seq > 0) { kirli = true; } if (kirli) sonra(800); } catch (e) { doc = K.hesap ? doc : null; /* hesap alanı yok: telefondaki kayıt yeter */ } };
   K.gonder = async () => { clearTimeout(zam); zam = 0; if (!doc || !K.hesap || !kirli) return; if (yaziyor) return sonra(K.bekle); yaziyor = true; kirli = false; try { const u = await oku(); if (u) katil(u); if (u !== undefined) await doc.set({ json: JSON.stringify(K.v), seq: K.v.seq }); else { kirli = true; } } catch (e) { kirli = true; } yaziyor = false; if (kirli) sonra(sure = Math.min(60000, (sure || 4000) * 2)); else sure = 0; };
   // ---- oyunun kullandıkları ----
   const kazanc = () => { let n = 0; for (const k in K.v.kaz) n += K.v.kaz[k]; return n; }, harcanan = () => { let n = 0; for (const a in K.v.guc) for (let i = 0; i < K.v.guc[a]; i++) n += KK.GUC[a].bedel[i]; return n; };

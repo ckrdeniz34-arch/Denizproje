@@ -9,7 +9,7 @@
      hedefEkle(h) hedefSil(h)    h = { ad, tur, madde, grup, onem, p, r, can, azami, yapi?, v?, canli(), vur(miktar,x,y,z,tür), nokta?(p), kapali?(), nisansiz? (patlama işler ama nişan alınmaz), ev? (içinde durduğu yapı: nişana engel sayılmaz) }
      oyuncuVur(tür, x,y,z, dx,dy,dz, çarpan) -> vurdu mu       mermi(tür, x,y,z, vx,vy,vz) -> mermi | null
      patlat(x,y,z, r, güç, kim, yapi)    tehdit(x,y,z, k, süre, tür)    oldurdu(tür, x,y,z, grup)    esyaKoy(tür, x,y,z) -> eşya | null
-     basla({ kukre }) dogur(x,y,z,yön) temizle() sustur()       gorur(ax,ay,az, bx,by,bz, yapi) -> arada engel yok mu
+     basla({ kukre }) dogur(x,y,z,yön) temizle() sustur()       nefesKes() alevi o anda keser (film)       gorur(ax,ay,az, bx,by,bz, yapi) -> arada engel yok mu
    Olaylar: hasar {miktar,x,y,z,dx,dy,dz,tur,can}  oldu {neden}  dogdu  toplandi {tur:'kor'|'can', miktar, carpan, toplam}  oldurdu {tur,x,y,z,grup,n}
      kukredi {x,y,z,r}  patladi {x,y,z,r,kim}  siyirdi {tur,tam}  topAt  topYok  tuttu (eşya)  firlatti (eşya) */
 (function (KK) {
@@ -378,6 +378,10 @@
   /* ==================== kurma, bırakma ==================== */
   S.koz = () => koz;
   S.basla = o => { o = o || {}; O.azami = A.can.azami * guc('pul'); O.can = O.azami; O.kor = 1; O.top = O.topHak = hakSay(); O.topDolum = 1; koz = yavru('kul'); O.kukreVar = !!o.kukre; O.kukreDolum = 1; if (KK.Girdi.goster) KK.Girdi.goster('kukre', O.kukreVar); kk.dolum = 1; O.olu = false; O.olum = 0; S.kor = 0; if (KK.Oyun) KK.Oyun.kor = 0; S.kolay = 1; for (const a in S.say) S.say[a] = 0; vurT = -99; S.dokunulmaz = 0; S.acik = true; };
+  // alev o anda bütünüyle kesilir: film ejderhayı başka yere koyar, sönmekte olan alev yeni ağızdan eski yöne düz bir ışın gibi çıkıyordu
+  S.nefesKes = () => { nf.guc = nf.say = 0; nf.acik = false; if (nf.ses !== -1) { KK.Ses.donguSil(nf.ses, .1); nf.ses = -1; } for (let i = 0; i < PK.length; i++) PK[i].t = -1; if (KK.Efekt.nefesKes) KK.Efekt.nefesKes(); };
+  // yıkılan yapıya saplanmış civatalar da gider: havada asılı kalmasın
+  KK.on('yikildi', o => { const d = o && KK.Yapi.durum(o.id); if (d) for (let i = 0; i < MR.length; i++) { const m = MR[i]; if (m.canli && m.sapli > 0 && m.y > o.y + 1.5 && uz3(m.x - o.x, 0, m.z - o.z) < d.r + 2) mermiBirak(m); } });
   // yalnız uçan şeyleri sil (film, doğuş)
   S.sustur = () => { for (let i = 0; i < MR.length; i++) if (MR[i].canli && !MR[i].sapli) mermiBirak(MR[i]); for (let i = 0; i < PK.length; i++) PK[i].t = -1; while (TD.length) TD.pop(); };
   S.temizle = () => {
