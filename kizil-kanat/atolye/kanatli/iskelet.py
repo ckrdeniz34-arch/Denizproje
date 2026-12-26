@@ -8,8 +8,8 @@ k('boyun1', 'gogus', 0, .22, -.95); k('boyun2', 'boyun1', 0, .45, -1.42); k('boy
 k('kalca', 'kok', 0, .07, .72)
 for i, (y, z) in enumerate(((.085, 1.30), (.095, 2.05), (.085, 2.85), (.065, 3.75), (.052, 4.75))): k(f'kuyruk{i+1}', 'kalca' if i == 0 else f'kuyruk{i}', 0, y, z)
 # süvari: leğen (eyere bağlı), gövde, baş, kollar (sağ: mızrak, sol: tatar yayı)
-k('binici', 'gogus', 0, .62, -.80); k('b_govde', 'binici', 0, .74, -.82); k('b_bas', 'b_govde', 0, 1.18, -1.06)
-k('b_kol_r', 'b_govde', .19, 1.05, -.99); k('b_on_r', 'b_kol_r', .33, .84, -.86); k('b_kol_l', 'b_govde', -.19, 1.05, -.99); k('b_on_l', 'b_kol_l', -.31, .82, -1.04)
+k('binici', 'gogus', 0, .645, -.80); k('b_govde', 'binici', 0, .79, -.88); k('b_bas', 'b_govde', 0, 1.14, -1.12)
+k('b_kol_r', 'b_govde', .182, 1.032, -1.088); k('b_on_r', 'b_kol_r', .343, .999, -.889); k('b_kol_l', 'b_govde', -.217, 1.032, -1.046); k('b_on_l', 'b_kol_l', -.416, .867, -1.052)
 for s, S in ((1, 'r'), (-1, 'l')):
     k('kol_' + S, 'gogus', s * .34, .40, -.55); k('onkol_' + S, 'kol_' + S, s * 1.45, .62, .08); k('el_' + S, 'onkol_' + S, s * 3.05, .79, -.74)
     k('p1a_' + S, 'el_' + S, s * 3.10, .80, -.75); k('p1b_' + S, 'p1a_' + S, s * 4.85, .87, -.70)

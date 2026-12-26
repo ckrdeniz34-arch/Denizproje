@@ -42,3 +42,24 @@ YENİ:
 ```js
 return hc || hz || dp ? 1 - C.tepki : 1; };
 ```
+
+## 5. ısınma çizimi son karenin hedefine yapılsın (limandan 'gol' haritasına dönüşte 0x502)
+Neden: js/52-film.js'in mercek geçişi bir önceki kareyi, `C.gec[1 - C.gecNo]`, okur. Isınma her zaman `C.gec[0]`'a çiziyordu; ikinci haritanın yüklenmesinde `gecNo` 1 olabiliyor ve mercek çizildiği dokuyu okuyordu (GL hatası, o çizim atlanır). Oyundaki gibi `C.gec[C.gecNo]`'ya çizilince döngü olmaz; ilk yüklemede `gecNo` 0'dır, hiçbir şey değişmez.
+ESKİ:
+```js
+g.setDrawRange(d0, Math.min(d1, 96)); C.kam.layers.mask = o.layers.mask; r.setRenderTarget(s === 'ana' && o.renderOrder >= 75 ? C.gec[0] : H[s]());
+```
+YENİ:
+```js
+g.setDrawRange(d0, Math.min(d1, 96)); C.kam.layers.mask = o.layers.mask; r.setRenderTarget(s === 'ana' && o.renderOrder >= 75 ? C.gec[C.gecNo] : H[s]());
+```
+
+## 6. ... boş çizimde de
+ESKİ:
+```js
+g.setDrawRange(d0, 0); C.kam.layers.mask = o.layers.mask; r.setRenderTarget(s === 'ana' && o.renderOrder >= 75 ? C.gec[0] : H[s]());
+```
+YENİ:
+```js
+g.setDrawRange(d0, 0); C.kam.layers.mask = o.layers.mask; r.setRenderTarget(s === 'ana' && o.renderOrder >= 75 ? C.gec[C.gecNo] : H[s]());
+```

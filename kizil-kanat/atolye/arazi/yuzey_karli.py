@@ -53,9 +53,9 @@ def _buz(x, y, z, B):
         if abs(u) > hw * 1.7 + 6: continue
         t = int(b[9]); v = (b[5] - y) / max(b[5] - b[6], 1.); uw = u + 2.2 * g3(u / 17, y / 26, 1.5, t) ; hw *= .78 + .42 * g3(v * 4.3, u / 30, 2.5, t + 1) + .16 * g3(v * 11., u / 9, 7.5, t + 9) + .34 * _ss(.66, 1.05, v); k = _ss(1.0, .78, abs(uw) / hw + .16 * g3(uw / 3.4, y / 11, 3.5, t + 2))
         # perdenin alt ucu: sütun sütun kopar, arada kaya görünür
-        i1, t1, e1 = aralik((uw + .5 * g3(uw / 5, y / 9, .5, t + 3)) / 3.1, t + 4); kop = _h3(i1, 1, 2, t + 5); i2, t2, e2 = aralik(uw / 1.05, t + 6); bos = .55 * _ss(.55, .9, kop) * _ss(.30, .55, v) * _ss(.93, .70, v); k *= 1 - bos
+        i1, t1, e1 = aralik((uw + .7 * g3(uw / 5, y / 9, .5, t + 3)) / 3.6, t + 4); kop = _h3(i1, 1, 2, t + 5); i2, t2, e2 = aralik(uw / 1.35, t + 6); bos = .55 * _ss(.55, .9, kop) * _ss(.30, .55, v) * _ss(.93, .70, v); k *= 1 - bos
         if k <= 0.: continue
-        a = math.sqrt(max(1 - (2 * t1 - 1) ** 2, 0.)); a2 = math.sqrt(max(1 - (2 * t2 - 1) ** 2, 0.)); q = b[7] * (.55 + .5 * a * (.6 + .7 * kop) + .22 * a2 * (.5 + _h3(i2, 3, 1, t + 7)) + .30 * g3(uw / 7, y / 14, 4.5, t + 8)) + max(9. - (y - b[6]), 0.) * .42; q *= _ss(1.02, .95, 1 - v) * (.75 + .25 * _ss(0., .2, v)); don = _ss(b[6] - 6., b[6] - .5, y) * _ss(b[8] + 30., b[8] + 14., s); q *= don; k *= don
+        a = math.sqrt(max(1 - (2 * t1 - 1) ** 2, 0.)); a2 = math.sqrt(max(1 - (2 * t2 - 1) ** 2, 0.)); q = b[7] * (.45 + .85 * a * (.45 + .9 * kop) * (.75 + .5 * g3(i1 * 1.7, y / 9, 6.5, t + 10)) + .26 * a2 * (.5 + _h3(i2, 3, 1, t + 7)) + .38 * g3(uw / 7, y / 12, 4.5, t + 8)) + max(9. - (y - b[6]), 0.) * .42; q *= _ss(1.02, .95, 1 - v) * (.75 + .25 * _ss(0., .2, v)); don = _ss(b[6] - 6., b[6] - .5, y) * _ss(b[8] + 30., b[8] + 14., s); q *= don; k *= don
         if k > w: w = k; d = q
     return w, d
 @nb.njit(cache=True, parallel=True)

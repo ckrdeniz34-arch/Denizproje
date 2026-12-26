@@ -1,4 +1,4 @@
-# yama_14-su.md: js/14-su.js için sis denizi ve liman suyu (role SIS). Etkisi yalnız 'liman' halinde: 'gol' suyunun gölgelendiricisi ve dalgaları bayt bayt aynı kalır.
+# yama_14-su.md: js/14-su.js için sis denizi ve liman suyu (role SIS). 1-13 yalnız 'liman' halinde etkilidir: 'gol' suyunun gölgelendiricisi ve dalgaları bayt bayt aynı kalır. 14 her haritada geçerli, resmi değiştirmez (hedefler yüklemede kurulur).
 
 js/27-sis.js yokken de çalışır (o zaman yalnız yeni dalga sayıları ve dingin koy işler).
 
@@ -61,7 +61,7 @@ YENİ:
 ```js
 vec3 gk = gokKure(R, 6. * sqrt(sqrt(var + 1e-5))) * Th + f0;
 #ifdef DENIZ
-  float dYol = 0., dYog = 0.; vec3 dRenk = vec3(0.); if (uDzB.z > .5) { float dl = 0.; for (int i = 0; i < 6; i++) { vec4 s4 = uDzD[i]; if (s4.z > 1.) dl = max(dl, (1. - smoothstep(s4.z * .78, s4.z, distance(vP.xz, s4.xy))) * s4.w); } float ust = max(uDzA.y - vP.y, 1.); dYol = ust / max(R.y, .03); dYog = uDzA.z * (1. - dl); dRenk = denizIsik(ust * .55, .8, denizFaz(dot(R, uGunYon))) * Th + f0; gk = mix(dRenk, gk, exp(-dYog * dYol)); }
+  float dYol = 0., dYog = 0., dOrt = 0.; vec3 dRenk = vec3(0.), dKop = vec3(0.); if (uDzB.z > .5) { float dl = 0.; for (int i = 0; i < 6; i++) { vec4 s4 = uDzD[i]; if (s4.z > 1.) dl = max(dl, (1. - smoothstep(s4.z * .78, s4.z, distance(vP.xz, s4.xy))) * s4.w); } float ust = max(uDzA.y - vP.y, 1.); dYol = ust / max(R.y, .03); dYog = uDzA.z * (1. - dl); dOrt = 1. - dl; dKop = denizIsik(ust * .5, .8, denizFaz(0.)) * 1.15; dRenk = denizIsik(ust * .55, .8, denizFaz(dot(R, uGunYon))) * Th + f0; gk = mix(dRenk, gk, exp(-dYog * dYol)); }
 #endif
   vec3 yn = gk;
 ```
@@ -139,4 +139,30 @@ let A = null, H = null, cpu = null, kur1 = false, no = 0;
 YENİ:
 ```js
 let A = null, H = null, KY = null, cpu = null, kur1 = false, no = 0; // KY: dingin koy (haritanın bir yeri)
+```
+
+## 13. köpük sisin altında açık göğün ışığını almaz
+Neden: sisin altındaki köpük, kendisini örten sisten üç kat parlak kalıyor, kıyıda kayayı saklayan sisin içinden ince beyaz bir tel gibi parlıyordu. Sisin kendi ışığıyla aydınlanır; deliklerin içinde eskisi gibi beyaz. Yakındaki alevler ve lambalar üstüne eklenir.
+ESKİ:
+```js
+vec3 kr0 = ortam(kn2) + gu * ((.25 + .75 * max(dot(kn2, uGunYon), 0.)) / PI);
+```
+YENİ:
+```js
+vec3 kr0 = ortam(kn2) + gu * ((.25 + .75 * max(dot(kn2, uGunYon), 0.)) / PI);
+#ifdef DENIZ
+  kr0 = mix(kr0, min(kr0, dKop), dOrt);
+#endif
+ 
+```
+
+## 14. halka ve iz hedefleri yüklemede kurulsun (bütün haritalar)
+Neden: uzak iz haritası dört adımda bir çizilir; ısınma üç kare sürdüğü için ikinci hedefi ilk kez oyunda doğuyordu (oyunda bir doku, 'gol' haritasında da). Resim değişmez.
+ESKİ:
+```js
+etk = [h(), h()]; uzk = [z(), z()];
+```
+YENİ:
+```js
+etk = [h(), h()]; uzk = [z(), z()]; for (const t of etk.concat(uzk)) C.r.initRenderTarget(t);
 ```

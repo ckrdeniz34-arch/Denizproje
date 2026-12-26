@@ -7,6 +7,12 @@ from yapilar import (KARA, CAM, KOSE, KAPAK, KEMER, SILME, DOSEME, TAHTA, KIRIS,
 from liman_yapilar import camkare, disk, dosek, kor, fener_as, kemerli_goz, fici, sandik_kutu
 SK = '/tmp/claude-0/s/783266936784/scratchpad/ej/karli/yapi/'; os.makedirs(SK, exist_ok=True)
 TUNC = dmal(3., .6, renk=2.0, ton=-.35); ALTIN = dmal(3., .6, renk=3.0, ton=-.12); MO = lambda uo=0., r=1., **k: mal('moloz', uo=uo, renk=r, **k); BL = lambda uo=0., r=1., **k: mal('blok', uo=uo, renk=r, **k); SV = lambda uo=0., r=1., **k: mal('siva', uo=uo, renk=r, **k)
+for _a in ('egik', 'piramit', 'kulah'):  # bu haritada yapılara aşağıdan bakılır: çatıların altı da çizilir
+    def _s(f):
+        def g(s, *a, **k): q = f(s, *a, **k); q.ic_gor = s.d < 2; return q
+        return g
+    globals()[_a] = _s(globals()[_a])
+def besik(s, *a, **k): K = Y1.besik(s, *a, **k); [setattr(q, 'ic_gor', s.d < 2) for q in K]; return K
 def ubul(y, x, z):  # planda (x, z) noktasına en yakın yol konumu (u)
     a, b = y.p[:-1][:, [0, 2]], y.p[1:][:, [0, 2]]; p = np.array([x, z], float); e = b - a; t = np.clip(((p - a) * e).sum(1) / np.maximum((e * e).sum(1), 1e-9), 0, 1); q = a + e * t[:, None]; i = int(((q - p) ** 2).sum(1).argmin()); return float(y.U[i] + t[i] * y.L[i])
 SOGUK = np.array([.42, -.30, 0, 0, 0, 0, -.18, -.14, 0, 0])  # dağ taşı: katman renkleri sarıdan griye çekilir (blok, moloz, siva, kesme)
@@ -54,7 +60,7 @@ def tepegul(s, p, R=.5, grup='cati', kume='cati', bag=None):  # altın alem: kü
 def man_nef(d):
     """33 x 18,4 m (apsisle 38), duvar 12,6 m, sırt 19,5 m, kasnaklı külah 38 m. Doğu (-X) ucunda apsis. Yıkılınca kubbe ve çatı uçurumdan yana (-Z) gider, güney duvarı açılır: sunak ve yumurta ortada kalır (bilgi.sunak)"""
     s = YapiL('man_nef', d); r = s.r; hz, x0, x1, h, T = 6.2, -13., 19., 12.6, 1.15; tc, tw, tz = -3., 5.4, 9.2; alt = bol(d, -6., -6., -3.); P = [(x1, hz), (x1, -hz), (tc + tw, -hz), (tc + tw, -tz), (tc - tw, -tz), (tc - tw, -hz), (x0, -hz), (x0, hz), (tc - tw, hz), (tc - tw, tz), (tc + tw, tz), (tc + tw, hz)]; y = Yol(P, pah=.10 if d == 0 else 0, ekle=bol(d, 3.6, None, None)); u = lambda x, z: ubul(y, x, z)
-    pn = [(u(x, q * hz), 4.4, 1.45, 5.4, r.uniform(.6, 1.)) for q in (-1, 1) for x in (16.9, 12.8, 8.65, 4.5, -10.7)] + [(u(tc, q * tz), 3.3, 2.5, 7.2, 1.) for q in (-1, 1)] + [(u(tc + a, q * tz), 3.9, .95, 4.6, .9) for q in (-1, 1) for a in (-3.2, 3.2)]; pn = [(p[0], p[1], p[2], p[3], p[4] if (p[0] * 1.7) % 1 > .12 else .3) for p in pn]
+    pn = [(u(x, q * hz), 4.4, 1.45, 5.4, r.uniform(.45, .85)) for q in (-1, 1) for x in (16.9, 12.8, 8.65, 4.5, -10.7)] + [(u(tc, q * tz), 3.3, 2.5, 7.2, .62) for q in (-1, 1)] + [(u(tc + a, q * tz), 3.9, .95, 4.6, .9) for q in (-1, 1) for a in (-3.2, 3.2)]; pn = [(p[0], p[1], p[2], p[3], p[4] if (p[0] * 1.7) % 1 > .12 else .3) for p in pn]
     kp = (u(x1, 0) - 1.3, u(x1, 0) + 1.3, 0., 4.4, .7, mal('tahta', dik=True, renk=.55), 0); nis = nisler(s, pn) + ([kp] if d == 0 else []); ap_ = (u(x0, 0) - 3.4, u(x0, 0) + 3.4, .0, 8.4); V = kotlar(s, h, bol(d, 1.2, 6.3, 99), nis + [ap_] if d < 2 else [], alt)
     k = s.kabuk(y.yuz(V, lambda v: .20 if v < .3 else 0), y.yuz(V, -T), y.U, V, dis=BL(.8, .96), ic=SV(r=.9), nis=nis, delik=[ap_] if d < 2 else [], kapali=True, pah=y.pah, yuzluk=3, blok=1.25)
     pen_kemer(s, k, pn, kal=.34, cik=.12)
@@ -136,7 +142,7 @@ def can_kulesi(d):
     yb, ym = CK['yb'], CK['ym']; kz = dict(kume='zil', bag='zil', grup='doner'); pr = [(1.50, 0), (1.44, .16), (1.24, .42), (1.05, .95), (.92, 1.5), (.82, 1.98), (.66, 2.28), (.34, 2.46), (0, 2.5)]; s.kati(s.cevir(dik((0, yb, 0)), pr if d == 0 else [(1.5, 0), (1.05, .9), (.8, 2.), (0, 2.5)] if d == 1 else [(1.5, 0), (.75, 2.1), (0, 2.5)], bol(d, 22, 11, 6), TUNC), sinif='ana', **kz)
     if d < 2:
         s.kati(s.cevir(dik((0, yb, 0)), [(1.38, .02), (.98, .95), (.72, 2.1), (0, 2.3)], bol(d, 14, 7, 4), dict(KARA)), **kz); s.kati(s.kutu(dik((0, ym - .02, 0)), (0, 0, 0), (.24, .30, 2.35), KIRIS(1, renk=.8), yuz='xXyYzZ', uzun=2), sinif='ana', **kz); s.kati(s.kutu(dik((0, ym - .62, 0)), (0, 0, 0), (.16, .5, .42), DEMIR, yuz='xXzZ'), **kz)
-        s.kati(s.boru([(0, yb + 2.2, 0), (0, yb + .18, 0)], .07, DEMIR, 5), **kz); s.kati(s.cevir(dik((0, yb + .05, 0)), [(0, -.26), (.2, -.12), (.2, .1), (0, .26)], 7, DEMIR), **kz)
+        TOK = dict(DEMIR, ton=DEMIR['ton'] + 251000.); s.kati(s.boru([(0, yb + 2.2, 0), (0, yb + .18, 0)], .07, TOK, 5), **kz); s.kati(s.cevir(dik((0, yb + .05, 0)), [(0, -.26), (.2, -.12), (.2, .1), (0, .26)], 7, TOK), **kz)  # yan 251: tokmak, çandan ayrı salınır
         for z in (-2.45, 2.45): kirisle(s, (-w + .7, ym - .30, z), (w - .7, ym - .30, z), .34, .40, no=3, **kc)
     if d == 0: s.kati(s.boru([(math.sin(a) * 1.25, yb + .37, math.cos(a) * 1.25) for a in np.linspace(0, TAU, 21)], .035, TUNC, 3), **kz); s.kati(s.boru([(math.sin(a) * .87, yb + 1.86, math.cos(a) * .87) for a in np.linspace(0, TAU, 17)], .035, TUNC, 3), **kz); s.kati(s.boru([(.55, ym - .1, -1.9), (.62, yb - 1.4, -1.9)], .03, IPM_, 3), kume='zil', bag='zil')
     # sekizgen kasnak ve taş külah; dört köşede küçük kuleler
@@ -167,7 +173,10 @@ def man_revak(d):
             x = hx - L * i / n; [s.kati(s.boru([(x, .75, z0 + .28 + q * .15), (x, ys - .2, z0 + .28 + q * .15)], .10, dict(KOSE, renk=r.uniform(.8, 1.1)), 5), kume='duvar') for q in (-1, 1)] if False else None
             if d == 0: F = k.cer(L * i / n, ys - .16); s.kati(s.kutu(F, (0, 0, -.26), (.24, .09, .36), dict(KOSE, renk=1.05), yuz='xXyYZ', uzun=0)); s.kati(s.kutu(k.cer(L * i / n, .82), (0, 0, -.26), (.24, .07, .34), dict(KOSE, renk=1.), yuz='xXYZ', uzun=0))
         s.kati(s.kutu(k.cer(L / 2, .75), (0, .05, -.25), (hx, .05, .36), KAPAK, yuz='yYZz', uzun=0), sinif='ana')
-    yb = Yol([(-hx, z1), (hx, z1)], kapali=False); Vb = np.array([-2.4, 0., 1.5, 3., h + 1.5]) if d == 0 else np.array([-1., h + 1.5]); s.kabuk(yb.yuz(Vb, 0), yb.yuz(Vb, -.5), yb.U, Vb, dis=MO(4., .9), ic=SV(r=.85), ic_gor=d < 2, blok=1.6)
+    yb = Yol([(-hx, z1), (hx, z1)], kapali=False); Vb = np.array([-2.4, 0., 1.5, 3., h + 1.5]) if d == 0 else np.array([-1., h + 1.5]); s.kabuk(yb.yuz(Vb, 0), yb.yuz(Vb, -.5), yb.U, Vb, dis=MO(4., .9), ic=MO(5., .62), ic_gor=d < 2, blok=1.6)
+    if d < 2:  # arka duvarda kapı ve ışıklı pencereler, ikinci gözde asılı fener
+        F = dik((0, 0, z1 - .5), 0); [s.kati(s.dortgen([F[0] + F[1] @ a3(a, b, .03) for a, b in ((x - .4, 1.3), (x + .4, 1.3), (x + .4, 2.5), (x - .4, 2.5))], CAM, uv=[(0, 3.55 / 4.8), (.16, 3.55 / 4.8), (.16, 4.55 / 4.8), (0, 4.55 / 4.8)], e=e)) for x, e in ((-4.7, .8), (-2.5, .04), (2.3, .7), (4.7, .03))]; s.kati(s.dortgen([F[0] + F[1] @ a3(a, b, .03) for a, b in ((-.55, .02), (.55, .02), (.55, 2.2), (-.55, 2.2))], mal('tahta', dik=True, renk=.55)))
+    if d == 0: [fener_as(s, (x, 3.75, 0.), .46, kume='duvar') for x in (-2.4, 2.4)]
     for q in (-1, 1): F = dik((q * hx, 0, 0), q * PI2); C = [(-2.3 if q > 0 else 2.3, -2.), (2.3 if q > 0 else -2.3, -2.), (2.3 if q > 0 else -2.3, h if q < 0 else h + 1.5), (-2.3 if q > 0 else 2.3, h + 1.5 if q < 0 else h)]; C = C if q > 0 else C[::-1]; s.kati(s.prizma(F, [(-2.3, -2.), (2.3, -2.), (2.3, h if q > 0 else h + 1.5), (-2.3, h + 1.5 if q > 0 else h)] if q > 0 else [(-2.3, -2.), (2.3, -2.), (2.3, h + 1.5), (-2.3, h)], -.45, .02, MO(6. + q, .9), kapak=(True, d < 2), yan=False), sinif='ana') if False else None
     s.kati(s.dortgen([(-hx, .02, z1 - .4), (hx, .02, z1 - .4), (hx, .02, z0 + .5), (-hx, .02, z0 + .5)], dict(DOSEME, renk=.8), uv=np.array([[0, 0], [12, 0], [12, 1.2], [0, 1.2]]) / 4.8 + [0, 2.3 / 4.8]), kume='sabit', bag='sabit', sinif='ana')
     e = .36; o = a3(hx + .3, h - .28, z0 - .75); egik(s, o, (-1, 0, 0), (0, e, 1), L + .6, 5.9 * math.hypot(1, e) * .93, .16, 'padavra', nu=bol(d, 5, 1, 1), nv=bol(d, 3, 1, 1), cok=.05)
@@ -316,8 +325,120 @@ def kar_seti(d):
         for x in (-4.6, -.2, 4.4): kirisle(s, (x, 0, 2.3), (x, 2.4, -.1), .16, .18, no=4, **kw); (kirisle(s, (x + .35, .0, -2.6), (x + .35, 1.9, -.6), .13, .15, no=5, **kw) if d == 0 else None)
     s.carp = [dict(t='d', x=0, z=-.1, hx=L / 2, hz=.7, a=0, y0=-1, y1=3.3)]; s.durak = [[x, .9, 1.5, 0] for x in (-4, 0, 4)]; s.ates = [[-4, 2.2, -.3, 1.4], [0, 2.4, -.3, 1.4], [4, 2.2, -.3, 1.4]]; s.boy_ref = 4.; s.kutuk = None; s.parca = dict(kazik=16); s.bilgi = dict(can=55, madde='ahsap', devril=[0, 1], dumansiz=1); return s
 TURK = dict(man_nef=man_nef, can_kulesi=can_kulesi, man_revak=man_revak, man_hucre=man_hucre, man_hucre2=man_hucre2, man_kaya1=man_kaya1, man_kaya2=man_kaya2, man_galeri=man_galeri, man_galeri_m=lambda d: man_galeri(d, 6., 'man_galeri_m'), man_teras=man_teras, man_temel=man_temel, tas_kopru=tas_kopru, tas_ayak=tas_ayak, kar_seti=kar_seti)
+# ==================================================================== yıkılma senaryoları. Nef ve çan kulesi tek yerdedir: gerçek yarda benzetilir; ötekiler düz zeminde, oyun parçaları arazinin kotuna kaydırır
+from yapilar import sen_cok, sen_ev, sen_sac, sen_dus, tek, kr
+CY = [-62., -16., 30.]  # çan kulesinin devrilebildiği yönler (yerel derece; 0 ön yüz, uçurum)
+def sen_kule(aci, hk=9.6, tohum=0):
+    """vurulan yandan oyulur, menteşesinden o yana ağaç gibi yatar; havada çan odası gövdeden, çan da çan odasından ayrılır: çan tek başına yardan aşağı yuvarlanır"""
+    d = yon(math.radians(aci)); wx = np.cross([0, 1, 0], d); ac = lambda c: math.atan2(c[0], -c[2]); h1 = lambda c: hk + .6 * math.sin(ac(c) * 3 + 1 + tohum) + .5 * math.sin(ac(c) * 5 + tohum); yan_ = lambda c: (c[0] * d[0] + c[2] * d[2]) / (math.hypot(c[0], c[2]) + 1e-6); govde = lambda ad: ad[0] in ('duvar', 'yuz') or ad == 'sabit'; kama = lambda c, ad: govde(ad) and h1(c) - 1.9 < c[1] < h1(c) + 1.4 + 1.6 * max(yan_(c), 0) and yan_(c) > -.35
+    def hz(c, o):
+        if o == 'ust': return (0, 0, 0), (0, 0, 0)
+        g = max(yan_(c), 0); return d * (1.2 + (6. + 4 * kr(c)) * g) + a3(kr(c, 3) * 1.6, (2.2 + 2 * kr(c, 1)) * g, kr(c, 4) * 1.6), wx * (.4 + 1.2 * g + kr(c, 2))
+    sn = dict(sabit=lambda c, ad: govde(ad) and c[1] < h1(c) and not kama(c, ad), obek=lambda c, ad: tek(c) if kama(c, ad) else 'ust', hiz=hz, kir=4.2, gevrek=lambda ad: .7 if ad[0] == 'kulah' else 9. if ad == 'zil' else 1., bekle=lambda c, ad: 0. if not kama(c, ad) else max(0., (.75 - yan_(c)) * 1.0 + kr(c, 5) * .3), mu=.5, muz=.34, uyku=5., kok=420, iri=.05, mil=dict(ad='ust', p=a3(0, hk - .3, 0) - d * 1.3, eksen=wx, w=.16, k=.62, birak=.98)); zil = lambda c: abs(c[0]) < 1.1 and abs(c[2]) < 1.1 and 28.2 < c[1] < 32.8
+    F = lambda es: lambda g, t: bool(sn.get('serbest')) and t > sn['serbest'][0] + es and g['ad'] == 'ust' and len(g['p']) > 2
+    sn['ayir'] = [(F(.05), lambda c: c[1] > 25.6), (F(.10), zil), (F(.45), lambda c: c[1] > 34.6)]; return sn
+def sen_nef(tc=-3.):
+    """kubbe güneye, uçurumdan yana yatar, düşerken güney duvarını ve çatıyı götürür; çatının kuzey yüzü arkaya kayar. Ortası, sunak, boş kalır"""
+    kub = lambda ad: ad[0] in ('kasnak', 'kule'); s_ = {}
+    def hz(c, o):
+        if o == 'kubbe': return (0, 0, 0), (0, 0, 0)
+        g = 1 if c[2] > .4 else -1; yuk_ = c[1] > 12.4
+        if c[0] < -13.2: return a3(-2.2 - 2 * abs(kr(c)), .4, c[2] * .35), a3(0, kr(c), 1.2)  # apsis doğuya
+        if c[0] > 17.6 and abs(c[2]) < 5.8: return a3(2.4 + 2 * abs(kr(c)), .5, c[2] * .2), a3(0, kr(c), -1.1)
+        if yuk_: return a3((c[0] - tc) * .10 + kr(c) * 1.6, 1.2 + kr(c, 2), g * (3.6 + 2.4 * kr(c, 1))), a3(g * 1.1, kr(c, 3), kr(c, 4))
+        return (a3((c[0] - tc) * .12 + kr(c) * 1.6, .9 + c[1] * .10, -4.2 - 2.6 * abs(kr(c, 1))), a3(-1.1, kr(c, 3) * 1.5, kr(c, 4))) if g < 0 else (a3(kr(c), .3, 2.2 + 1.4 * abs(kr(c, 1))), a3(.8, kr(c, 3), kr(c, 4)))
+    def bk(c, ad): u = abs(c[0] - tc); return 0. if kub(ad) else .55 + u * .055 + (.25 if c[2] > .4 else 0) + kr(c, 5) * .2 if c[1] > 12.4 or c[2] < -3 else 1.1 + u * .07 + kr(c, 5) * .3
+    return dict(sabit=lambda c, ad: False, obek=lambda c, ad: 'kubbe' if kub(ad) else tek(c), hiz=hz, bekle=bk, kir=3.6, mu=.6, iri=.05, sure=9., mil=dict(ad='kubbe', p=a3(tc, 15., -3.6), eksen=a3(-1, 0, 0), w=.34, k=1.25, birak=.86))
+def sen_hucre(hx, hz, hd, sure=7.5):
+    """0: yanar: çatı içe çöker, balkonlar uçuruma dökülür, duvarlar ardından. 1: ön yüz uçuruma patlar, gerisi üstüne yıkılır"""
+    bal_ = lambda c: c[2] < -hz - .35
+    def h0(c, o): return (a3(kr(c) * 1.2, .2, -1.4 - abs(kr(c, 1)) * 2), a3(-1.2, kr(c, 2), kr(c, 3))) if bal_(c) else (a3(-c[0] * .10 + kr(c) * 1.5, -.3, -c[2] * .25 + kr(c, 1)), a3(kr(c, 2) * 1.2, 0, kr(c, 3))) if c[1] > hd else (a3(np.sign(c[0]) * abs(kr(c)) * 1.6, 0, np.sign(c[2]) * (.5 + kr(c, 1)) * 2.), a3(np.sign(c[2]) * .5, 0, -np.sign(c[0]) * .5))
+    a = dict(sabit=lambda c, ad: False, obek=lambda c, ad: tek(c), hiz=h0, bekle=lambda c, ad: (.35 + abs(c[0]) * .035 + kr(c, 4) * .4) if bal_(c) else (.2 + kr(c, 4) * .5) if ad[0] == 'cati' else 1.0 + abs(c[0]) * .03 + (hd - c[1]) * .06 + kr(c, 5) * .7, kir=99., mu=.7, sure=sure)
+    def h1(c, o): g = max(0., .6 - c[2] / hz * .6); return a3(c[0] * .16 + kr(c, 1) * 2.4, 1.2 + c[1] * .14 + kr(c, 2) * 2, -(2.2 + 5.2 * g + 2.4 * kr(c))), a3(-1.3 + kr(c, 4) * 2, kr(c, 5) * 1.6, kr(c, 6) * 2)
+    b = dict(sabit=lambda c, ad: False, obek=lambda c, ad: tek(c), hiz=h1, bekle=lambda c, ad: max(0., (c[2] + hz) * .06 + abs(c[0]) * .035) + max(0., hd - c[1]) * .02, kir=99., mu=.7, sure=sure); return [a, b]
+def sen_yar(zem=-14., sure=5.5, on=2.2, dis=.2):  # kayaya asılı ahşap ve teraslar: destekleri kopar, yardan aşağı dökülür
+    return [dict(sabit=lambda c, ad: False, obek=lambda c, ad: tek(c), hiz=lambda c, o: (a3(c[0] * dis + kr(c) * 1.4, .5 + kr(c, 1), -on * (.6 + abs(kr(c, 2)) * 1.6)), a3(-.9 + kr(c, 3) * 1.6, kr(c, 5), kr(c, 4) * 1.6)), bekle=lambda c, ad: .04 + abs(c[0]) * .05 + abs(kr(c, 5)) * .35 + (.25 if c[1] > 2.5 else 0), kir=99., zemin=zem, sure=sure)]
+def sen_kemer():  # kilit taşı düşer, kemer ortadan iki yana çöker
+    return [dict(sabit=lambda c, ad: False, obek=lambda c, ad: tek(c), hiz=lambda c, o: (a3(-c[0] * .06 + kr(c) * 1.4, .1 + kr(c, 1) * .6, kr(c, 2) * 1.8), (kr(c, 3) * 1.4, 0, -c[0] * .05 + kr(c, 4))), bekle=lambda c, ad: .05 + abs(c[0]) * .11 + (.12 if ad[0] == 'korkuluk' else 0) + abs(kr(c, 5)) * .22, kir=99., zemin=-58., sure=7.)]
+def sen_ayak():  # köprü ayağı: ortasından kırılır, boğaz boyunca (yerel +Z) yatar
+    d = a3(0, 0, 1); hk = -47.; al = lambda c: hk - 3 < c[1] < hk + 3 + max(c[2], 0) * .8 and c[2] > -2.
+    return [dict(sabit=lambda c, ad: c[1] < hk - 1 and not al(c), obek=lambda c, ad: tek(c) if al(c) else 'ust', hiz=lambda c, o: ((0, 0, 0), (0, 0, 0)) if o == 'ust' else (d * (3 + 3 * abs(kr(c))) + a3(kr(c, 1) * 2, 1, 0), a3(1, 0, 0)), kir=3.4, iri=.05, zemin=-58., sure=7.5, mil=dict(ad='ust', p=a3(0, hk, 1.5), eksen=a3(1, 0, 0), w=.14, k=.5, birak=.6))]
+SENK = dict(man_revak=lambda y: sen_ev(3.2, (0, -1), 3.5), man_hucre=lambda y: sen_hucre(13., 6., 12.8), man_hucre2=lambda y: sen_hucre(5.5, 5., 15.6), man_kaya1=lambda y: sen_yar(), man_kaya2=lambda y: sen_yar(), man_galeri=lambda y: sen_yar(-12., 5., 1.4, .1), man_galeri_m=lambda y: sen_yar(-12., 5., 1.4, .1), man_teras=lambda y: sen_yar(-22., 6., 2.6, .28), tas_kopru=lambda y: sen_kemer(), tas_ayak=lambda y: sen_ayak(), kar_seti=lambda y: sen_ev(9., (0, 1), 4.)[1:])
+YIGINK = dict(man_hucre=.62, man_hucre2=.7, man_revak=.45)
+def konum(tur, kimlik=None):  # yerleşimdeki yeri: X, Y, Z, yon + çevredeki basılan yüzeyler (oyunun Y.zemin'i)
+    from karli_yer import Yer; Yr = Yer(); K = json.load(open(KOK + '/veri/kale_karli.json')); Z_ = []; o = None; on = {}
+    def carp(t):
+        if t not in on: on[t] = TURK[t](2).carp if t in TURK else __import__('kkv').oku(f'{VERI}yapi_{t}.kkv')['bilgi'].get('carp', [])
+        return on[t]
+    for a, s_ in K.items():
+        p = Yr.yer[a]
+        for q in s_['yapilar']:
+            X, Z = Yr.dunya(a, q['sag'], q['ileri']); Y_ = q['kot'] if 'kot' in q else float(Yr.yuk(X, Z)) if q.get('zemin') else p['y']; yo = p['yon'] + q.get('don', 0)
+            if q['tur'] == tur and (kimlik is None or q.get('kimlik') == kimlik): o = (X, Y_, Z, yo)
+            c, n = math.cos(yo), math.sin(yo)
+            for b in carp(q['tur']):
+                if b.get('zem'): lx = b['x'] * q.get('sx', 1.); e = b.get('a', 0) + yo; Z_.append((b['t'], X + lx * c - b['z'] * n, Z + lx * n + b['z'] * c, b.get('r', 0), b.get('hx', 0) * q.get('sx', 1.), b.get('hz', 0), math.cos(e), math.sin(e), Y_ + b['y1']))
+    X, Y_, Z, yo = o; c, n = math.cos(yo), math.sin(yo)
+    def f(x, z, ince=None):
+        x, z = np.asarray(x, float), np.asarray(z, float); wx, wz = X + x * c - z * n, Z + x * n + z * c; h = (ince(wx, wz) if ince else Yr.yuk(wx, wz)) - Y_
+        for t, qx, qz, r_, hx, hz, a, b, y1 in Z_:
+            if y1 > Y_ + 2.2: continue
+            dx, dz = wx - qx, wz - qz; m = dx * dx + dz * dz < r_ * r_ if t == 's' else (np.abs(dx * a + dz * b) < hx) & (np.abs(-dx * b + dz * a) < hz); h = np.where(m, np.maximum(h, y1 - Y_), h)
+        return h
+    def ince(wx, wz):  # görünen yüzey: ince ağa tepeden ışın
+        from karli_yer import isinci; P, F = Yr.ag(X - 150, X + 150, Z - 150, Z + 150); sc, _m = isinci(P, F); s0 = wx.shape; O = np.stack([wx.ravel(), np.full(wx.size, Y_ + 160.), wz.ravel()], 1).astype('f4'); t = sc.run(O, np.tile(np.array([0, -1, 0], 'f4'), (len(O), 1)), dists=np.full(len(O), 1e4, 'f4'), query='DISTANCE'); return np.where(np.asarray(t) < 9e3, Y_ + 160. - np.asarray(t), Yr.yuk(wx, wz).ravel()).reshape(s0)
+    return f, ince, o
+def iz_yerinde(ad, SN, kare=(20, 24)):  # gerçek arazide benzetilen değişkeler
+    def g(y, tek_=None):
+        from liman_yikim import benzet, telafi, Arazi; f, ince, o = konum(ad); A = Arazi(lambda x, z: f(x, z, ince), -118., -118., 237, 237, 1.); L = []
+        for i, sn in enumerate(SN()):
+            yl = f'{SK}iz_{ad}_{i}.npz'
+            if tek_ is not None and i != tek_: continue
+            if tek_ is None and os.path.exists(yl): z = np.load(yl, allow_pickle=True); R = {k: z[k] for k in z.files}; R['olay'] = [tuple(e) for e in R['olay'].tolist()]
+            else: R = benzet(y, sn, sure=sn.get('sure', 10.), tohum=11 + i, zemin=A, hz=kare[1 if i else 0])
+            if tek_ is not None: np.savez(yl, **{**R, 'olay': np.array(R['olay'], float).reshape(-1, 5)}); return
+            assert R['iz'].shape[1] == len(y.pk), (ad, i, 'eski iz'); L.append(telafi(R, f))
+        if ad == 'can_kulesi': y.bilgi.update(yonler=[round(math.radians(a), 4) for a in CY], kutuk=[dict(t='d', x=0, z=0, hx=4.6, hz=4.6, a=0, y0=-9., y1=7.6)], canVur=[can_vuruslari(y, R, 20 if not i else 24) for i, R in enumerate(L)])
+        else: y.bilgi['kutuk'] = [dict(t='d', x=3., z=5.6, hx=16., hz=.8, a=0, y0=-6., y1=7.2), dict(t='s', x=-13.4, z=0, r=5., y0=-6., y1=3.2), dict(t='d', x=3., z=0, hx=16., hz=6., a=0, y0=-6., y1=.30, zem=1), dict(t='d', x=-3., z=0, hx=1.4, hz=.8, a=0, y0=0, y1=2.1)]
+        return L
+    return g
+def can_vuruslari(y, R, hz):  # çanın yere çarptığı kareler: [kare, güç 0-1]; 16-yapi.js her birinde çanı çaldırır
+    p = y.pk.index('zil'); X = R['iz'][:, p, :3]; v = np.diff(X, axis=0) * hz; o = []; ku = -9
+    for k in range(1, len(v)):
+        g = float(np.linalg.norm(v[k] - v[k - 1] - np.array([0, -9.81 / hz, 0])))
+        if g > 2.6 and k - ku > 3: o.append([k, round(min(1., g / 14.), 2), *[round(float(q), 1) for q in X[k] + R['C'][p]]]); ku = k
+    print('   çan vuruşları', o, 'son yer', X[-1].round(1)); return o
+OZELK = dict(can_kulesi=iz_yerinde('can_kulesi', lambda: [sen_kule(a, tohum=i) for i, a in enumerate(CY)]), man_nef=iz_yerinde('man_nef', lambda: [sen_nef()]))
+def izler(ad, y, tek_=None):
+    from liman_yikim import benzet; L = []; ah = y.bilgi.get('madde') == 'ahsap'
+    for i, q in enumerate(SENK[ad](y)):
+        yl = f'{SK}iz_{ad}_{i}.npz'
+        if tek_ is not None and i != tek_: continue
+        if tek_ is None and os.path.exists(yl): z = np.load(yl, allow_pickle=True); R = {k: z[k] for k in z.files}; R['olay'] = [tuple(e) for e in R['olay'].tolist()]
+        else: R = benzet(y, q, tohum=3 + i, sure=q.get('sure', 8.), zemin=q.get('zemin') or 0., hz=20 if ah or not i else 24)
+        if tek_ is not None: np.savez(yl, **{**R, 'olay': np.array(R['olay'], float).reshape(-1, 5)}); return
+        assert R['iz'].shape[1] == len(y.pk), (ad, i, 'eski iz'); L.append(R); y.bilgi.update(zem0=q['zemin']) if q.get('zemin') else None
+    y.bilgi['kutuk'] = Y1.kutuk_sekil(y, L) + ([dict(t='d', x=0, z=0, hx=13.8, hz=7., a=0, y0=-19., y1=.2), dict(t='d', x=0, z=-7.4, hx=13., hz=1., a=0, y0=-19., y1=-9.)] if ad == 'man_hucre' else [])
+    if ad in YIGINK: import yikim; yikim.yigin_ekle(y, L, pay=.62 * YIGINK[ad], enb=max(1.2, min(y.boy_ref * .17, 3.6)), hucre=1.5)
+    return L
+def uretk(ad, kirik=True):
+    Y = [TURK[ad](d).bitir() for d in (0, 1, 2)]; iz = None
+    if kirik and not os.environ.get('KIRIKSIZ'): iz = OZELK[ad](Y[0]) if ad in OZELK else izler(ad, Y[0]) if ad in SENK else None
+    return yazl(ad, Y, iz)
 if __name__ == '__main__':
     import time, traceback
+    if sys.argv[1:2] == ['--iz']:  # tek değişkenin benzetimi (kısa süreç): --iz tür no
+        ad, no = sys.argv[2], int(sys.argv[3]); t = time.time()
+        if ad in OZELK: OZELK[ad](TURK[ad](0).bitir(), no)
+        elif ad in SENK and no < len(SENK[ad](None)): izler(ad, TURK[ad](0).bitir(), no)
+        else: sys.exit()
+        print(f'   iz {ad} {no}: {time.time() - t:.0f} sn', flush=True); sys.exit()
+    if sys.argv[1:2] == ['--uret']:
+        for a in [q for q in sys.argv[2:] if q in TURK] or TURK:
+            t = time.time()
+            try: uretk(a); print(f'   {time.time() - t:.0f} sn', flush=True)
+            except Exception: print('HATA', a, traceback.format_exc()[-900:], flush=True)
+        sys.exit()
     if sys.argv[1:2] == ['--taslak']:  # kırıksız, scratch'e: yalnız görünüş denemesi
         kl = SK + 'taslak/'; os.makedirs(kl, exist_ok=True)
         for a in sys.argv[2:] or TURK:

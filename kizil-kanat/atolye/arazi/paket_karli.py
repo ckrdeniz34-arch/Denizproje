@@ -14,6 +14,8 @@ def orman_karli(m, H, yerler, n=512):
     duzluk = gaussian_filter(1 - smooth(a, b, e), 1.7); w = w * smooth(.38, .74, duzluk)   # dar raflara ağaç dizilmez
     for q in o.get('sus', []): g = np.exp(-(((X - q[0]) ** 2 + (Z - q[1]) ** 2) / q[2] ** 2) ** 2); w = w * (1 - g) + np.clip(w * q[3], 0, 1) * g   # elle: [x, z, yarıçap, kat]
     for q in m.get('oyun', {}).get('kornis', []): p = np.array([[v[0], v[2]] for v in q['yol']]); D, t = yol_uz(X, Z, p); w = w * smooth(34 + 26 * t, 62 + 40 * t, D + 14 * F(60, 3, 8))
+    for q in m['isler']:  # boğazın dibi ve yollar: uçuş ve kızak yolu boş
+        if q['tur'] in ('bogaz', 'yolset'): p = np.array(q['yol'], float); D, t = yol_uz(X, Z, p[:, :2]); r = 30 if q['tur'] == 'bogaz' else 7; w = w * smooth(r, r + 14, D)
     for ad, y in yerler.items():
         if not y.get('en'): continue
         t = math.radians(y.get('yon', 0)); dx, dz = X - y['x'], Z - y['z']; U, V = dx * math.cos(t) + dz * math.sin(t), dx * math.sin(t) - dz * math.cos(t); w = w * smooth(y.get('bos', 6), y.get('bos', 6) + 18, np.hypot(np.maximum(np.abs(U) - y['en'] / 2, 0), np.maximum(np.abs(V) - y['boy'] / 2, 0)))
@@ -42,7 +44,12 @@ def alanlar(ad):
     from bak3b import Isin
     from dag import yayinla
     t0 = time.time(); m = harita(ad); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); P, F = Z['P'].astype('f8'), Z['F']; I = Isin(P, F); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); n = 1024; c, d = izgara(n); X, Zz = np.meshgrid(c, c); o = np.stack([X.ravel(), np.full(n * n, 1500.), Zz.ravel()], 1); q = I.tam(o, np.tile([0, -1., 0], (n * n, 1))); h = np.where(q['primID'] < 0, ornek(H, X, Zz).ravel(), 1500 - q['tfar']).reshape(n, n).astype('f4'); fark = h - H.reshape(n, 2, n, 2).mean((1, 3)); print('ağ - alan farkı: ort', float(fark.mean()), 'yüzde 1/99', np.percentile(fark, [1, 99]), round(time.time() - t0, 1)); np.save(f'{CALISMA}/{ad}_h1024.npy', h)
-    yayinla(ad, m, H); O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); K = np.round(orman_karli(m, H, m['yerler']) / 17.) * 17
+    yayinla(ad, m, H); yj = f'{CIKTI}/harita_{ad}.json'; J = json.load(open(yj)); ust = lambda L: 1500 - I.tam(np.array([[q[0], 1500., q[2]] for q in L]), np.tile([0, -1., 0], (len(L), 1)))['tfar']  # sırt çizgileri ve bayraklar çizilen ağın üstüne oturur
+    for k in J.get('kornis', []):
+        for a in ('cizgi', 'yol'):
+            for q, y in zip(k[a], ust(k[a])): q[1] = round(float(y), 1)
+        q = k['cizgi'][len(k['cizgi']) // 2]; J['yer'][k['ad']].update(x=q[0], y=q[1], z=q[2])
+    json.dump(J, open(yj, 'w'), ensure_ascii=False); O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); K = np.round(orman_karli(m, H, m['yerler']) / 17.) * 17
     kkv.yaz(f'{CIKTI}/arazi_{ad}.kkv', dict(ad=ad, n=n, adim=d, yari=YARI, olcek=1 / 16, sekil=[], sekilAdim=2, sekilOlcek=.25), fark=('yer', 'acik', 'orman', 'sekil'), sekil=np.zeros(1, 'i1'), yer=np.round(h * 16).clip(-32767, 32767).astype('i2'), acik=(np.round(O.clip(0, 1) * 85) * 3).astype('u1'), orman=K.clip(0, 255).astype('u1'))
     b = open(f'{CIKTI}/arazi_{ad}.kkv', 'rb').read(); print('alanlar gzip KB', len(gzip.compress(b, 9)) // 1024, 'orman ort', round(float(K.mean() / 255), 3), round(time.time() - t0, 1), 's')
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-NOTES OF ROLE SIS (sea of fog and beam, js/27-sis.js)      state 05:35 UTC, contract final
+NOTES OF ROLE SIS (sea of fog and beam, js/27-sis.js)      state 06:25 UTC, contract final
 
 LOADING ORDER  after arazi, gok, su, bitki, yapi, arac, efekt:   await KK.Sis.yukle(true)      leaving the map: KK.Sis.birak()  (gives back the sun map, the particles, the mirror)
 PATCHES (format of gorev/ust_kur.cjs), all needed: yama_10-cizer.md (call list after the main pass: WITHOUT IT THERE IS NO FOG), yama_12-gok.md, yama_13-arazi_sis.md (after the coast patch), yama_14-su.md.
@@ -16,4 +16,10 @@ FACTS
   While the fog is on KK.U.uArz.value is a render target (no .image): rocks, houses, ships, water and dragon under the fog lose the sun by themselves. Read heights from KK.Arazi.yuk, never from that texture.
   Draw order in the scene 'hacim': shimmering air 30, FOG 32, lamps 33, breath 38/45, flames and smoke 40. Something of yours behind the fog: below 32.
   Own particles or cards: take their light from KK.GL.isikV and call sis(c, P): it counts the sea of fog too.
-TESTS  node atolye/sis/sina.js (core, 1 s)      atolye/sis/oturum.cjs + alet.js (open page), denet.js (programs, textures, memory), say.js (cost), table: atolye/sis/BUTCE_SIS.md
+NEWS 06:25 (answers to notes)
+  ARAC (7): the light of the carried egg no longer fills the fog: glow within 10-48 m of the camera is thinned like the fog itself (egg about a fifth, breath about half). Dragon and egg keep their colours.
+  ARAZI: foam at the shore takes the light of the fog (yama_14-su.md #13): no white wire through fog that hides the rock.
+  GOREV (5): the warm-up draw with 0x502 was the film lens (js/52-film.js) reading the target it was drawn to; cured in yama_10-cizer.md #5, #6. Late textures (second furrow map, second far wake map, also on map gol) are made at load now: yama_14-su.md #14.
+  The sun's disc fades in thick fog (it left one white dot).
+  Seen, not mine: rocks in the lanes closer than about 40 m show straight polygon edges against the fog (camera -640, 17, 760 looking east: S/ej/liman/sis/r/k_12.png, left): the drawn coast mesh is coarse below the fog top.
+TESTS  node atolye/sis/sina.js (core, 1 s)      atolye/sis/oturum.cjs + alet.js (open page), sahneler.js (all scenes of the pictures), denet.js (programs, textures, memory), say.js (cost), table: atolye/sis/BUTCE_SIS.md      final pictures: S/ej/liman/sis/son/

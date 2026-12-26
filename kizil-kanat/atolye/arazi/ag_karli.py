@@ -28,7 +28,7 @@ class KurKarli(ag.Kur):
     def pencere(s, i0, i1, j0, j1): P, F, K = yuzey_agi(s.H, i0, i1, j0, j1, 1.); N = s.yon(P); P = P + N * yer_degis_karli(P, N, s.KORU, s.TEPE, s.BUZ, s.o, *RUZGAR)[:, None]; return P, F, K
     def parca(s, ti, tj):
         i0, j0 = ti * PB, tj * PB; P, F, K = s.pencere(i0, i0 + PB, j0, j0 + PB); kil = (K[:, 0] < i0) | (K[:, 0] + 1 >= i0 + PB) | (K[:, 1] < j0) | (K[:, 1] + 1 >= j0 + PB)
-        A = kose_alan(P, F, len(P)); W = map_coordinates(s.W, [(P[:, 2] + YARI) / 4 - .5, (P[:, 0] + YARI) / 4 - .5], order=1, mode='nearest'); W = np.maximum(W, .01) * (1 + 1.2 * buz_payi(P, s.BUZ)); return P, F, A, W, kil, K
+        A = kose_alan(P, F, len(P)); W = map_coordinates(s.W, [(P[:, 2] + YARI) / 4 - .5, (P[:, 0] + YARI) / 4 - .5], order=1, mode='nearest'); W = np.maximum(W, .01) * (1 + 3.5 * buz_payi(P, s.BUZ)); return P, F, A, W, kil, K
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; ne = sys.argv[2] if len(sys.argv) > 2 else 'hepsi'; t0 = time.time(); T = 4096 // PB
     if ne in ('parca', 'hepsi'):

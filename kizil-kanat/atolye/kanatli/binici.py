@@ -40,8 +40,8 @@ def izgara(P, uv0=(0, 0, 1, 1), cift=False):
     """P: (a, b, 3) nokta ızgarası -> ağ"""
     a, b = P.shape[:2]; v = P.reshape(-1, 3); U, W = np.meshgrid(np.linspace(uv0[0], uv0[2], b), np.linspace(uv0[1], uv0[3], a)); f = [q for i in range(a - 1) for j in range(b - 1) for p in [i * b + j] for q in ((p, p + b, p + 1), (p + 1, p + b, p + b + 1))]; return v, np.array(f), np.stack([U.ravel(), W.ravel()], 1)
 def tutam(c, n, d, boy, en, kiv, rg):
-    """kürk tutamı: dipte geniş, uçta sivri iki dilim (4 üçgen). c dip, n dışarı, d yatış yönü"""
-    y = bir(np.cross(n, d)); a = rg.uniform(-.35, .35); y = bir(y * np.cos(a) + d * np.sin(a) * .6); o = c + d * boy * .52 + n * boy * (.26 + kiv); u = c + d * boy * 1.0 + n * boy * (.10 + kiv * .4); s = c + d * boy * .10; v = np.array([c - y * en, c + y * en, o - y * en * .72, o + y * en * .72, u]); return v, np.array([(0, 2, 1), (1, 2, 3), (2, 4, 3)]), np.array([(0, 0), (1, 0), (.12, .55), (.88, .55), (.5, 1.)])
+    """kürk tutamı: iki parçalı şerit; ucunu doku keser (oyuk kanalı = örtü). c dip, n dışarı, d yatış yönü"""
+    y = bir(np.cross(n, d)); a = rg.uniform(-.35, .35); y = bir(y * np.cos(a) + d * np.sin(a) * .6); o = c + d * boy * .52 + n * boy * (.26 + kiv); u = c + d * boy * 1.0 + n * boy * (.10 + kiv * .4); s = c + d * boy * .10; v = np.array([c - y * en * .8, c + y * en * .8, o - y * en, o + y * en, u - y * en * .9, u + y * en * .9]); return v, np.array([(0, 2, 1), (1, 2, 3), (2, 4, 3), (3, 4, 5)]), np.array([(0, 0), (1, 0), (0, .55), (1, .55), (0, 1), (1, 1)], float)
 def esya(rg=None, yuz=None):
     """yuz(P) -> gövde yüzeyine oturtur (yontu alanı); verilmezse kesit tablosu yeter"""
     rg = rg or np.random.default_rng(7); L = []; ek = lambda ad, m, karo, kb, iki=False, **o: L.append(dict(ad=ad, v=np.asarray(m[0], float), f=np.asarray(m[1]), uv=np.asarray(m[2], float), karo=karo, kb=kb, iki=iki, **o))

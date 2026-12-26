@@ -16,6 +16,8 @@
   // yuvanın ortası, ileri -Z (göl), sağ +X, y kayadan. Yuva dosyası yoksa haritadaki çıkıntıdan hesaplanır
   const YR = { x: 0, y: 0, z: 0, yon: 0, c: 1, s: 0 }, yuvaAl = () => { const Y = KK.Yuva, h = KK.Arazi.harita && KK.Arazi.harita.yer && KK.Arazi.harita.yer.yuva || { x: 0, y: 60, z: 0, yon: 0 }; if (Y && Y.kurulu) { YR.x = Y.yer.x; YR.y = Y.yer.y; YR.z = Y.yer.z; YR.yon = Y.yer.yon; } else { const c = cos(h.yon), s = sin(h.yon); YR.x = h.x - 9 * c + s; YR.y = h.y; YR.z = h.z - 9 * s - c; YR.yon = h.yon; } YR.c = cos(YR.yon); YR.s = sin(YR.yon); };
   const Y = (x, y, z, o) => o.set(YR.x + x * YR.c - z * YR.s, YR.y + y, YR.z + x * YR.s + z * YR.c), yer = (x, z) => KK.Arazi.yuk(x, z);
+  // başka haritanın filmi ya da planı kendi eksenini verir (`eksen`: { x, y, z, yon } ya da onu döndüren işlev); Y ve golge o eksende okunur
+  const eksenAl = f => { const e = typeof f === 'function' ? f() : f; if (!e) return; YR.x = e.x; YR.y = e.y; YR.z = e.z; YR.yon = e.yon; YR.c = cos(YR.yon); YR.s = sin(YR.yon); };
   const cukur = (i, o) => { const q = KK.Yuva && KK.Yuva.cukur && KK.Yuva.cukur[i]; return q ? Y(q[0], q[1], q[2], o) : Y(.9, .1, -.86, o); };
 
   /* ==================== zaman eğrileri, küçük aletler ==================== */
@@ -97,9 +99,9 @@ void main(){ vec3 Vw = normalize(uGoz - vP), N = normalize(vN); float r = length
   /* ==================== yürütme ==================== */
   // filmin değiştirdiği genel ayarlar burada saklanır, biterken aynen geri konur
   const ES = { near: .6, kutu: 64, merkez: null, acik: false }, gM = V(), sakla = () => { if (ES.acik) return; ES.acik = true; const C = KK.C; ES.near = C.kam.near; ES.kutu = C.golgeKutu; ES.merkez = C.golgeMerkez; }, geriKoy = () => { if (!ES.acik) return; ES.acik = false; const C = KK.C; C.kam.near = ES.near; C.kam.updateProjectionMatrix(); C.golgeKutu = ES.kutu; C.golgeMerkez = ES.merkez || KK.Oyuncu.p; if (mr) mr.visible = false; uM.value.z = 0; camKoy(0); if (pul) pul.visible = false; if (hl) hl.visible = false; if (KK.Oyuncu.e) KK.Oyuncu.e.isi = 0; };
-  const planGir = a => { const P = a.P[a.no], C = KK.C; a.kes = true; if (P.gir) P.gir(a); C.kam.near = P.yakin || .3; C.kam.updateProjectionMatrix(); if (P.golge) { Y(P.golge[0], P.golge[1], P.golge[2], gM); C.golgeMerkez = gM; C.golgeKutu = P.golge[3]; } else { C.golgeMerkez = KK.Oyuncu.p; C.golgeKutu = ES.kutu; } if (mr) { mrKes = 1; mr.visible = !!P.mercek && KK.Kalite.duzey > 0; if (P.mercek) { uM.value.y = P.mercek[1]; uM.value.z = P.mercek[2] === undefined ? 1 : P.mercek[2]; } } if (P.ejder) otur(KK.Oyuncu); };
+  const planGir = a => { const P = a.P[a.no], C = KK.C; a.kes = true; if (P.eksen) eksenAl(P.eksen); if (P.gir) P.gir(a); C.kam.near = P.yakin || .3; C.kam.updateProjectionMatrix(); if (P.golge) { Y(P.golge[0], P.golge[1], P.golge[2], gM); C.golgeMerkez = gM; C.golgeKutu = P.golge[3]; } else { C.golgeMerkez = KK.Oyuncu.p; C.golgeKutu = ES.kutu; } if (mr) { mrKes = 1; mr.visible = !!P.mercek && KK.Kalite.duzey > 0; if (P.mercek) { uM.value.y = P.mercek[1]; uM.value.z = P.mercek[2] === undefined ? 1 : P.mercek[2]; } } if (P.ejder) otur(KK.Oyuncu); };
   F.oynat = (ad, bilgi) => {
-    const f = F.FILM[ad]; if (!f || !KK.Kamera || !KK.Ucus) return Promise.resolve(); if (A || sakin) F.dur(); F.kur(); yuvaAl(); sakla(); F.oynuyor = true; F.ad = ad; F.t = 0; F.sure = f.sure; perde = perdeH = 0; if (KK.C.efekt) KK.C.efekt.karart = 0;
+    const f = F.FILM[ad]; if (!f || !KK.Kamera || !KK.Ucus) return Promise.resolve(); if (A || sakin) F.dur(); F.kur(); yuvaAl(); if (f.eksen) eksenAl(f.eksen); sakla(); F.oynuyor = true; F.ad = ad; F.t = 0; F.sure = f.sure; perde = perdeH = 0; if (KK.C.efekt) KK.C.efekt.karart = 0;
     A = { ad, F: f, P: f.plan, no: 0, i: 0, kes: true, gec: -1, b: bilgi || {}, d: {} }; sonA = null; const a = A, s = new Promise(r => { a.soz = r; }); try { if (f.basla) f.basla(a); planGir(a); if (f.ejder !== false) KK.Ucus.film(ejder); KK.Kamera.film(kare, { gir: 0, don: f.don || 0 }); } catch (e) { KK.HATA('film ' + ad, e); topla(); kapat(); } return s; };
   // ejderhayı yürüten işlev (KK.Ucus.film): her adımda girdiler sıfırlanır, plan yazar
   const ejder = (dt, O, d) => { const a = A || sakin; if (!a || !d) return; const P = a.P[a.no]; sifir(d); O.yunus = O.yatis = O.donus = 0; if (P && P.ejder) P.ejder(O, d, F.t - P.s, dt, a); };
@@ -312,5 +314,7 @@ void main(){ vec3 Vw = normalize(uGoz - vP), N = normalize(vN); float r = length
   /* ==================== kurulum ==================== */
   // görünmeyen parçalar yükleme sırasında kurulur ki gölgelendiriciler ısıtmada derlensin (KK.C.isin)
   F.kur = () => { kur(); mercekKur(); camKur(); pulKur(); halkaKur(); }; KK.on('isin', ekle => { F.kur(); for (const m of [mr, cam, pul, hl]) if (m && ekle) ekle(m, 'ana'); }); KK.on('gok', () => { if (KK.C && KK.C.hazir) F.kur(); });
+  // öteki haritaların film dosyaları (js/53-film-liman.js ...) aynı aletlerle çalışır
+  F.el = { V, u_, D2, yum, ses, gur, tablo, TB, muzik, sifir, bakN, bakA, otur, BE, basEks, kay, nefes, esin, savrul, korAt, SICAK, SOLUK, isikV, dongu, sesler, birimler, alevler, alevKoy, guvenliYol, guvenliUc, devral, Y, YR, eksenAl, yer };
   F._ic = { YR, Y, yer, tablo, INIS, DUS, dusYer, uM, get A() { return A; }, get sakin() { return sakin; }, get kalan() { return { kus: kuslar.length, birim: birimler.length, alev: alevler.length, ses: sesler.length, aksam: AK.acik, yumurta: YUM.id, yavru: !!YV.b, ayar: ES.acik, mercek: !!(mr && mr.visible), cam: !!(cam && cam.visible), pul: !!(pul && pul.visible), halka: !!(hl && hl.visible), perde }; } }; // yalnız denemeler okur
 })(window.KK);

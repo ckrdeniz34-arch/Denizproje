@@ -124,8 +124,10 @@ def yayinla(ad, m, H):
     if m.get('kornis'):  # çığ kornişleri: yerler.kornis1.. merkez, oyun.kornis: tepe çizgisi ve akış yolu
         m['oyun'] = m.get('oyun', {}); m['oyun']['kornis'] = []
         for k in m['kornis']: c, iz = tepe_cizgisi(H, k); q = c[len(c) // 2]; m['yerler'][k['ad']] = dict(x=q[0], y=q[1], z=q[2], yon=k['yon']); m['oyun']['kornis'].append(dict(ad=k['ad'], yon=round(math.radians(k['yon']), 4), en=k['en'], altinda=k.get('altinda', ''), cizgi=c, yol=iz))
+    if 'esik' in m['yerler']:  # sırttaki gediğin gerçek yeri: tepe çizgisinin en alçak noktası
+        q = m['yerler']['esik']; zz = np.arange(q['z'] - 240, q['z'] + 240, 2.); en = min(((float(h.max()), x, float(zz[h.argmax()])) for x in np.arange(q['x'] - 140, q['x'] + 140, 4.) for h in [ornek(H, np.full(len(zz), x), zz)])); m['yerler']['esik'] = dict(q, x=en[1], z=en[2], y=round(en[0], 1))
     m['oyun']['bayrak'] = bayraklar(H, m)
-    y = f'{CIKTI}/harita_{ad}.json'; es = json.load(open(y)) if os.path.exists(y) else {}; return yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer'))
+    y = f'{CIKTI}/harita_{ad}.json'; es = json.load(open(y)) if os.path.exists(y) else {}; m2 = dict(m, yerler={a: ({**{k: v for k, v in q.items() if k not in ('en', 'boy', 'egik')}, 'genis': q['en'], 'derin': q['boy']} if q.get('egik') else {k: v for k, v in q.items() if k != 'cigne'}) for a, q in m['yerler'].items()}); return yerler_yaz(ad, m2, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer'))   # egik: yamaçtaki yer düz sayılmaz (dev)
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; n = int(sys.argv[sys.argv.index('--n') + 1]) if '--n' in sys.argv else 2048; t = time.time(); m = harita(ad); y = f'{CALISMA}/{ad}_h.npy' if n == 2048 else f'{CALISMA}/{ad}_h{n}.npy'
     if '--resim' in sys.argv or '--yerler' in sys.argv: H = np.load(y)
