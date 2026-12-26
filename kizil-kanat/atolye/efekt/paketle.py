@@ -32,8 +32,9 @@ def tablo(K, sut):  # kareleri tek resme diz
     s = K[0].shape[0]; sat = -(-len(K) // sut); P = np.zeros((sat * s, sut * s), F)
     for i, k in enumerate(K): P[i // sut * s:i // sut * s + s, i % sut * s:i % sut * s + s] = k
     return P
-def film(ad, dosya, kareler, zaman, n, isikli=True, dongu=0, sut=8, sabit=None, eksen=False, sar=False, don=0, isi_en=None, merkezli=True, pay=1.12, en_az=.2):
-    O = np.load(os.path.join(KAY, dosya)).astype(F); O = O[..., :9]
+def film(ad, dosya, kareler, zaman, n, isikli=True, dongu=0, sut=8, sabit=None, eksen=False, sar=False, don=0, isi_en=None, merkezli=True, pay=1.12, en_az=.2, bas=0, yan=None):  # bas: benzetimin ısınma kareleri atlanır; yan: (a, b) yanlarda bu paylar arasında söner (yere yayılan alev kutunun duvarında kesilmesin)
+    O = np.load(os.path.join(KAY, dosya)).astype(F); O = O[bas:, ..., :9]; zaman = zaman[bas:]
+    if yan: x = np.abs((np.arange(O.shape[2]) + .5) / O.shape[2] - .5); k = np.clip((x - yan[0]) / (yan[1] - yan[0]), 0, 1); O = O * (1 - k * k * (3 - 2 * k)).astype(F)[None, None, :, None]
     if dongu:
         N = len(O) - dongu
         for i in range(dongu): k = (i + 1.) / (dongu + 1); O[i] = O[N + i] * (1 - k) + O[i] * k

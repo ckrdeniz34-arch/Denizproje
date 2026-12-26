@@ -18,11 +18,11 @@
     kanat: { ad: 'Kanat', carp: [1, 1.08, 1.16, 1.25], bedel: [400, 650, 950], yazi: 'Hızlanır, daha sık yuvarlanırsın.' },
     kukre: { ad: 'Kükreme', carp: [1, 1.25, 1.55, 1.9], bedel: [400, 650, 950], yazi: 'Kükremen daha uzağı titretir.' },
   };
-  // ejderhanın renkleri: ac(v) açık mı, yol: nasıl açılacağı
+  // ejderhanın renkleri: ac(v) açık mı, yol: nasıl açılacağı. Adlar KK.Ejder.RENK ile aynıdır (bilinmeyen ad orada sessizce kızıl olur)
   const mad = v => { let n = 0; for (const b in v.bolum) for (const m in v.bolum[b].madalya) n++; return n; }, bit = (v, b) => !!(v.bolum[b] && v.bolum[b].bitti);
   KK.RENK = {
     kizil: { ad: 'Kızıl', r: ['#C32A16', '#5A0F0A'], ac: () => true, yol: '' }, zumrut: { ad: 'Zümrüt', r: ['#2F9A63', '#0D3B2B'], ac: v => bit(v, 'liman') || mad(v) >= 4, yol: 'Sisli Liman’daki yumurtayı kurtar ya da dört madalya topla.' }, buz: { ad: 'Buz', r: ['#9CC8DE', '#3B6585'], ac: v => bit(v, 'karli'), yol: 'Ak Geçit’teki yumurtayı kurtar.' },
-    altin: { ad: 'Altın', r: ['#E9B04A', '#7D4A14'], ac: v => bit(v, 'firtina'), yol: 'Fırtına Burnu’ndaki yumurtayı kurtar.' }, gece: { ad: 'Gece', r: ['#4C4668', '#14111F'], ac: v => BOLUM.every(b => bit(v, b)), yol: 'Beş yumurtayı da yuvaya getir.' }, kor: { ad: 'Yanar kor', r: ['#FF7A2E', '#1A0D0A'], ac: v => mad(v) >= 25, yol: 'Bütün madalyaları topla.' } };
+    altin: { ad: 'Altın', r: ['#E9B04A', '#7D4A14'], ac: v => bit(v, 'firtina'), yol: 'Fırtına Burnu’ndaki yumurtayı kurtar.' }, gece: { ad: 'Gece', r: ['#4C4668', '#14111F'], ac: v => BOLUM.every(b => bit(v, b)), yol: 'Beş yumurtayı da yuvaya getir.' }, kara: { ad: 'Yanar kor', r: ['#FF7A2E', '#1A0D0A'], ac: v => mad(v) >= 25, yol: 'Bütün madalyaları topla.' } };
   KK.Ayar = { goruntu: -1, ses: 1, muzik: .8, hassas: 1, ters: false, solak: false, yardim: true, ekran: 0 }; const VARSAYILAN = Object.assign({}, KK.Ayar);
   const ID = (() => { let s = ''; const h = 'abcdefghijklmnopqrstuvwxyz0123456789'; for (let i = 0; i < 6; i++) s += h[Math.floor(Math.random() * 36)]; return s; })();
   // seq: her yazışta artar; sil: bu sıraya kadarki kopyalar silinmiştir; kaz: { cihaz: topladığı kor }; biten: bitmiş ya da bırakılmış uçuşların numaraları (eski kopyaları geri gelmesin)

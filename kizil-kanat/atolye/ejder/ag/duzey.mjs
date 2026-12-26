@@ -1,0 +1,7 @@
+// meshoptimizer ile düzeyler: node duzey.mjs giris.bin cikis.bin   giris: [N, M, ek, hedef sayısı, hedefler..., ağırlıklar(ek)] u4/f4, konum f4 Nx3, ek f4, kilit u1, dizin u4
+import fs from 'fs'; import { createRequire } from 'module';
+const { MeshoptSimplifier: M } = createRequire('/tmp/claude-0/s/783266936784/scratchpad/kd/node/')('meshoptimizer'); await M.ready; M.useExperimentalFeatures = true;
+const b = fs.readFileSync(process.argv[2]), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); let o = 0; const u = n => { const a = new Uint32Array(ab, o, n); o += 4 * n; return a; }, f = n => { const a = new Float32Array(ab, o, n); o += 4 * n; return a; };
+const [N, T, E, H] = u(4), hedef = u(H), ag = Array.from(f(E)), poz = f(N * 3), ek = f(N * E), kil = new Uint8Array(ab, o, N); o += Math.ceil(N / 4) * 4; let ind = u(T * 3).slice(); const cik = [];
+for (const h of hedef) { let [r, hata] = M.simplifyWithAttributes(ind, poz, 3, ek, E, ag, kil, h * 3, 1e3, ['Prune', 'Regularize']); if (r.length < h * 2.4) [r, hata] = M.simplifyWithAttributes(ind, poz, 3, ek, E, ag, kil, h * 3, 1e3, []); if (r.length > h * 3.3) [r, hata] = M.simplifySloppy(ind, poz, 3, null, h * 3, 1e3); console.log(h, r.length / 3, 'hata', hata.toFixed(4)); ind = r; cik.push(r.length, r); }
+fs.writeFileSync(process.argv[3], Buffer.concat(cik.map(c => typeof c === 'number' ? Buffer.from(new Uint32Array([c]).buffer) : Buffer.from(c.buffer, c.byteOffset, c.byteLength))));

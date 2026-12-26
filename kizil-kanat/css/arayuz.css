@@ -30,7 +30,7 @@ body{position:fixed;inset:0}
 /* ---- açılış ve başlık ---- */
 .acl{position:absolute;inset:0;overflow:hidden;pointer-events:auto;transition:opacity .9s;--ax:calc(var(--gl) + 5.6*var(--vw))}
 .acl.gitti{opacity:0;pointer-events:none}
-.acl .rsm{position:absolute;inset:0;background:#3b2a22 center/cover no-repeat;background-image:/* KAPAK */url(data:image/webp;base64,UklGRowBAABXRUJQVlA4IIABAABQCQCdASo4ABcAPrFUoEwnJSMiKBgKqOAWCWIAsR9VjChxcXWNfMH/4XZi8GsmkA1cREJlEy2taMRnmbP3orXfXOfczft3K9kb8Z0t/NeBBmlrMAD++nfcC8ZzM0k2o6OzWde5+VeKDoWy0j7Bfam1KlB8yjItTZ99jHdYgR56JwyzbBe4q0KjtwxXXVqSTevoV+wYiQ7fn7nBuJ/MMcNBPkv7Y4rt+n9rXqstNyKUr69awmDW1NBUwZzMKXH/CJ1Pkt7bOI/AwA/ge2s1OhyP5SuFTRIIJvvexW0roB6mPTt1bwpjkTqxPr2EATetmT51JGM6XXz4Ld/H4lG37KyqmAbwYyHQZf0zE5i7+lbrXN3Jdn0imiNbcJAxrGEIfO4IoKdsCjrtZnJ2Ssht0HuXTMnAlHhHNeAxaNwkf4h7Qw5Z4+AZxBTFUmyQVeyIWk3wdIIBgUlsZJQBGPiTODpWnLpXfrKpymRn6Dg6SXo74pTuIhpq7OYn2UHWGh6gAAA=)/* KAPAK SONU */;transition:opacity 1.5s .15s}
+.acl .rsm{position:absolute;inset:0;background:#3b2a22 center/cover no-repeat;background-image:/* KAPAK */url(data:image/webp;base64,UklGRqABAABXRUJQVlA4IJQBAADQCQCdASo4ABcAPrFSoEynJKMiKBgKqOAWCUAYbO2ozwLXzKYsdWS3xchuTwOgjloXHpJb1uMAChqbxJR3mHoPprABfcsDRjQQ0l4WfJK3ORdW8yDYSMgA/vqTsZxSZHGd7Q71mRJdzbtq9Qf9TftctSrf0up9CXTTraYMATlq2znvDQ0rV/kQRU9bzdiLD/USe+f03DYLXh8TaVOx2fVtk8bjWxJq6WlNaDDeBEKFhtL5Cq5bLyXW71yjhhN5UISI0FZhoW73qpQd83Q9L6EYcjHjW+BdHl4vDrbWF7QnmT5fud1n+RiwgkO1kG8pXO5lOkd3wDf9JSr3mp35T5+ls8tH3qrOELYLohFPVkwmfaRuF2wQW+fV1tRJkHHhPIUm/zGoISZNDXfMK1zaLQv6nkAnfsY9P2ndW4D0ToZSLGel4Tn17dnlYYAy26xwEN2iBIarTIPEXgQ+Wpf8UEBNeu5HGUcb8yTDyGS9WQufAb8ovnCmntqhYCDxPok84RXtL3UGZIekDBnn22sEZIfwAAAAAA==)/* KAPAK SONU */;transition:opacity 1.5s .15s}
 .acl .rsm i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .6s}.acl .rsm i.var{opacity:1}
 .acl.hazir .rsm{opacity:0}
 .acl.tasiniyor{pointer-events:none}.acl.tasiniyor .alt,.acl.tasiniyor .glg,.acl.tasiniyor .rsm{opacity:0;transition:opacity .45s}.acl .lg{transform-origin:0 0}.acl.tasiniyor .lg{transition:transform .62s cubic-bezier(.35,.05,.2,1)}
@@ -245,7 +245,7 @@ body{position:fixed;inset:0}
 .e_soru .sut{max-width:26em}.e_soru p{font-size:1.45em;line-height:1.28;margin-bottom:.6em!important;text-wrap:balance}.e_kopma p{margin:.4em 0 .7em!important}
 /* alçak (basik) ve dar telefonlar */
 .basik .ek header{height:2.7em}.basik .e_yuva section{margin-top:.3em}.basik .e_yuva h4{margin-bottom:.2em!important}.basik .gb{height:2.6em;margin-top:.3em}.basik .yv{gap:1.2em}.basik .yv svg{width:1.35em;height:1.6em}.basik .yv div{gap:.1em}
-.dar .ayr{column-gap:1.8em}.dar .st{grid-template-columns:6.3em minmax(0,1fr)}.dar .dil{gap:0;margin-left:-.42em;font-size:.95em}#arayuz .dar .dil button{padding:0 .42em}.dar .dil button::after{left:.42em;right:.42em}
+.dar .ayr{column-gap:1.8em}.dar .st{grid-template-columns:6.3em minmax(0,1fr)}.dar:not(.dik) .st:nth-child(even){grid-template-columns:6.9em minmax(0,1fr)}.dar .dil{gap:0;margin-left:-.42em;font-size:.95em}#arayuz .dar .dil button{padding:0 .42em}.dar .dil button::after{left:.42em;right:.42em}
 .basik .e_mola h2{font-size:1.95em}.basik .mam{margin-bottom:.35em!important}.basik .e_mola .b.bir{min-height:3.1em}
 /* dik ekran */
 .mnu.dik .p1{background:linear-gradient(0deg,rgba(var(--is),.84),rgba(var(--is),.5) 55%,rgba(var(--is),.1))}

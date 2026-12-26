@@ -7,9 +7,9 @@ import os, re, sys, json, gzip, base64, hashlib, shutil, fnmatch, concurrent.fut
 from PIL import Image
 K = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); V, Y = K + '/veri/', K + '/yayin/'; ON = '/tmp/claude-0/s/783266936784/scratchpad/ej/yayin_onbellek/'; Image.MAX_IMAGE_PIXELS = None
 RENK = lambda a: a.endswith('_renk') or a.startswith('gok_') and not a.endswith('_k')
-KALITE = [('gok_*', 90), ('ejder_*renk*', 90), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
+KALITE = [('gok_*_k', 88), ('gok_*', 95), ('ejder_*renk*', 90), ('yapi_doku_*', 74), ('yapi_kir', 74), ('*_renk', 84), ('*normal*', 88), ('*', 86)]  # ilk uyan
 BUYUK = {}  # ad deseni -> en büyük en (piksel): yayında küçültülecekler
-ATLA = []   # yayına girmeyecek veri dosyaları (desen)
+ATLA = ['gok_ayaz*', 'gok_firtina*', 'gok_kul*', 'gok_sis*', 'su_lav*']   # yayına girmeyecek veri dosyaları (desen): açılmamış haritaların gökleri
 kal = lambda a: next(q for d, q in KALITE if fnmatch.fnmatch(a, d))
 def resim(ad):
     p = V + ad + '.png'; enb = next((v for d, v in BUYUK.items() if fnmatch.fnmatch(ad, d)), 0); h = hashlib.sha1(open(p, 'rb').read() + f'{kal(ad)} {enb} 2'.encode()).hexdigest()[:16]; on = ON + h

@@ -87,7 +87,7 @@ def _filigran(F, nv):
 
 def sekiz(N):
     """birim yön -> sekizyüzlü kod (i1 çift); gölgelendiricideki sekizAc ile açılır (z ekseni = y yukarı olacak biçimde döndürülmüş: x, z, y)"""
-    v = N[:, [0, 2, 1]]; v = v / np.abs(v).sum(1)[:, None]; e = v[:, :2].copy(); a = v[:, 2] < 0; e[a] = (1 - np.abs(v[a][:, [1, 0]])) * np.where(v[a][:, :2] >= 0, 1, -1); return np.clip(np.round(e * 127), -127, 127).astype('i1')
+    N = np.where(np.abs(N).sum(1)[:, None] < 1e-6, [[0., 1., 0.]], N); v = N[:, [0, 2, 1]]; v = v / np.abs(v).sum(1)[:, None]; e = v[:, :2].copy(); a = v[:, 2] < 0; e[a] = (1 - np.abs(v[a][:, [1, 0]])) * np.where(v[a][:, :2] >= 0, 1, -1); return np.clip(np.round(e * 127), -127, 127).astype('i1')
 
 def pisir(P, N, I, g, uzak_en=45., n_ao=48, tohum=3):
     """göğe açıklık (kosinüs ağırlıklı), güneş (bütün engeller) ve güneş (yalnız uzak engeller) 0-1"""
@@ -136,12 +136,9 @@ def alanlar(ad):
     from bak3b import Isin
     from yayin import orman, yerler_yaz
     t0 = time.time(); m = harita(ad); Z = np.load(f'{CALISMA}/{ad}_ag0.npz'); P, F, A = Z['P'].astype('f8'), Z['F'], Z['A']; F = F[(A[F, 4] <= 0).all(1)] if A.shape[1] > 4 else F; I = Isin(P, F); H = np.load(f'{CALISMA}/{ad}_h.npy').astype('f4'); n = 1024; c, d = izgara(n); X, Zz = np.meshgrid(c, c); o = np.stack([X.ravel(), np.full(n * n, 1500.), Zz.ravel()], 1); q = I.tam(o, np.tile([0, -1., 0], (n * n, 1))); h = np.where(q['primID'] < 0, ornek(H, X, Zz).ravel(), 1500 - q['tfar']).reshape(n, n).astype('f4'); fark = h - H.reshape(n, 2, n, 2).mean((1, 3)); print('ağ - alan farkı: ort', float(fark.mean()), 'yüzde 1/99', np.percentile(fark, [1, 99]), round(time.time() - t0, 1)); np.save(f'{CALISMA}/{ad}_h1024.npy', h)
-    O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); K = orman(m, H, m['yerler']); K = np.round(K / 17.) * 17; from sekil import kaba; sk = kaba(m); sd = np.concatenate([q[2].ravel() for q in sk]) if sk else np.zeros(1, 'i1')
+    O = gaussian_filter(acik(np.maximum(h, 0), d), .8).reshape(512, 2, 512, 2).mean((1, 3)); es = json.load(open(f'{VERI}/harita_{ad}.json')) if os.path.exists(f'{VERI}/harita_{ad}.json') else {}; K = orman(m, H, m['yerler'], yollar=[q['yol'] for q in es.get('selale', [])]); K = np.round(K / 17.) * 17; from sekil import kaba; sk = kaba(m); sd = np.concatenate([q[2].ravel() for q in sk]) if sk else np.zeros(1, 'i1')
     kkv.yaz(f'{VERI}/arazi_{ad}.kkv', dict(ad=ad, n=n, adim=d, yari=YARI, olcek=1 / 16, sekil=[dict(lo=q[0].tolist(), n=q[1].tolist()) for q in sk], sekilAdim=2, sekilOlcek=.25), fark=('yer', 'acik', 'orman', 'sekil'), sekil=sd, yer=np.round(h * 16).clip(-32767, 32767).astype('i2'), acik=(np.round(O.clip(0, 1) * 85) * 3).astype('u1'), orman=K.clip(0, 255).astype('u1'))
-    es = {}
-    try: es = json.load(open(f'{VERI}/harita_{ad}.json'))
-    except Exception: pass
-    yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}); b = open(f'{VERI}/arazi_{ad}.kkv', 'rb').read(); print('alanlar gzip KB', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's')
+    yerler_yaz(ad, m, H, {k: es[k] for k in ('selale', 'dere', 'kaya') if k in es}, es.get('yer')); b = open(f'{VERI}/arazi_{ad}.kkv', 'rb').read(); print('alanlar gzip KB', len(gzip.compress(b, 9)) // 1024, round(time.time() - t0, 1), 's')
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ne = sys.argv[2] if len(sys.argv) > 2 else 'hepsi'
     if ne in ('alan', 'hepsi'): alanlar(sys.argv[1])

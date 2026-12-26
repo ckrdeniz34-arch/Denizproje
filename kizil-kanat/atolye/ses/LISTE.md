@@ -45,10 +45,11 @@ Sum about 1,230 credits.
 | new balance of a piece without playing it again | table `PAY` in `yap_muzik.py`, then `$PY yap_muzik.py --usta <piece>` |
 | pack effect strips to `ses/*.mp3` + `ses/ses.json` | `$PY paketle.py [strip ...]` |
 | cut music into bar-long mp3 slices | `$PY paketle_muzik.py [piece ...]` |
-| test in Chrome | `node dene_ses.cjs hepsi out.wav` (every sound once), `savas out.wav --sn 45` (scripted battle, offline), `canli` (unlock, interruption, pause, limits) |
+| test in Chrome | `node dene_ses.cjs hepsi out.wav` (every sound once), `savas out.wav --sn 45` (scripted battle, offline), `muzik out.wav` (all pieces and cross-fades), `uzun out.wav --sn 330` (track end, re-ordered loop), `canli` (unlock, interruption, pause, limits) |
+| hear a real mission | `node oyun_gunlugu.js log.json --usta orta --tohum 3` (the bot plays the mission in node, every sound request is logged), then `node dene_ses.cjs oyun out.wav --gunluk log.json --bas 108 --sn 75` |
 | measure a recording | `$PY olc_kayit.py out.wav picture.png` |
 
-Nobody has listened to any of this: takes and recipes were judged by loudness (K-weighted, also through a phone-speaker filter), spectrum, onset, tail, loop seam, clicks, and by YAMNet, a public sound classifier used as "ears" (roars score Roar .4-.96, wing beats Whoosh .4-.74, explosions Explosion .5-.6, shouts Yell/Shout .2-.5).
+Nobody has listened to any of this: takes and recipes were judged by loudness (K-weighted, also through a phone-speaker filter), spectrum, onset, tail, loop seam, clicks, and by YAMNet, a public sound classifier used as "ears" (roars score Roar .4-.96, wing beats Whoosh .67-.74, explosions Explosion .5-.6, shouts Yell/Shout .3-.6, water skim Water/Stream .7, crank Ratchet .3-.7, sizzle Sizzle .67). Where a recipe has long number lists, they were found by a random search against that classifier.
 
 ## Music (all own notes, key of D, bar 3.43 s = 70 beats, battle drums at double time, so every piece can cross-fade on the beat)
 Theme "Kanat" in 3+3+2: D A G / Bb A F / G F Eb / D. Instruments: VSCO 2 CE samples; the duduk is made from clarinet, oboe and bassoon samples with gliding pitch; choir, frame drum and war drum are synthesised.
@@ -58,6 +59,6 @@ Theme "Kanat" in 3+3+2: D A G / Bb A F / G F Eb / D. Instruments: VSCO 2 CE samp
 | baslik | 24 (82 s, loops) | title, nest menu |
 | sakin | 32 (110 s; with re-ordered slices 247 s before it repeats) | flight, exploration |
 | savas | 32 (110 s; 206 s re-ordered) | battle, comes in and leaves by itself |
-| patron | 28 (96 s; re-ordered longer) | boss, triplet march |
+| patron | 28 (96 s; 178 s re-ordered) | boss, triplet march |
 | zafer | 9 (31 s, once, then sakin) | victory, egg |
 | huzun | 12 (41 s, loops) | opening, sorrow |

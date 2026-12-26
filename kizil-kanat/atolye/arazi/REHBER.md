@@ -9,13 +9,13 @@ Python: `PY=/tmp/claude-0/s/783266936784/scratchpad/kd/bl/bin/python` (numpy, sc
 | 1 real elevation | `v/bin/python -I kaynak.py AD` (`yakin`, `uzak`) | scratch `ham/` | 2 min |
 | 2 heights at 2 m, plan picture | `$PY yukseklik.py AD` then look at `<ad>_plan.png` | scratch | 15 s |
 | 3 heights at 1 m | `$PY yukseklik.py AD --n 4096` | scratch | 60 s |
-| 4 rock surface, 256 tiles | `$PY ag.py AD parca` | scratch `<ad>_agham.npz` | 5-10 min |
+| 4 rock surface, 256 tiles | `$PY ag.py AD parca` (`parca 5 11`: only these rows, row = (z + 2048) / 256) | scratch `<ad>_satir*.npz` | 4-8 min |
 | 5 weld, arch, three levels | `$PY ag.py AD birlestir` | scratch `<ad>_ag0-2.npz` | 40 s |
 | 6 far mountains | `$PY uzak.py AD` | `veri/arazi_<ad>_uzak.kkv` | 10 s |
 | 7 bake and pack | `$PY paket.py AD` (`alan`: only heights, `ag`: only mesh) | `veri/arazi_<ad>.kkv`, `_ag.kkv`, `harita_<ad>.json` | 60 s |
 | 8 colours and layers | `$PY boya.py AD` | `veri/arazi_<ad>_renk.png`, `_katman.png` | 15 s |
 | 9 rocks, waterfalls | `$PY yerlestir.py AD` | `veri/arazi_<ad>_kaya.kkv`, `harita_<ad>.json` (`selale`) | 10 s |
-Shared by all maps, only when the look of the material itself changes: `doku.py [layer ...]` (six ground layers), `tas.py` (twelve hero rocks). After a change of colours, forest or sites repeat from 7; after a change of `isler` repeat from 2.
+Shared by all maps, only when the look of the material itself changes: `doku.py [layer ...]` (six ground layers), `tas.py` (twelve hero rocks). Order matters: 8 reads the forest map of 7, 9 reads the mesh of 5 and the layers of 8, 7 reads the waterfall paths of 9 (no trees in the creek), so run 7 `alan` once more at the end. After a change of colours or forest repeat from 7 `alan`; after a change of `isler` or sites repeat from 2 (rows of the changed place only).
 
 ## The map file
 - `kaynak`: USGS project, UTM zone, 10 km tiles, window in metres, sampling. Search projects with `https://prd-tnm.s3.amazonaws.com/?list-type=2&prefix=StagedProducts/Elevation/1m/Projects/&delimiter=/`; the file names give the tile (x25y421 = easting 250-260 km, northing 4200-4210 km). Look at a hillshade of the overview before choosing.
@@ -24,7 +24,7 @@ Shared by all maps, only when the look of the material itself changes: `doku.py 
   - `gunesli` lowers whatever stands between the target circles and the sun (`hedef` [x, z, y, radius], `pay` degrees). Use it first: a golden map lives from where the light falls.
   - `gol` turns a flat hydro surface into a lake bed; `carpan` scales heights in an ellipse; `dik` makes a slope into a wall (`alt`, `ust`, `k` 1.5-11); `dolgu` closes narrow gullies; `yatak` digs a stream bed along points.
   - `duz` flat place (en x boy at height y, `egimli` = total fall towards the front, `gecis` blend width); `yuksel` promontory, delta, island (`yan` side width, `rampa` front slope, `doku` = where to borrow real rock detail); `raf` ledge in a wall.
-- `yerler`: sites for the game (`yon` in degrees here, radians in the published file; front = where it looks). `zemin` [grass, needles, rubble] paints the place, `en` and `boy` keep rocks, trees and rock displacement away.
+- `yerler`: sites for the game (`yon` in degrees here, radians in the published file; front = where it looks). `zemin` [grass, needles, rubble] paints the place, `en` and `boy` keep rocks, trees and rock displacement away; `pay` widens that protected box (use it when the place ends at a cliff edge), `gecis` is how fast the rock structure returns, `yol` the length of the free path in front, `bos` extra distance for trees.
 - `sekiller`: things a height field cannot hold: `kemer` (arch) and `sutun` (stack). They join the terrain mesh, so level of detail, baking, shadow and mirror come free; the game gets a coarse distance grid for collisions.
 - `selaleler`: a point near the lip and the direction of the fall; the lip, the free fall and the way down are found on the mesh, `kilavuz` gives the bed by hand.
 - Optional: `ucgen` (triangles per level, default 400 000 / 100 000 / 24 000), `kaya_ayar` (index: value, see `AYAR` in yuzey.py), `boya` (`renk` palette, `toprak_egim`, `cayir_kot`), `orman`, `kayalar` (rock rules, see VARSAYILAN in yerlestir.py), `oyun`: copied into the published JSON and read by `js/13-arazi.js`: `kaya` {`renk`, `renk2` wall colours, `agac` far forest, `ust` [r, g, b, amount] moss or snow on top of loose rocks; all linear light}, `doku` {slot: layer} to use another picture in one of the six slots `duvar kaya moloz orman ot kum` (for example `{"ot": "kar"}`; add a function `k_kar` to doku.py), `karo` {slot: [tile size m, normal strength, roughness]}.
@@ -36,4 +36,5 @@ Material: `renk` holds the true colour from above, the six grey layers add brigh
 ## Checks before you say done
 - `<ad>_plan.png`: numbers at the sites, light on the water, no straight edges. Then pictures in the game: `python3 kolaj.py AD out.png [--bitki] [camera or site ...]` puts any number of cameras on one sheet; look from 15-60 m height at every site, against the sun and with it, and from the start.
 - Triangles in `KK.C.sayac` below 220 000 for the terrain, `arazi_<ad>*` below 4.5 MB after gzip.
-- `node atolye/arazi/sina.cjs AD` (queries, collision, memory after load and unload).
+- `node atolye/arazi/sina.cjs AD` (flat sites, rays, collision, arch opening, memory after load and unload, triangles, holes in the surface): must end with `sorgular temiz`, `delik: []`, `hatalar: []`.
+- Never edit the published JSON by hand: it is written by 7 and 9.

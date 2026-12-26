@@ -15,8 +15,11 @@ def _alan(x, y, z, L, tur, t):
             a, b, kal, tep, se, sg = o[3], o[4], o[5], o[6], o[7], o[8]; wy = y + 3.2 * fbm3(u / 17, y / 21, v / 15, 2, t); wu = u + 3.0 * fbm3(u / 19, y / 26, v / 17, 2, t + 5)
             ust = tep * (1.04 - .10 * _ss(-.6, .2, wu / a) - .12 * _ss(.2, 1.1, wu / a) - .30 * _ss(.9, 1.9, wu / a)) + 4.2 * g3(wu / 13., 1.7, v / 19, t + 9) + 2.2 * g3(wu / 5.5, 4.2, v / 9, t + 10) - .0085 * max(abs(wu + 9) - 10, 0.) ** 2; ustd = (wy - ust) * .8; e = kal * (.5 + .22 * (1 - _ss(0., tep, wy)) + .10 * _ss(.9, 1.5, -wu / a)); yan = abs(v + 2.2 * g3(u / 23, y / 31, 3.3, t + 7)) - e
             uc = max(-(wu + a + se), wu - a - sg) + .10 * (wy - 6); g = max(ustd, max(yan, uc)); q = ((abs(wu) / a) ** 2.5 + (max(wy - 7., 0.) / (b - 7.)) ** 2.2); ac = (q ** .42 - 1) * a * .82; ac = min(ac, 60.); dl = max(g, -ac) if abs(g + ac) > 6 else max(g, -ac) + (6 - abs(g + ac)) ** 2 / 24
-        else:  # sütun: r h eğik
-            r, h, eg = o[3], o[4], o[5]; wy = y + 2.5 * fbm3(u / 13, y / 17, v / 13, 2, t); k = max(wy, 0.) / h; du = u - eg * wy; rr = r * (1.25 - .72 * k ** 1.25) * (1 + .22 * g3(u / 9, y / 26, v / 9, t + 3)); dl = max((math.sqrt(du * du + v * v * 1.15) - rr) * .92, (wy - h) * .7)
+        else:  # sütun: r h eğik. Üç yapışık kaya direği: ana gövde ve dibindeki iki alçak omuz
+            r, h, eg = o[3], o[4], o[5]; wy = y + 2.5 * fbm3(u / 13, y / 17, v / 13, 2, t); dl = 1e9
+            for e in range(3):
+                q = _h3(e, 1, i, t); a = 2.1 * e + 1.7 * q; uz = 0. if e == 0 else r * (.72 + .35 * q); hh = h * (1. if e == 0 else .68 - .22 * e + .10 * q); rr0 = r * (1. if e == 0 else .72 - .12 * e); k = max(wy, 0.) / hh; du = u - eg * wy - math.cos(a) * uz; dv = v - math.sin(a) * uz; c1 = math.cos(a * 1.7); s1 = math.sin(a * 1.7); p1 = du * c1 + dv * s1; p2 = -du * s1 + dv * c1
+                rr = rr0 * (1.22 - .50 * k ** 1.5) * (1 + .30 * g3(du / 7, y / 21, dv / 7, t + 3 + e)); yu = max((abs(p1) ** 3.2 + abs(p2 * 1.16) ** 3.2) ** (1 / 3.2) - rr, (wy + .55 * p1 + 2.5 * g3(p1 / 4, 3.3, p2 / 4, t + 6 + e) - hh) * .7); dl = _yb(dl, yu, 1.6) if e else yu
         d = min(d, dl)
     return d
 @nb.njit(cache=True, parallel=True)

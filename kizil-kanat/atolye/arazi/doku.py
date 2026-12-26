@@ -126,7 +126,8 @@ def yaz(ad, h, luma, L, n=1024, egim=1., oyuk=None, oyuk_k=1., bilgi=''):
     N = h.shape[0]; k = N // n; px = L / N; gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * px) * egim; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * px) * egim; z = 1 / np.sqrt(1 + gx * gx + gy * gy); nx, ny = -gx * z, -gy * z
     a = ao_h(h.astype('f4'), px) if oyuk is None else oyuk; a = np.clip(1 - (1 - a) * oyuk_k, 0, 1)
     kuc = lambda q: q.reshape(n, k, n, k).mean((1, 3)) if k > 1 else q
-    p = [np.clip(kuc(luma), 0, 1) ** (1 / 2.2), kuc(nx) * .5 + .5, kuc(ny) * .5 + .5, kuc(a)]; im = np.concatenate([np.concatenate(p[:2], 1), np.concatenate(p[2:], 1)], 0); Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype('u1')).save(f'{VERI}/arazi_doku_{ad}.png')
+    s = .75 if ad == 'duvar' else 1.; f = lambda q, g: gaussian_filter(q, g * s, mode='wrap'); p = [f(np.clip(kuc(luma), 0, 1) ** (1 / 2.2), .38), f(kuc(nx), .55) * .5 + .5, f(kuc(ny), .55) * .5 + .5, f(kuc(a), .55)];  # hafif yumuşatma: gözle görülmez, inen boyu dörtte bir küçültür
+    im = np.concatenate([np.concatenate(p[:2], 1), np.concatenate(p[2:], 1)], 0); Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype('u1')).save(f'{VERI}/arazi_doku_{ad}.png')
     # göz denetimi: güneşli önizleme, 2 x 2 döşenmiş
     g = np.array([.62, -.52, .42]); g /= np.linalg.norm(g); l = np.clip(kuc(nx) * g[0] + kuc(ny) * g[1] + kuc(z) * g[2], 0, 1); c = kuc(luma) * (l * 2.6 + .55 * kuc(a) ** 1.5); c = c / (1 + .35 * c); o = (np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype('u1'); Image.fromarray(np.tile(o, (2, 2))).resize((1024, 1024), Image.LANCZOS).save(f'{CALISMA}/doku_{ad}.png'); Image.fromarray(o).save(f'{CALISMA}/doku_{ad}_1.png'); print(ad, 'luma', round(float(luma.mean()), 3), 'eğim', round(float(np.hypot(gx, gy).mean()), 3), 'oyuk', round(float(a.mean()), 3), bilgi, flush=True)
 

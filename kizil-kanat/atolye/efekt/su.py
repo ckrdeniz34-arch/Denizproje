@@ -39,10 +39,12 @@ def sac(X, Y, L, W, R, I, ag):  # örnekleri resme yay. ag: komşu örneklerin a
         for j in range(m):
             w = W[i, j]
             if w <= 0: continue
-            x = X[i, j]; y = Y[i, j]; k = 1; dx = 0.; dy = 0.
-            if ag and j + 1 < m:
-                dx = X[i, j + 1] - x; dy = Y[i, j + 1] - y; k = min(int(math.sqrt(dx * dx + dy * dy) / .9) + 1, 24)
-            for q in range(k): f = q / k; _nokta(I, x + dx * f, y + dy * f, R[i, j], w / k if k > 1 and 0 else w, L[i, j])
+            x = X[i, j]; y = Y[i, j]; k = 1; k2 = 1; dx = 0.; dy = 0.; ex = 0.; ey = 0.
+            if ag and j + 1 < m: dx = X[i, j + 1] - x; dy = Y[i, j + 1] - y; k = min(int(math.sqrt(dx * dx + dy * dy) / .9) + 1, 24)
+            if ag and i + 1 < n and W[i + 1, j] > 0: ex = X[i + 1, j] - x; ey = Y[i + 1, j] - y; k2 = min(int(math.sqrt(ex * ex + ey * ey) / 1.1) + 1, 8)
+            for q in range(k):
+                f = q / k
+                for g in range(k2): h = g / k2; _nokta(I, x + dx * f + ex * h, y + dy * f + ey * h, R[i, j], w / k2, L[i, j])
 
 yum = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 class Perde:  # tek su perdesi. kon(u, s): çıkış yeri (.., 3), hız (.., 3)
@@ -56,7 +58,7 @@ class Perde:  # tek su perdesi. kon(u, s): çıkış yeri (.., 3), hız (.., 3)
     def ciz(p, t, I, bak, boy, g, k):
         X = p.yer(t, g, k); a = np.gradient(X, axis=0) * len(p.u) / p.cu; b = np.gradient(X, axis=1) * len(p.s) / p.cs; ua = np.sqrt((a ** 2).sum(-1)) * boy; ub = np.sqrt((b ** 2).sum(-1)) * boy; c = np.cross(a, b); al = np.sqrt((c ** 2).sum(-1)) * boy * boy + 1e-6  # al: bir hücrenin ekrandaki alanı (piksel²)
         x, y = bak(X, boy); en = np.sqrt(al); d = p.d2 * np.minimum(ua, ub)  # tele uzaklık (piksel), dar yönde
-        ro = np.clip((t - p.del0) / .16, 0, 1) ** .7 * .95; film = (p.d1 > ro) * np.clip(260. / al, .0, 1.) * .55  # delinmemiş ince zar
+        ro = np.clip((t - p.del0) / .20, 0, 1) ** .7 * 1.3; film = np.clip((p.d1 - ro) * 7, 0, 1) * np.clip(330. / al, .0, 1.) * .6  # delinmemiş ince zar
         kr = (.70 + 1.1 * p.inc ** 3) * p.tel * boy / 512. * (1 + .9 * p.S ** 3); kop = yum(.12 + .22 * p.par, .50 + .40 * p.par, t); var = yum(-.35, .35, p.boncuk + 2.5 - 3.5 * kop); kr = kr * (1 - .35 * kop); tel = np.clip(1.6 - d / kr, 0, 1) * var; uc = yum(.90, .99, p.S) * (1 - yum(.35, .95, t)) * .8  # telin kalınlığı, kopması; üst kenarın kalın dudağı
         ku = np.maximum(np.maximum(film, tel), uc * (p.d1 > ro * .6)) * yum(-.02, .015, X[..., 1]); adim = np.maximum(ub / (len(p.s) / p.cs), .9); ey = al / (len(p.u) / p.cu * len(p.s) / p.cs) * np.minimum(1, .9 / adim)  # bir noktaya düşen piksel² (gerilen yol ara noktalarla dolar)
         w = np.where(ku > .02, ku * np.clip(ey, .02, 3.) * 1.25, 0); n = c / (np.sqrt((c ** 2).sum(-1, keepdims=True)) + 1e-9); par = np.abs(n[..., 2] * .5 + n[..., 1] * .5); L = (.34 + .56 * yum(0., .30, X[..., 1])) * (.55 + .65 * p.inc) + .75 * par ** 7 * (tel > .3) + .25 * uc; R = np.clip(np.sqrt(np.clip(ey, .3, 9.)) * .9, .75, 2.4)

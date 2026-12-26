@@ -14,3 +14,4 @@
 - İnsan gövdelerinin çıplak kalıbı (askerler, köylüler; üstündeki giysi, zırh, silah, doku kendi yontumuz): MakeHuman temel ağı ve biçim hedefleri, CC0 1.0. Kan ve Dolunay'daki kopyadan (atolye/birlik/mh.py)
 - İnsan hareketlerinin bir bölümü (yürüme, koşu, düşüşler): Mesh2Motion insan klipleri, CC0 1.0. Kan ve Dolunay'daki kopyadan, yeniden biçimlendirildi (atolye/birlik/klipler.py); nişan, atış, kürek, çıkrık, pençede çırpınma ve bütün hayvan hareketleri kendi üretimimiz
 - Yapı modelleri, dokuları ve yıkılma izleri: kendi üretimimiz (atolye/yapi/), dış kaynak yok
+- Alev, patlama, duman, toz ve su sıçraması filmleri: kendi benzetimimiz (atolye/efekt/), dış kaynak yok

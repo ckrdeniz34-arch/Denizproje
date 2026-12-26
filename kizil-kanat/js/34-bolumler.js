@@ -55,7 +55,7 @@
   const oturt = (L, Y, K, ad, yedek) => { if (K && K[ad] && K[ad].yapilar && K[ad].yapilar.length && KK.Yapi.yerlestir) {
       const p = Y[ad], k = K[ad], q = k.kafes; KK.Yapi.yerlestir(L, p, k); if (q) L.kafes = koy(p, q.sag, q.ileri, q.don || 0, { y: p.y + (q.dy || 0) }); // yumurtanın kafesi
       const t = KK.Yapi.turler && KK.Yapi.turler.mangal, a = t && t.b && t.b.isaret || [0, 1.55, 0, .45]; // ateşin yeri mangalın kendi verisinden
-      for (const m of k.yapilar) if (m.tur === 'mangal') { const n = yer(p, m.sag, m.ileri, 0); L.mangallar.push({ x: n.x, y: (m.zemin ? KK.Arazi.yuk(n.x, n.z) : p.y) + (m.dy || 0) + a[1], z: n.z, r: a[3] * 1.35, alarm: ad === 'kale' }); }
+      for (const m of k.yapilar) if (m.tur === 'mangal') { const n = yer(p, m.sag, m.ileri, 0); L.mangallar.push({ x: n.x, y: (m.zemin ? KK.Arazi.yuk(n.x, n.z) : p.y) + (m.dy || 0) + a[1], z: n.z, r: a[3] * (ad === 'kale' ? 3.2 : 1.35), alarm: ad === 'kale' }); }
     } else yedek(); };
 
   /* ==================== ALTIN GÖL ==================== */

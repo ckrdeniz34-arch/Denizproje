@@ -1,5 +1,5 @@
 """Arazinin çizim ağı: 1 m yüzey ağı + kaya yer değiştirmesi -> parça parça ön sadeleştirme -> bütün harita kaynatılır -> üç ayrıntı düzeyi -> ham sonuç CALISMA/<ad>_ag<l>.npz
-Kullanım: python ag.py gol [parca|birlestir|hepsi]   (önce yukseklik.py gol --n 4096)"""
+Kullanım: python ag.py gol [parca [satır ...]|birlestir|hepsi]   (önce yukseklik.py gol --n 4096)"""
 import sys, time, os
 from yuzey import *
 from sadelestir import sadelestir, kose_alan
@@ -16,11 +16,11 @@ def koru_haritasi(m, n=2048):
     c, _ = izgara(n); X, Z = np.meshgrid(c, c); w = np.ones((n, n), 'f8')
     for a, y in m['yerler'].items():
         if not y.get('en') or a in m.get('koruma_yok', []): continue
-        t = math.radians(y.get('yon', 0)); dx, dz = X - y['x'], Z - y['z']; U, V = dx * math.cos(t) + dz * math.sin(t), dx * math.sin(t) - dz * math.cos(t); q = np.hypot(np.maximum(np.abs(U) - y['en'] / 2, 0), np.maximum(np.abs(V) - y['boy'] / 2, 0)); w = np.minimum(w, smooth(1.5, y.get('gecis', 13), q))
+        t = math.radians(y.get('yon', 0)); dx, dz = X - y['x'], Z - y['z']; U, V = dx * math.cos(t) + dz * math.sin(t), dx * math.sin(t) - dz * math.cos(t); p = y.get('pay', 0); q = np.hypot(np.maximum(np.abs(U) - y['en'] / 2 - p, 0), np.maximum(np.abs(V) - y['boy'] / 2 - p, 0)); w = np.minimum(w, smooth(1.5, y.get('gecis', 13), q))
     return w
 class Kur:
     def __init__(s, ad):
-        s.ad = ad; s.m = harita(ad); s.H = np.load(f'{CALISMA}/{ad}_h4096.npy').astype('f8'); g1, g2 = np.gradient(gaussian_filter(s.H, 3.)); w = gaussian_filter(1 - smooth(.55, .8, 1 / np.sqrt(1 + g1 * g1 + g2 * g2)), 3.); s.H = s.H + (gaussian_filter(s.H, 4.) - s.H) * w  # dik yerde veri gürültüsü dikey çizgi yapar: sil, yerine kaya biçimi gelir
+        s.ad = ad; s.m = harita(ad); s.H = np.load(f'{CALISMA}/{ad}_h4096.npy').astype('f8'); g1, g2 = np.gradient(gaussian_filter(s.H, 3.)); w = gaussian_filter(1 - smooth(.55, .8, 1 / np.sqrt(1 + g1 * g1 + g2 * g2)), 3.); K = koru_haritasi(s.m); w = w * K.repeat(2, 0).repeat(2, 1); s.H = s.H + (gaussian_filter(s.H, 4.) - s.H) * w  # dik yerde veri gürültüsü dikey çizgi yapar: sil, yerine kaya biçimi gelir
         H2 = s.H.reshape(2048, 2, 2048, 2).mean((1, 3)); s.Hs = gaussian_filter(s.H, 5.0); Hk = gaussian_filter(H2, 4); s.kem = kemer_yap(H2, Hk, s.m.get('kemer_tohum', 5)); s.KORU = koru_haritasi(s.m); s.KIR = np.zeros((64, 64)); s.W = onem_haritasi(s.m, s.H); s.gz, s.gx = [q.astype('f4') for q in np.gradient(s.Hs)]
         s.o = AYAR.copy(); 
         for i, v in s.m.get('kaya_ayar', {}).items(): s.o[int(i)] = v
@@ -35,16 +35,17 @@ def sekil_kat(m, P, F, A, W):
     """kemer ve sütunlar aynı ağa girer: düzeyler, pişirme, gölge, ayna hepsi bedavaya gelir"""
     from sekil import yap
     A = np.concatenate([A[:, :4], np.zeros((len(A), 1))], 1)  # beşinci sütun: şekle ait alan (yükseklik okunurken atlanır)
-    for p, f in yap(m): f = f.astype('i4'); a = kose_alan(p, f, len(p)); a = np.concatenate([a, a[:, 3:4]], 1); w = np.where(p[:, 1] < -6, .15, 1.15); p, f, a, w, _, _ = sadelestir(p, f, 200, .02, w, np.zeros(len(p), bool), a, 30., 1e-5); P, F, A, W = np.concatenate([P, p]), np.concatenate([F, f + len(P)]), np.concatenate([A, a]), np.concatenate([W, w])
+    for p, f in yap(m): f = f.astype('i4'); a = kose_alan(p, f, len(p)); a = np.concatenate([a, a[:, 3:4]], 1); w = np.where(p[:, 1] < -6, .3, 2.6); p, f, a, w, _, _ = sadelestir(p, f, 200, .02, w, np.zeros(len(p), bool), a, 30., 1e-5); P, F, A, W = np.concatenate([P, p]), np.concatenate([F, f + len(P)]), np.concatenate([A, a]), np.concatenate([W, w])
     return P, F, A, W
 if __name__ == '__main__':
     nb.set_num_threads(int(os.environ.get('CEK', 2))); ad = sys.argv[1]; ne = sys.argv[2] if len(sys.argv) > 2 else 'hepsi'; t0 = time.time()
-    if ne in ('parca', 'hepsi'):
-        ku = Kur(ad); T = 4096 // PB; L = []; print('kur', round(time.time() - t0, 1), flush=True)
-        for ti in range(T):
-            for tj in range(T): L.append(on_sade(ku, ti, tj, .10))
-            print(ti, sum(q[5] for q in L), sum(len(q[1]) for q in L), round(time.time() - t0, 1), 's', flush=True)
-        top = np.cumsum([0] + [len(q[0]) for q in L]); P = np.concatenate([q[0] for q in L]); F = np.concatenate([q[1] + o for q, o in zip(L, top)]); A = np.concatenate([q[2] for q in L]); W = np.concatenate([q[3] for q in L]); kim = np.concatenate([q[4] for q in L])
+    T = 4096 // PB
+    if ne in ('parca', 'hepsi'):  # satır satır saklanır: 'parca 5 11' yalnız o satırları yeniler (satır = (z + 2048) / 256)
+        ku = Kur(ad); print('kur', round(time.time() - t0, 1), flush=True)
+        for ti in ([int(v) for v in sys.argv[3:]] or range(T)):
+            L = [on_sade(ku, ti, tj, .10) for tj in range(T)]; top = np.cumsum([0] + [len(q[0]) for q in L]); np.savez(f'{CALISMA}/{ad}_satir{ti}.npz', P=np.concatenate([q[0] for q in L]), F=np.concatenate([q[1] + o for q, o in zip(L, top)]).astype('i4'), A=np.concatenate([q[2] for q in L]), W=np.concatenate([q[3] for q in L]), kim=np.concatenate([q[4] for q in L])); print(ti, sum(q[5] for q in L), '->', sum(len(q[1]) for q in L), round(time.time() - t0, 1), 's', flush=True)
+    if ne in ('parca', 'kaynat', 'birlestir', 'hepsi'):
+        L = [dict(np.load(f'{CALISMA}/{ad}_satir{ti}.npz')) for ti in range(T)]; top = np.cumsum([0] + [len(q['P']) for q in L]); P, A, W, kim = [np.concatenate([q[a] for q in L]) for a in ('P', 'A', 'W', 'kim')]; F = np.concatenate([q['F'] + o for q, o in zip(L, top)])
         tek = np.where(kim < 0, -1 - np.arange(len(kim)), kim); _, ilk, ters = np.unique(tek, return_index=True, return_inverse=True); P = P[ilk]; W = W[ilk]; A2 = np.zeros((len(ilk), A.shape[1])); np.add.at(A2, ters, A); F = ters[F]; np.savez(f'{CALISMA}/{ad}_agham.npz', P=P, F=F.astype('i4'), A=A2, W=W); print('kaynatıldı', P.shape, F.shape, round(time.time() - t0, 1), flush=True)
     if ne in ('birlestir', 'hepsi'):
         q = np.load(f'{CALISMA}/{ad}_agham.npz'); P, F, A, W = q['P'], q['F'], q['A'], q['W']; P, F, A, W = sekil_kat(harita(ad), P, F, A, W); B = harita(ad).get('ucgen', [400000, 100000, 24000]); e = 2 * YARI

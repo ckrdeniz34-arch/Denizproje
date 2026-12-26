@@ -21,7 +21,7 @@ for (const s of sahneler) {
   for (const a in s.olay || {}) kes.push(KK.on(a, () => { for (const g of s.olay[a]) isle.push([i + Math.round(g * 60), a + '+' + g]); }));
   LG.push(`[${s.ad}] ${ilk}, ${gecen().toFixed(0)} sn'de başladı`);
   while (k.bir()) {
-    i++; let ad = null; if (bek.length && i >= bek[0] * 60) ad = 't' + bek.shift(); else { const j = isle.findIndex(q => i >= q[0]); if (j >= 0) { ad = isle[j][1]; isle.splice(j, 1); } else if (i - son > 45) for (const a in kos) if (kos[a] > 0 && KOS[a]()) { kos[a]--; ad = a; son = i; break; } }
+    i++; let ad = null; if (bek.length && i >= bek[0] * 60) ad = 't' + bek.shift(); else { const j = isle.findIndex(q => i >= q[0]); if (j >= 0) { ad = isle[j][1]; isle.splice(j, 1); } else if (i - son > (s.ara || 45)) for (const a in kos) if (kos[a] > 0 && KOS[a]()) { kos[a]--; ad = a; son = i; break; } }
     if (i % 2 === 0) KK.Ana.ciz(1, 1 / 30); if (ad) { say[ad] = (say[ad] || 0) + 1; await resim(s, ad + (say[ad] > 1 ? say[ad] : '')); } if (s.dur && KK.Gorev.durum.asama !== ilk && !isle.length) break; if (gecen() > SA.azami + 40 || oc > 60) break;
   }
   for (const f of kes) if (typeof f === 'function') f(); const r = k.son(); if (r) LG.push('  ' + KK.Bot.ozet(r));

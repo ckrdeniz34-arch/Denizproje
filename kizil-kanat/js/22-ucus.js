@@ -31,7 +31,7 @@
     itme: 2.9,                              // savrulmanın sönmesi (1/sn)
     sinir: { ic: 1830, dis: 1960, duvar: 2020, tavan: 650 },
     olum: { cekim: 15, sure: 2.5 },
-    tunek: { yer: 2.95, ara: 62, hiz: 40, sure: 1.9 },
+    tunek: { yer: 3.1, ara: 62, hiz: 40, sure: 1.9 },
   };
 
   const O = KK.Oyuncu = Object.assign(KK.Oyuncu || {}, { p: new T.Vector3(0, 60, 0), v: new T.Vector3(0, 0, -26), q: new T.Quaternion(), yon: 0, yunus: 0, yatis: 0, hiz: 26, donus: 0, durum: 'ucus', fren: 0, itis: 0, siyir: 0, dalis: 0, yer: 60, altSu: true, takla: 0, taklaDolum: 1, temas: 0, tunek: null, olu: false, can: 100, azami: 100, kor: 1, top: 3, e: null });

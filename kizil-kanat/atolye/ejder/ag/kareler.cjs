@@ -1,0 +1,4 @@
+// Ağırlık sınaması için oyunun hareketinden sık kareler: q (88x4) + t (88x3) f4. node kareler.cjs cikti.bin   (senaryolar: S/hareket/senaryolar.js)
+const fs = require('fs'), H = '/tmp/claude-0/s/783266936784/scratchpad/ej/hareket/', KK = __dirname + '/../../../', M = require(KK + 'js/21-ejder-hareket.js'), { bos, S } = require(H + 'senaryolar.js'), I = JSON.parse(fs.readFileSync(KK + 'atolye/ejder/iskelet.json')), B = [], L = [];
+for (const s of Object.keys(S)) { const h = M.olustur(I, 7), d = bos(), u = {}; let x = 0, k = 0; while (x < (S[s].sure || 6)) { S[s].f(x, d, u); h.adim(1 / 60, d); x += 1 / 60; if (++k % 6 === 0 && x > .4) { const a = new Float32Array(88 * 7); a.set(h.q, 0); a.set(h.t, 352); B.push(Buffer.from(a.buffer)); L.push([s, +x.toFixed(2)]); } } }
+fs.writeFileSync(process.argv[2], Buffer.concat(B)); fs.writeFileSync(process.argv[2].replace('.bin', '.json'), JSON.stringify(L)); console.log(L.length, 'kare');

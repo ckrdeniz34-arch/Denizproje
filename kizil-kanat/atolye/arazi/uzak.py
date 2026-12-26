@@ -3,7 +3,7 @@ Kullanım: python uzak.py gol   Girdi: CALISMA/ham/<ad>_uzakham.npz, <ad>_h.npy 
 import sys, time
 from yukseklik import *
 from sadelestir import sadelestir, kose_alan
-def yap(ad, hedef=26000, M=1024, K=52):
+def yap(ad, hedef=28000, M=1024, K=52):
     from bak3b import Isin
     from paket import sekiz, _sirala, _filigran
     a = Alan.__new__(Alan); a.m = m = harita(ad); a.ad = ad; a.W = {}; a.d = 20.; H = np.load(f'{CALISMA}/{ad}_h.npy'); q = np.load(f'{CALISMA}/ham/{ad}_uzakham.npz'); U, R = q['H'], float(q['R']); nu = len(U)
@@ -18,7 +18,7 @@ def yap(ad, hedef=26000, M=1024, K=52):
         for x, z, y, rr in o['hedef']: dx, dz = X - x, Z - z; t1 = dx * ux + dz * uz; ac = np.maximum(np.abs(dx * uz - dz * ux) - rr * 1.6, 0); A = np.minimum(A, np.where(t1 > 0, y + t1 * tg + ac * .9, 1e4))
         k = np.clip(A / np.maximum(h * 1.05, 1), .15, 1); k = gaussian_filter(k, [1.5, 12], mode=['nearest', 'wrap']); h = np.where((h > 0) & (u > YARI + 40), h * k, h)
     h[0] -= 14.; su = h < .6; h = np.where(su & (u > YARI + 30), -3., h); P = np.stack([X, h, Z], -1).reshape(-1, 3).astype('f8'); n = len(r); i, j = np.meshgrid(np.arange(n - 1), np.arange(M), indexing='ij'); v0, v1, v2, v3 = i * M + j, i * M + (j + 1) % M, (i + 1) * M + (j + 1) % M, (i + 1) * M + j; F = np.concatenate([np.stack([v0, v1, v2], -1).reshape(-1, 3), np.stack([v0, v2, v3], -1).reshape(-1, 3)]); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F if np.median(fn[:, 1]) > 0 else F[:, ::-1].copy()
-    W = 1 / (1 + np.maximum(u.reshape(-1) - 1500, 0) / 700) ; kil = np.zeros(len(P), bool); kil[M:2 * M] = True; P, F, A, _, _, b = sadelestir(P, F, hedef, 1e30, W, kil, kose_alan(P, F, len(P)), 1400., 1e-7); N = A[:, :3] / np.linalg.norm(A[:, :3], axis=1)[:, None]; np.savez(f'{CALISMA}/{ad}_uzak.npz', P=P, F=F)
+    W = 1 / (1 + np.maximum(u.reshape(-1) - 1950, 0) / 420) ; kil = np.zeros(len(P), bool); kil[M:2 * M] = True; P, F, A, _, _, b = sadelestir(P, F, hedef, 1e30, W, kil, kose_alan(P, F, len(P)), 1400., 1e-7); N = A[:, :3] / np.linalg.norm(A[:, :3], axis=1)[:, None]; np.savez(f'{CALISMA}/{ad}_uzak.npz', P=P, F=F)
     I = Isin(P, F); g = np.array(kkv.oku(f"{VERI}/{m['gok']}.kkv")['bilgi']['gunYon']); rg = np.random.default_rng(1); o = P + N * 4; ao = np.zeros(len(P)); gu = np.zeros(len(P))
     for i in range(32): dd = rg.normal(size=(len(P), 3)); dd /= np.linalg.norm(dd, axis=1)[:, None]; dd += N; ao += (I.ilk(o, dd) < 0) & (dd[:, 1] > 0)
     for i in range(8): gu += I.ilk(o, g + rg.normal(size=(len(P), 3)) * .006) < 0

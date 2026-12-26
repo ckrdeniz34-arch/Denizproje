@@ -6,6 +6,9 @@
    GİRDİ d: hiz, yunus (+ yukarı), yatis (+ sağa), donus (rad/sn, + sağa), tirman (m/sn), itki 0-1, fren 0-1, dalis 0-1, alev 0-1, nefes 0-1, at (ateş topu: tek adım),
      kukre 0-1 (ilerleme, 0 = yok), bak {x,y,z} (gövde uzayında yön; h.govde EKLENMEMİŞ gövde), uzan 0-1, tut 0-1, kon 0-1, takla -1..1 (ilerleme, işaret = yan), sars {x,y,z} (1 = sert darbe; yükselen kenar sayılır), olum 0-1, su 0-1.
      Eksik, bozuk ya da sınır dışı değer zararsızdır.
+     FİLM DURUŞLARI (js/52-film.js, js/24-yuva.js; yalnız kon varken işler, verilmezse hiçbir şey değişmez): egil 0-1 boyun yere iner, gövde öne çöker (baş yine bak'a döner: aşağı bak) · yuru m/sn, ayaklar adım atar (konumu çağıran yürütür, - geri) ·
+       sahlan 0-1 ön ayaklar kalkar, gövde dikilir · yat 0-1 yere uzanır (O.p tünekteki gibi 3,10 m kalır, gövde kendisi iner) · sar -1..1 kuyruk ve boyun o yana kıvrılır (+ sağ) · cadir -1..1 o yandaki kanat çadır gibi yana gerilir ·
+       duz 0-1 düz yerde durur: kuyruk sarkmaz, yere serilir (kule tepesinde 0)
    ÇIKTI h.q (yerel dönüşler xyzw), h.t (yerel kaymalar), h.agiz, h.gogusIsi, h.kanatGuc (0-1), h.olay = (ad, güç) => {} : 'cirp' her aşağı vuruşun başı, 'kapan' çene kapandı, 'pence' pençe kavradı.
      h.govde = [y, yunus, yatış]: uçuşun duruşuna EKLENİR: T(konum)·Ry(-yön)·Rx(yunus+govde[1])·Rz(-(yatis+govde[2]))·T(0,govde[0],0). Hazır matris: h.matris(M, x, y, z, yön, yunus, yatis).
      Fren ve asılı kalışta gövdenin dikilmesi, taklanın 360 derecesi de govde'nin içindedir; uçuş kodu ayrıca döndürmez.
@@ -64,13 +67,18 @@
     ar: { seyir: [-59, 3, 35, -68, 38, 0], hizli: [-73, 0, 33, -74, 42, -4], fren: [15, 11, -10, 6, -8, 12], uzan: [27, 8, 10, -16, -30, 20], tut: [-14, 2, 10, -14, 50, 4], su: [-6, 6, 18, -30, -4, 12], olum: [20, 18, -6, -10, 26, 6] },
     // gövde: kaldir = vuruşun kaldırma ivmesi, tepki = kanat ağırlığının tepkisi, yunus = vuruşta burun oynaması, dik = fren duruşu, ileri = vuruşta öne atılma (m), kon = tünekte burun, comel = çömelme (m), kukre = kükrerken şahlanma
     govde: { kaldir: 10.5, tepki: .06, yunus: 6.75, dik: 50, ileri: .16, kon: 7.5, comel: .12, kukre: 19 },
+    // film duruşları (egil, yuru, sahlan, yat, sar, cadir). boyun: eklem başına + yukarı; kuyrukSar, boyunSar: eklem başına yan dönüş; ayak*: ön ve arka ayağın yerde kayması (m, ileri +)
+    film: {
+      egilBoyun: [-19, -15, -8, 1, 8, 9], egilYunus: -8, egilIn: .50, egilAyak: [.30, 0], yatBoyun: [-22, -14, -4, 6, 10, 8], yatIn: 1.86, yatYunus: -5, yatAyak: [1.05, .55], yatYan: [.16, .34], yatKuyruk: .45, sahlan: 24, sahlanKalk: .62,
+      boyunSar: [5, 7, 8, 9, 9, 8], kuyrukSar: [7, 11, 15, 18, 20, 22, 23, 24, 24], govdeSar: 5, cadir: [16, -6, -16, 6, -10, 10, -26, 4, -2, -14], adim: 2.1, duty: .62, kaldir: .52, salin: .055
+    },
     bakis: { don: .62, yat: .42, duz: .74 }, // baş: dönüş hızına bakış, yatma hızına erken bakış, yatışta ufka uyma payı
     ceneAci: 37, kapakAci: 58,
     // yaylar: [hız Hz, sönüm]
     yay: {
       girdi: [2.2, 1], tavir: [3, 1], agir: [.95, 1], dik: [1.2, 1], kon: [.55, 1], kalkis: [1.5, 1], hizliAc: [3.6, .85], takla: [6.5, .9], omuz: [6.2, .9], dirsek: [5, .82], bilek: [4.2, .72], parmak: [3.6, .68], yuk1: [3.4, .46], yuk2: [2.7, .4], yuk3: [2.1, .34],
       kalk: [.42, .55], yunus: [.62, .5], yatis: [.7, .5], artik: [1.3, .85], bas: [1.8, .88], basHizli: [3.4, .8], goz: [6, 1], cene: [4.6, .72], ceneKapa: [7.5, .9], kapak: [9, 1], irkil: [1.5, .42], vur: [2.3, .5], esne: [1.4, .5],
-      but: [1.45, .5], diz: [1.8, .42], ayak: [2.2, .36], tirnak: [3.2, .55], isi: [1.1, 1], nefesAl: [6, .95], kap: [3, .95], sahlan: [2, .95], butH: [2.8, .75], dizH: [3.2, .7], ayakH: [3.6, .65], ruzgar: [.8, .6], yavas: [.35, 1]
+      but: [1.45, .5], diz: [1.8, .42], ayak: [2.2, .36], tirnak: [3.2, .55], isi: [1.1, 1], nefesAl: [6, .95], kap: [3, .95], sahlan: [2, .95], butH: [2.8, .75], dizH: [3.2, .7], ayakH: [3.6, .65], ruzgar: [.8, .6], yavas: [.35, 1], film: [.85, 1], filmAgir: [.45, 1], duz: [1.2, 1]
     }
   };
 
@@ -118,7 +126,7 @@
     const YT = Object.keys(A.yay), Y = {}, YW = [], YZ = [], tur = []; YT.forEach((a, i) => { Y[a] = i; YW.push(A.yay[a][0] * TAU); YZ.push(A.yay[a][1]); }); A.boyun.hz.forEach((f, i) => { Y['boy' + i] = YW.length; YW.push(f * TAU); YZ.push(.82); });
     const NT = YW.length, C = new Float64Array(NT * 4), KC = new Float64Array([-1, 0]), yer = (a, m) => { const o = tur.length; for (let i = 0; i < (m || 1); i++) tur.push(Y[a]); return o; }, son = () => tur.length;
     const HIZ = yer('girdi'), YUN = yer('tavir'), YAT = yer('tavir'), DON = yer('girdi'), TIR = yer('girdi'), ITK = yer('girdi'), DAL = yer('agir'), ALE = yer('hizliAc'), NEF = yer('girdi'), UZA = yer('kap'), TUT = yer('girdi'), KON = yer('kon'), SUY = yer('agir'), OLU = yer('agir'),
-      TAK = yer('takla'), ART = yer('artik'), IRK = yer('irkil'), VUR = yer('vur'), DIK = yer('dik'), KUK1 = yer('hizliAc'), KUK2 = yer('hizliAc'), YOL = yer('girdi'), Y1 = son();
+      TAK = yer('takla'), ART = yer('artik'), IRK = yer('irkil'), VUR = yer('vur'), DIK = yer('dik'), KUK1 = yer('hizliAc'), KUK2 = yer('hizliAc'), YOL = yer('girdi'), EGI = yer('film'), SHL = yer('film'), YRU = yer('girdi'), UZN = yer('filmAgir'), SAR = yer('filmAgir'), CDR = yer('filmAgir'), DUZ = yer('duz'), Y1 = son();
     const VW = yer('agir'), HAM = yer('girdi'), GEN = yer('girdi'), ASI = yer('girdi'), Y2 = son(), KN = son(); for (let s = 0; s < 2; s++) ['omuz', 'omuz', 'omuz', 'dirsek', 'dirsek', 'bilek', 'bilek', 'bilek', 'parmak', 'parmak'].forEach(a => yer(a)); const Y3 = son();
     const KALK = yer('kalk'), GP = yer('yunus'), GR = yer('yatis'), GPD = yer('agir'), KAY = yer('girdi'), ESN = yer('esne'), INIS = yer('esne'), Y4 = son(), PRM = son(); for (let i = 0; i < 24; i++) yer('yuk' + (i % 3 + 1)); const Y5 = son();
     const BYAW = yer('bas'), BPIT = yer('bas'), RYAW = yer('basHizli'), RPIT = yer('basHizli'), BROL = yer('bas'), GYAW = yer('goz'), GPIT = yer('goz'), BYL = son(); for (let i = 0; i < 6; i++) yer('boy' + i, 3); const Y6 = son(), BAC = son(); for (let i = 0; i < 4; i++) ['but', 'but', 'diz', 'ayak', 'tirnak', 'tirnak'].forEach(a => yer(a)); const Y7 = son();
@@ -129,8 +137,8 @@
     let s0 = 0; const S = new Float64Array(80), sy1 = () => s0++;
     const sDT = sy1(), sZAMAN = sy1(), sGT = sy1(), sFAZ = sy1(), sDUR = sy1(), sKALAN = sy1(), sSURE = sy1(), sTEMPO = sy1(), sGEN = sy1(), sASIM = sy1(), sGUC = sy1(), sFO = sy1(), sKOLO = sy1(), sKOL = sy1(), sTAKA = sy1(), sTAKH = sy1(), sBAKT = sy1(), sBAKY = sy1(), sBAKP = sy1(), sKIRP = sy1(), sKIRPT = sy1(), sTOP = sy1(), sTOPT = sy1(), sKAYT = sy1(), sKAYH = sy1(),
       sNEFES = sy1(), sIVME = sy1(), sACIK = sy1(), sISTEK = sy1(), sKONO = sy1(), sTUTO = sy1(), sSARS = sy1(), sOLUO = sy1(), sKUYF = sy1(), sKAFAR = sy1(), sKAFAO = sy1(), sKAFAV = sy1(), sBIS = sy1(), sHAMLE = sy1(), sHAMB = sy1(), sOYUN = sy1(), sYAN = sy1(), sKAPT = sy1(), sYUNO = sy1(), sYATO = sy1();
-    const dKON = sy1(), dHAVA = sy1(), dOLU = sy1(), dTAK = sy1(), dDL = sy1(), dHS = sy1(), dTA = sy1(), dSG = sy1(), dYG = sy1(), dAKIM = sy1(), dVX = sy1(), dVY = sy1(), dCY = sy1(), dSY = sy1(), dCR = sy1(), dSR = sy1(), dYATT = sy1(), dVR = sy1(), dVL = sy1(), dTI = sy1(), OM = s0; s0 += 3; // OM: gövdenin dönme hızı
-    const G = new Float64Array(24), gHIZ = 0, gYUN = 1, gYAT = 2, gDON = 3, gTIR = 4, gITK = 5, gFRE = 6, gDAL = 7, gALE = 8, gNEF = 9, gKUK = 10, gBX = 11, gBY = 12, gBZ = 13, gUZA = 14, gTUT = 15, gKON = 16, gTAK = 17, gOLU = 18, gSU = 19;
+    const dKON = sy1(), dHAVA = sy1(), dOLU = sy1(), dTAK = sy1(), dDL = sy1(), dHS = sy1(), dTA = sy1(), dSG = sy1(), dYG = sy1(), dAKIM = sy1(), dVX = sy1(), dVY = sy1(), dCY = sy1(), dSY = sy1(), dCR = sy1(), dSR = sy1(), dYATT = sy1(), dVR = sy1(), dVL = sy1(), dTI = sy1(), OM = s0; s0 += 3; const sADIM = sy1(); // OM: gövdenin dönme hızı; sADIM: yürüyüşün fazı
+    const G = new Float64Array(32), gEGI = 20, gSHL = 21, gYRU = 22, gUZN = 23, gSAR = 24, gCDR = 25, gDUZ = 26, gHIZ = 0, gYUN = 1, gYAT = 2, gDON = 3, gTIR = 4, gITK = 5, gFRE = 6, gDAL = 7, gALE = 8, gNEF = 9, gKUK = 10, gBX = 11, gBY = 12, gBZ = 13, gUZA = 14, gTUT = 15, gKON = 16, gTAK = 17, gOLU = 18, gSU = 19;
     const AY = new Float64Array([1, 1, 0, 1, 1]), aTEMPO = 0, aGENLIK = 1, aYAVRU = 2, aYAYT = 3, aVURT = 4; let ilk = true; // küçük ejderha ayarları
     const RS = new Int32Array(1), rast = () => { let s = RS[0] = RS[0] + 0x6D2B79F5 | 0; s = Math.imul(s ^ s >>> 15, 1 | s); s = s + Math.imul(s ^ s >>> 7, 61 | s) ^ s; return ((s ^ s >>> 14) >>> 0) / 4294967296; }, aralik = (a, b) => a + (b - a) * rast(), tohum0 = (tohum === undefined ? 7 + 13 * sayac++ : tohum) | 0; // tohum verilmezse her ejderha kendi ritminde uçar
 
@@ -144,7 +152,7 @@
 
     // ---- tablolar ----
     const VS = vurusTablosu(A.faz, A.seyir, A.gecik), VG = vurusTablosu(A.faz, A.guc, A.gecik), VA = vurusTablosu(A.faz, A.asili, A.gecik), tablo = (K, m) => { const o = {}; for (const a in K) if (K[a].length === m && typeof K[a][0] === 'number') o[a] = F64(K[a]); return o; };
-    const poz = tablo(A.poz, NK), ek = tablo(A.ek, NK), gG = { kanat: F64(A.gurultu.kanat.map(a => a[0])), tit: F64(A.gurultu.tit.map(a => a[0])), olum: F64(A.gurultu.olum.map(a => a[0])) }, boyD = tablo(A.boyun, 6), kuyD = tablo(A.kuyruk, 9), bacD = [tablo(A.on, 6), tablo(A.ar, 6)], PK = F64(A.parmak.kapan), PA = F64(A.parmak.ac), PY = F64([].concat(...A.parmak.yuk));
+    const poz = tablo(A.poz, NK), ek = tablo(A.ek, NK), FL = A.film, flm = { egil: F64(FL.egilBoyun), yat: F64(FL.yatBoyun), sar: F64(FL.boyunSar), kuy: F64(FL.kuyrukSar), cadir: F64(FL.cadir), ayE: F64(FL.egilAyak), ayY: F64(FL.yatAyak), ayX: F64(FL.yatYan) }, gG = { kanat: F64(A.gurultu.kanat.map(a => a[0])), tit: F64(A.gurultu.tit.map(a => a[0])), olum: F64(A.gurultu.olum.map(a => a[0])) }, boyD = tablo(A.boyun, 6), kuyD = tablo(A.kuyruk, 9), bacD = [tablo(A.on, 6), tablo(A.ar, 6)], PK = F64(A.parmak.kapan), PA = F64(A.parmak.ac), PY = F64([].concat(...A.parmak.yuk));
     const WK = new Float64Array(NK), WA = F64([.42, .28, .42, .16, .16, .08, .08, .08, .04, .04]); // tünekte kapanış sırası: önce yelpaze ve bilek, sonra dirsek, en son omuz gövdeye iner
 
     // ---- eklem programı: her kemiğin dönüşü sabit eksenler etrafında ardışık açılardır; açı ACI[] içine yazılır ----
@@ -181,6 +189,7 @@
     }
     // kuyruk zinciri: gövdeye göre açı (x aşağı, y sağa, z burulma), hız, kas eğrisi. Boyun ve baş ölçüleri
     const NZ = 9, ZA = new Float64Array(NZ * 3), ZV = new Float64Array(NZ * 3), ZR = new Float64Array(NZ * 2 + 2), ZK = new Float64Array(NZ + 1), ZC = new Float64Array(NZ + 1); for (let i = 0; i < NZ; i++) { const f = kar(A.kuyruk.hz[0], A.kuyruk.hz[1], i / (NZ - 1)) * TAU; ZK[i] = f * f; ZC[i] = 2 * A.kuyruk.sonum * f; }
+    const kK1 = B('kuyruk1') * 3, KB = new Float64Array(NZ), KR = new Float64Array(NZ), KE = new Float64Array(NZ); { const kes = isk.kesit, yr = z => { let i = 0; while (i < kes.length - 2 && z > kes[i + 1][0]) i++; const a = kes[i], b = kes[i + 1], t = kis((z - a[0]) / (b[0] - a[0]), 0, 1); return kar(a[4], b[4], t); }; for (let i = 0; i < NZ; i++) { const a = nok('kuyruk' + (i + 1)), b = i < NZ - 1 ? nok('kuyruk' + (i + 2)) : uc.kuyruk; KB[i] = boy(fark(b, a)); KE[i] = Math.atan2(a[1] - b[1], b[2] - a[2]); KR[i] = (kes ? yr(b[2]) : .1) * .9 + .02; } } // kuyruk halkalarının boyu, dinlenmedeki eğimi, alt yarıçapı
     const jz = i => J[i * 3 + 2], KOLF = (jz(kBOY[0]) + jz(kBOY[1]) - jz(kBOY[4]) - jz(kBOY[5])) / 2, HQ = new Float64Array([0, 0, 0, 1]), LIM = new Float64Array([2.05, 1.08]), LKAFA = L.subarray(kKAFA * 3, kKAFA * 3 + 3), AGIZ = new Float64Array([0, -.24, -1.55, 0, 0, -1]), BAY = new Int16Array(kBOY);
 
     function katsayi() { // yay katsayıları adım boyuna göre (adım değişmedikçe yeniden hesaplanmaz)
@@ -195,6 +204,7 @@
     function oku(d) {
       G[gHIZ] = al(d.hiz, 0, 140, 26); G[gDON] = al(d.donus, -4, 4, 0); G[gTIR] = al(d.tirman, -90, 90, 0); G[gITK] = al(d.itki, 0, 1, 0); G[gFRE] = al(d.fren, 0, 1, 0); G[gDAL] = al(d.dalis, 0, 1, 0); G[gALE] = al(d.alev, 0, 1, 0); G[gNEF] = al(d.nefes, 0, 1, 0);
       G[gUZA] = al(d.uzan, 0, 1, 0); G[gTUT] = al(d.tut, 0, 1, 0); G[gKON] = al(d.kon, 0, 1, 0); G[gTAK] = al(d.takla, -1, 1, 0); G[gOLU] = al(d.olum, 0, 1, 0); G[gSU] = al(d.su, 0, 1, 0); G[gKUK] = al(d.kukre, 0, 1, 0);
+      G[gEGI] = al(d.egil, 0, 1, 0); G[gSHL] = al(d.sahlan, 0, 1, 0); G[gYRU] = al(d.yuru, -5, 5, 0); G[gUZN] = al(d.yat, 0, 1, 0); G[gSAR] = al(d.sar, -1, 1, 0); G[gCDR] = al(d.cadir, -1, 1, 0); G[gDUZ] = al(d.duz, 0, 1, 0);
       oku2(d); olaylar(d);
     }
     function oku2(d) { // yunus ve yatış: tur atlaması açılır, biriken tur geri alınır; bakış birim yapılır
@@ -225,6 +235,7 @@
       H[HIZ] = G[gHIZ]; H[YUN] = G[gYUN]; H[YAT] = G[gYAT]; H[DON] = G[gDON]; H[TIR] = G[gTIR]; H[ITK] = G[gITK]; H[DAL] = G[gDAL]; H[ALE] = G[gALE]; H[NEF] = G[gNEF]; H[UZA] = G[gUZA]; H[TUT] = G[gTUT]; H[KON] = G[gKON]; H[SUY] = G[gSU]; H[OLU] = G[gOLU];
       TY[NEF] = G[gNEF] < X[NEF] ? Y.hizliAc : Y.nefesAl; TY[KON] = G[gKON] < X[KON] ? Y.kalkis : Y.kon; // nefes çabuk boşalır, kalkış inişten çabuktur
       H[TAK] = yum(0, .12, tp) * (1 - yum(.72, .95, tp)); H[DIK] = max(G[gFRE], yum(15, 5, G[gHIZ])) * (G[gKON] > .5 ? 0 : 1) * (1 - G[gDAL]); H[KUK1] = yum(.01, .16, kr) * (1 - yum(.2, .3, kr)); H[KUK2] = yum(.2, .32, kr) * (1 - yum(.8, .98, kr)); H[YOL] = asin(kis(G[gTIR] / max(G[gHIZ], 5), -1, 1));
+      const yk = yum(.3, .9, X[KON]); H[EGI] = G[gEGI] * yk; H[SHL] = G[gSHL] * yk; H[YRU] = G[gYRU] * yk; H[UZN] = G[gUZN] * yk; H[SAR] = G[gSAR] * yk; H[CDR] = G[gCDR] * yk; H[DUZ] = G[gDUZ] * yk; S[sADIM] += X[YRU] / FL.adim * S[sDT]; S[sADIM] -= floor(S[sADIM]); // film duruşları
       yaylar(HIZ, Y1);
     }
 
@@ -260,10 +271,10 @@
     function kanatHedef(s) {
       const y = s ? -1 : 1, o = KN + s * NK, kon = S[dKON], hava = S[dHAVA], tak = S[dTAK], olu = S[dOLU], w = X[VW], dik = X[DIK], uza = X[UZA], hs = S[dHS], sg = S[dSG], ta = S[dTA], dl = S[dDL], k2 = X[KUK2], ic = y * sin(X[YAT]) * hava * (1 - tak), ro = y * kis(V[YAT], -2.6, 2.6) * hava * (1 - tak), rop = max(ro, 0);
       const sak = hava * (1 - .55 * w) * (1 - tak) * (1 + AY[aYAVRU]), yf = kis(S[dYG] - 1, -1.4, 3) * hava, tit = S[dAKIM] * (.25 + dl) * hava, ru = X[YSL] * y * sak, rup = max(ru, 0), irk = X[IRK], ye = X[YRL] * (1 + y * .18) * kon, ge = X[GER] * (y === S[sYAN] ? 1 : .1) * (1 - k2), xf = S[sFAZ] * NF, fi = min(NF - 1, floor(xf)), fu = xf - fi, g = s * NK;
-      const a = w * S[sGUC] * (1 + y * X[ASI]) * (1 - (ic > 0 ? .2 : .14) * ic) * (1 - .28 * X[SUY]), a1 = ic > 0 ? ic : 0, a2 = ic < 0 ? -ic : 0;
+      const a = w * S[sGUC] * (1 + y * X[ASI]) * (1 - (ic > 0 ? .2 : .14) * ic) * (1 - .28 * X[SUY]), a1 = ic > 0 ? ic : 0, a2 = ic < 0 ? -ic : 0, cdr = kis(y * X[CDR], 0, 1);
       for (let k = 0; k < NK; k++) {
         const j = k * (NF + 1) + fi, z = kar(kar(VS[j], VG[j], sg), VA[j], ta) * (1 - fu) + kar(kar(VS[j + 1], VG[j + 1], sg), VA[j + 1], ta) * fu; // vuruş eğrisi: seyir, güç, asılı karışımı
-        let v = kar(poz.suzul[k], poz.hizli[k], hs); v += (poz.fren[k] - v) * dik; v += (poz.uzan[k] - v) * uza; v += (z - v) * a; v += (poz.dalis[k] - v) * dl; v += (poz.kukre[k] - v) * k2 * .9 * hava; v += (poz.takla[k] - v) * tak; v += (kar(poz.kon[k], poz.arma[k], k2 * .86) - v) * WK[k]; v += (poz.esneme[k] - v) * ge; v += (poz.olum[k] - v) * olu;
+        let v = kar(poz.suzul[k], poz.hizli[k], hs); v += (poz.fren[k] - v) * dik; v += (poz.uzan[k] - v) * uza; v += (z - v) * a; v += (poz.dalis[k] - v) * dl; v += (poz.kukre[k] - v) * k2 * .9 * hava; v += (poz.takla[k] - v) * tak; v += (kar(poz.kon[k], poz.arma[k], k2 * .86) - v) * WK[k]; v += (poz.esneme[k] - v) * ge; v += (poz.olum[k] - v) * olu; v += (flm.cadir[k] - v) * cdr;
         v += ek.ic[k] * a1 + ek.dis[k] * a2 + ek.yatHiz[k] * ro + ek.yatHizIc[k] * rop + ek.yuk[k] * yf + ek.darbe[k] * irk + ek.silkin[k] * ye + ek.ruzgar[k] * ru + ek.ruzgarIc[k] * rup + gG.kanat[k] * GN[nKAN + g + k] * sak + gG.tit[k] * GN[nTIT + g + k] * tit + gG.olum[k] * GN[nOLK + g + k] * olu;
         H[o + k] = v;
       }
@@ -275,7 +286,7 @@
       S[sFO] += (F - S[sFO]) * eo; const Fd = (F - S[sFO]) * hava, kol = 1.65 * (sin((X[KN + KAL] + 9) * DR) + sin((X[KN + NK + KAL] + 9) * DR)) + 1.4 * sin((X[KN + BIY] + X[KN + NK + BIY]) * .5 * DR), w0 = YW[Y.kalk] * AY[aYAYT]; S[sKOLO] += (kol - S[sKOLO]) * eo; S[sKOL] = kol - S[sKOLO]; S[dVR] = vr; S[dVL] = vl;
       H[KALK] = GV.kaldir * Fd / (w0 * w0); S[sIVME] = kis(-w0 * w0 * (X[KALK] - H[KALK]) - 2 * YZ[Y.kalk] * w0 * V[KALK], -14, 14); // kabarma ivmesi: kuyruk ve bacaklar buna uyar
       H[GP] = GV.yunus * Fd + olu * 14 * GN[nYUNO]; H[GR] = (fl - fr) * 9 + hava * (1.6 * GN[nYAT] + 5 * X[YSL] * (1 - .6 * X[VW])) * (1 + 1.6 * AY[aYAVRU]) + olu * (30 * sin(S[sGT] * 1.15) + 34 * GN[nYATO]);
-      const dik = X[DIK]; H[GPD] = dik * kis(GV.dik - 12 * yum(8, 30, X[HIZ]) - X[YUN] / DR, -10, 65) * (1 - olu) + (6 * X[SUY] + 9 * X[UZA]) * (1 - dik) + GV.kon * kon * (1 - dik) + (2 * X[ALE] + GV.kukre * X[KUK2] - 5 * X[KUK1]) * hava - olu * hava * kis(62 + X[YUN] / DR, 0, 34); H[KAY] = -GV.ileri * Fd; H[ESN] = Fd; H[INIS] = 0; TY[GPD] = G[gKUK] > 0 ? Y.sahlan : Y.agir;
+      const dik = X[DIK]; H[GPD] = dik * kis(GV.dik - 12 * yum(8, 30, X[HIZ]) - X[YUN] / DR, -10, 65) * (1 - olu) + (6 * X[SUY] + 9 * X[UZA]) * (1 - dik) + (GV.kon * (1 - X[UZN]) + FL.egilYunus * X[EGI] + FL.sahlan * X[SHL] + FL.yatYunus * X[UZN]) * kon * (1 - dik) + (2 * X[ALE] + GV.kukre * X[KUK2] - 5 * X[KUK1]) * hava - olu * hava * kis(62 + X[YUN] / DR, 0, 34); H[KAY] = -GV.ileri * Fd; H[ESN] = Fd; H[INIS] = 0; TY[GPD] = G[gKUK] > 0 ? Y.sahlan : Y.agir;
     }
 
     function parmaklar() { // hava yükü parmakları yukarı büker, uçlar geriden gelir
@@ -290,8 +301,8 @@
       const K = A.kuyruk, dt = S[sDT], kon = S[dKON], hava = S[dHAVA], olu = S[dOLU], dik = X[DIK], uza = X[UZA], suy = X[SUY], akim = S[dAKIM], ht = max(S[dHS], S[dDL]), don = kis(X[DON], -1.4, 1.4) * hava, sal = (1 - .75 * ht) * hava, a0 = X[ESN] * 3 * DR, ay = S[sIVME], yg = S[dYG], vy = kis(S[dVY], -.8, .8), vx = kis(-S[dVX], -.8, .8);
       S[sKUYF] += dt * kar(.42, .13, kon) * AY[aYAYT]; const kf = S[sKUYF] * TAU, ucSal = kon * (.5 + .5 * GN[nKUC]), dal = sal * (.65 + .5 * GN[nKDA]);
       for (let i = 0; i < NZ; i++) { // kas eğrisi (eklem başına)
-        const f = i / (NZ - 1); let r = kar(kuyD.seyir[i], kuyD.hizli[i], ht); r += (kuyD.fren[i] - r) * dik; r += (kuyD.uzan[i] - r) * uza + kuyD.su[i] * suy; r += (kuyD.kon[i] - r) * kon; r -= r * olu;
-        ZR[i * 2] = (r + sal * 1.5 * sin(kf - i * .75) + kon * 1.6 * sin(kf * .7 - i * .5 + 1)) * DR; ZR[i * 2 + 1] = (don * 5.2 * (1 - .5 * f) + dal * (1.5 + 2.3 * f) * sin(kf * .61 - i * .62 + 2) + kon * (1.2 + 5.4 * f) * sin(kf - i * .5) + ucSal * f * f * 13 * sin(kf * 2.6 - i * .7) + 2.2 * GN[nKUY + i] * (.4 + f)) * DR;
+        const f = i / (NZ - 1); let r = kar(kuyD.seyir[i], kuyD.hizli[i], ht); r += (kuyD.fren[i] - r) * dik; r += (kuyD.uzan[i] - r) * uza + kuyD.su[i] * suy; r += (kuyD.kon[i] - r) * kon; r -= r * X[UZN] * (1 - FL.yatKuyruk); r -= r * olu;
+        ZR[i * 2] = (r + sal * 1.5 * sin(kf - i * .75) + kon * 1.6 * sin(kf * .7 - i * .5 + 1)) * DR; ZR[i * 2 + 1] = (don * 5.2 * (1 - .5 * f) + dal * (1.5 + 2.3 * f) * sin(kf * .61 - i * .62 + 2) + kon * (1.2 + 5.4 * f) * sin(kf - i * .5) + ucSal * f * f * 13 * sin(kf * 2.6 - i * .7) + 2.2 * GN[nKUY + i] * (.4 + f) + X[SAR] * flm.kuy[i]) * DR;
       }
       for (let i = 0; i < NZ; i++) {
         const o = i * 3, f = .4 + i / (NZ - 1), u = i ? o - 3 : -1, k = ZK[i], c = ZC[i], sn = i === NZ - 1, k2 = sn ? 0 : ZK[i + 1] * K.geri, c2 = sn ? 0 : ZC[i + 1] * K.geri, hw = K.hava * akim * f, sw = K.surt * (.4 + akim) * f, m = sn ? o : o + 3;
@@ -301,10 +312,11 @@
         const az = -k * 1.6 * (ZA[o + 2] - pz) - c * 1.5 * (ZV[o + 2] - qz) - sw * ZV[o + 2] + k2 * 1.6 * (ZA[m + 2] - ZA[o + 2]) + c2 * 1.5 * (ZV[m + 2] - ZV[o + 2]);
         ZV[o] = kis(ZV[o] + ax * dt, -14, 14); ZV[o + 1] = kis(ZV[o + 1] + by * dt, -14, 14); ZV[o + 2] = kis(ZV[o + 2] + az * dt, -16, 16);
       }
-      const dz = S[OM + 2] * dt, cz = cos(dz), sz = sin(dz), en = .46;
+      const dz = S[OM + 2] * dt, cz = cos(dz), sz = sin(dz), en = .46, duz = X[DUZ] * kon, gp = X[YUN] + govde[1], bp = gp + ACI[aBEL + 1] + ACI[aKLC + 1]; let hy = 3.1 + (P[kK1 + 1] + govde[0]) * cos(gp) - P[kK1 + 2] * sin(gp); // duz: halkanın ucu yere değince daha aşağı inmez
       for (let i = 0; i < NZ; i++) { // gövde yatınca sapma da döner; eklem sınırı 26°
         const o = i * 3, x = ZA[o] + (ZV[o] - S[OM]) * dt, y = ZA[o + 1] + (ZV[o + 1] - S[OM + 1]) * dt, px = i ? ZA[o - 3] : a0, py = i ? ZA[o - 2] : 0, pz = i ? ZA[o - 1] : 0;
         ZA[o] = px + kis(x * cz + y * sz - px, -en, en); ZA[o + 1] = py + kis(y * cz - x * sz - py, -en, en); ZA[o + 2] = pz + kis(ZA[o + 2] + (ZV[o + 2] - S[OM + 2]) * dt - pz, -.34, .34);
+        if (duz > .01) { const L = KB[i], a = asin(kis((hy - KR[i]) / L, -.5, 1)) - bp - KE[i]; if (ZA[o] > a) { ZA[o] += (a - ZA[o]) * duz; if (ZV[o] > 0) ZV[o] *= 1 - .5 * duz; } hy -= L * sin(ZA[o] + bp + KE[i]); }
       }
     }
 
@@ -335,7 +347,7 @@
       for (let i = 0; i < 4; i++) {
         const on = i < 2, y = i & 1 ? -1 : 1, D = bacD[on ? 0 : 1], o = BAC + i * 6, g = nBAC + i * 8, tu = X[TUT] * (on ? .35 : 1), sv = V[o];
         TY[o] = TY[o + 1] = cab ? Y.butH : Y.but; TY[o + 2] = cab ? Y.dizH : Y.diz; TY[o + 3] = cab ? Y.ayakH : Y.ayak;
-        for (let k = 0; k < 6; k++) { let v = kar(D.seyir[k], D.hizli[k], ht); v += (D.fren[k] - v) * dik; v += (D.su[k] - v) * suy; v += (D.uzan[k] - v) * uza; v += (D.tut[k] - v) * tu; v += (D.olum[k] - v) * olu; H[o + k] = v; }
+        for (let k = 0; k < 6; k++) { let v = kar(D.seyir[k], D.hizli[k], ht); v += (D.fren[k] - v) * dik; v += (D.su[k] - v) * suy; v += (D.uzan[k] - v) * uza; if (on) v += (D.fren[k] - v) * X[SHL]; v += (D.tut[k] - v) * tu; v += (D.olum[k] - v) * olu; H[o + k] = v; }
         H[o] += iv + ay * (on ? .5 : 1) - S[OM] * 7 + 3 * GN[g] + (on ? 0 : y * 2.4) + 9 * olu * GN[g + 5] + irk * 14; H[o + 1] += y * rz + 1.6 * GN[g + 1] + 7 * olu * GN[g + 6]; H[o + 2] += 3 * GN[g + 2] - ay * .9 - sv * .035 + (on ? y * 3 : 0); H[o + 3] += ay * 1.1 - sv * .05 + 3.4 * GN[g + 3] + suy * 5 * GN[g + 7] - irk * 12; H[o + 4] += 5 * GN[g + 4] + irk * 20;
       }
     }
@@ -359,20 +371,21 @@
     function yaz() {
       gurultu(NG1, NG2, sZAMAN); govdeYaz(); kuyrukYaz(); kur(0, E1); fk(0, BAY[0]); boyunYaz(); kafaYaz(); kanatYaz(0); kanatYaz(1); bacakYaz(); kur(E1, E2); fk(BAY[0], n); if (yereBas()) fk(bac0, n); noktalar();
     }
+    const yuA = () => kis(abs(X[YRU]) * 1.6, 0, 1); // yürüyüşün gücü
     function govdeYaz() {
       const kon = S[dKON], hava = S[dHAVA], GV = A.govde, ne = sin(S[sNEFES] * TAU), esn = X[ESN], don = kis(X[DON], -1.4, 1.4) * hava, dik = X[DIK], nef = X[NEF], k = kKOK * 3;
-      govde[0] = X[KALK] - GV.tepki * S[sKOL] * hava + X[INIS] * .11 + kon * (.03 * ne - GV.comel) + yum(0, .5, kon) * .7 * max(0, sin((X[GPD] - 9) * DR)); govde[1] = (X[GP] + X[GPD] + kon * .5 * ne) * DR; govde[2] = X[GR] * DR + X[ART] + S[sTAKA] + kon * .024 * X[YSL];
-      t[k] = kon * .07 * X[YSL]; t[k + 2] = X[KAY];
+      govde[0] = X[KALK] - GV.tepki * S[sKOL] * hava + X[INIS] * .11 + kon * (.03 * ne - GV.comel - FL.egilIn * X[EGI] - FL.yatIn * X[UZN] + FL.sahlanKalk * X[SHL] + yuA() * .035 * sin(S[sADIM] * TAU * 2)) + yum(0, .5, kon) * .7 * max(0, sin((X[GPD] - 9) * DR)); govde[1] = (X[GP] + X[GPD] + kon * .5 * ne) * DR; govde[2] = X[GR] * DR + X[ART] + S[sTAKA] + kon * .024 * X[YSL];
+      t[k] = kon * (.07 * X[YSL] * (1 - X[UZN]) + yuA() * FL.salin * sin(S[sADIM] * TAU + .9)); t[k + 2] = X[KAY];
       // omurga: vuruşta sırt esner, dönüşte gövde kavis alır, nefes göğsü kaldırır
-      ACI[aG1] = 2.4 * don * -DR; ACI[aG1 + 1] = (3 * nef + 3 * X[KUK2] + 4 * dik - 1.5 * esn + .55 * ne * (1 + kon)) * DR; ACI[aG2] = 2.6 * don * -DR; ACI[aG2 + 1] = (3 * nef - 2 * X[VUR] + 3 * dik - 1.2 * esn + .9 * ne) * DR;
-      ACI[aBEL] = 2.4 * don * DR; ACI[aBEL + 1] = (1.6 * esn + 5 * dik * hava + 2 * kon) * DR; ACI[aKLC] = 2.6 * don * DR; ACI[aKLC + 1] = (1.8 * esn + 6 * dik * hava + 3 * kon) * DR;
+      const sr = X[SAR] * FL.govdeSar * DR; ACI[aG1] = 2.4 * don * -DR - sr; ACI[aG1 + 1] = (3 * nef + 3 * X[KUK2] + 4 * dik - 1.5 * esn + .55 * ne * (1 + kon)) * DR; ACI[aG2] = 2.6 * don * -DR - sr; ACI[aG2 + 1] = (3 * nef - 2 * X[VUR] + 3 * dik - 1.2 * esn + .9 * ne) * DR;
+      ACI[aBEL] = 2.4 * don * DR + sr; ACI[aBEL + 1] = (1.6 * esn + 5 * dik * hava + 2 * kon) * DR; ACI[aKLC] = 2.6 * don * DR + sr; ACI[aKLC + 1] = (1.8 * esn + 6 * dik * hava + 3 * kon) * DR;
     }
     function kuyrukYaz() { let px = X[ESN] * 3 * DR, py = 0, pz = 0; for (let i = 0; i < NZ; i++) { const o = i * 3, a = aKUY + o; ACI[a] = ZA[o + 1] - py; ACI[a + 1] = ZA[o] - px; ACI[a + 2] = ZA[o + 2] - pz; px = ZA[o]; py = ZA[o + 1]; pz = ZA[o + 2]; } }
     function boyunYaz() { // duruş eğrisi + dönüş payı (dipten başa artan hız)
       const kon = S[dKON], hs = max(S[dHS], .8 * X[HAM]), dl = X[DAL] * (1 - X[DIK]), dik = X[DIK], uza = X[UZA], nef = X[NEF], vur = X[VUR], ale = X[ALE], k1 = X[KUK1], k2 = X[KUK2], olu = S[dOLU], sars = (ale * .8 + k2 * 1.3) * DR, ne = .008 * sin(S[sNEFES] * TAU), slk = X[SLK];
       for (let i = 0; i < 6; i++) {
-        let r = kar(boyD.seyir[i], boyD.hizli[i], hs); r += (boyD.dalis[i] - r) * dl; r += (boyD.fren[i] - r) * dik; r += (boyD.kon[i] - r) * kon; r += boyD.uzan[i] * uza + boyD.nefes[i] * nef + boyD.vur[i] * vur + boyD.alev[i] * ale * (1 - nef) + boyD.kukreCek[i] * k1 + boyD.kukreAt[i] * k2; r += (boyD.olum[i] - r) * olu;
-        const b = BYL + i * 3, p = boyD.pay[i], k = BAY[i]; ACI3[3] = r * DR + sars * (.3 + i * .14) * GN[nTIR + i] + (i < 3 ? ne : -ne); T[80] = X[b] * p; T[81] = X[b + 1] * p; T[82] = X[b + 2] * p + slk * i * .022 * sin(S[sZAMAN] * 25 - i * .6); vektorden(T, 0, T, 80); eks(T, 4, EKS, eX, ACI3, 3); carp(q, k * 4, T, 0, T, 4); fk(k, k + 1);
+        let r = kar(boyD.seyir[i], boyD.hizli[i], hs); r += (boyD.dalis[i] - r) * dl; r += (boyD.fren[i] - r) * dik; r += (boyD.kon[i] - r) * kon; r += (flm.egil[i] - r) * X[EGI]; r += (flm.yat[i] - r) * X[UZN]; r += boyD.uzan[i] * uza + boyD.nefes[i] * nef + boyD.vur[i] * vur + boyD.alev[i] * ale * (1 - nef) + boyD.kukreCek[i] * k1 + boyD.kukreAt[i] * k2; r += (boyD.olum[i] - r) * olu;
+        const b = BYL + i * 3, p = boyD.pay[i], k = BAY[i]; ACI3[3] = r * DR + sars * (.3 + i * .14) * GN[nTIR + i] + (i < 3 ? ne : -ne); T[80] = X[b] * p; T[81] = X[b + 1] * p - X[SAR] * flm.sar[i] * DR; T[82] = X[b + 2] * p + slk * i * .022 * sin(S[sZAMAN] * 25 - i * .6); vektorden(T, 0, T, 80); eks(T, 4, EKS, eX, ACI3, 3); carp(q, k * 4, T, 0, T, 4); fk(k, k + 1);
       }
       // gövde çırpışla kabarırken başın gerçek sapması ölçülür, boynun dibi ve üstü ters bükülerek geri alınır: baş havada asılı gibi durur
       const kb = BAY[5], g1 = govde[1]; dondur(T, 32, Q, kb * 4, LKAFA, 0); const y0 = (P[kb * 3 + 1] + T[33]) * cos(g1) - (P[kb * 3 + 2] + T[34]) * sin(g1) + govde[0]; if (S[sKAFAV] === 0) { S[sKAFAV] = 1; S[sKAFAR] = S[sKAFAO] = y0; }
@@ -389,13 +402,19 @@
       for (let p = 0; p < 4; p++) { const e = a + 8 + p * 4, i = u + p * 3; ACI[e] = kp * (kp < 0 ? PA[p] : PK[p]) * DR; ACI[e + 1] = (pr * .6 + X[i]) * DR; ACI[e + 2] = (pr * .7 + X[i + 1]) * DR; ACI[e + 3] = (pr * .8 + X[i + 2]) * DR; } ACI[a + 24] = (kis(X[o + BIL], 0, 60) * .3 + 4) * DR;
     }
     function bacakYaz() {
-      const wi = basma(); for (let i = 0; i < 4; i++) { const o = BAC + i * 6, a = aBAC[i], kv = X[o + 4] * (1 - wi) + wi * 4, ac = X[o + 5] * (1 - wi) * DR; ACI[a] = X[o + 1] * DR; ACI[a + 1] = X[o] * DR; ACI[a + 2] = X[o + 2] * DR; ACI[a + 3] = X[o + 3] * DR; for (let j = 0; j < 4; j++) { ACI[a + 4 + j * 2] = j === 0 ? ac : j === 2 ? -ac : 0; ACI[a + 5 + j * 2] = kv * (j === 3 ? .9 : -1 - .06 * j) * DR; } }
+      const w0 = basma(); for (let i = 0; i < 4; i++) { const wi = w0 * (i < 2 ? 1 - yum(.08, .4, X[SHL]) : 1), o = BAC + i * 6, a = aBAC[i], kv = X[o + 4] * (1 - wi) + wi * 4, ac = X[o + 5] * (1 - wi) * DR; ACI[a] = X[o + 1] * DR; ACI[a + 1] = X[o] * DR; ACI[a + 2] = X[o + 2] * DR; ACI[a + 3] = X[o + 3] * DR; for (let j = 0; j < 4; j++) { ACI[a + 4 + j * 2] = j === 0 ? ac : j === 2 ? -ac : 0; ACI[a + 5 + j * 2] = kv * (j === 3 ? .9 : -1 - .06 * j) * DR; } }
     }
-    const basma = () => yum(.35, .95, S[dKON]) * (1 - yum(.1, .6, S[dOLU])) * yum(.76, .93, cos(X[YUN] + govde[1]) * cos(X[YAT] + govde[2])); // ayak yere ne kadar basar; gövde çok eğikse tutunmaz
+    const basma = () => yum(.35, .95, S[dKON]) * (1 - yum(.1, .6, S[dOLU])) * yum(.76, .93, cos(X[YUN] + govde[1] - FL.sahlan * X[SHL] * DR) * cos(X[YAT] + govde[2])); // ayak yere ne kadar basar; gövde çok eğikse tutunmaz
+    // ayağın yerdeki yeri (gövdenin altındaki düz yere göre): dinlenme yeri + yürüyüşün adımı + film duruşlarının kayması
+    const AYK = new Float64Array(3), FZ = F64([.75, .25, .5, 0]); // yürüyüş sırası: sol arka, sol ön, sağ arka, sağ ön
+    function ayakYer(i, a2, yu) {
+      const on = i < 2 ? 0 : 1, y = i & 1 ? -1 : 1; AYK[0] = J[a2 * 3] + y * flm.ayX[on] * X[UZN]; AYK[1] = J[a2 * 3 + 1]; AYK[2] = J[a2 * 3 + 2] - flm.ayE[on] * X[EGI] - flm.ayY[on] * X[UZN]; if (yu <= 0) return;
+      let p = S[sADIM] + FZ[i]; p -= floor(p); const D = FL.duty, L = FL.adim * D * .5, q = p < D ? 0 : (p - D) / (1 - D), z = p < D ? L * (1 - 2 * p / D) : L * (2 * yum1(q) - 1); AYK[2] -= z * yu; AYK[1] += FL.kaldir * sin(PI * q) * yu;
+    }
     function yereBas() { // tünekte ayaklar yerinden oynamaz: iki kemikli ters kinematik
-      const wi = basma(); if (wi <= 0) return false; ACI3[0] = X[YAT] + govde[2]; ACI3[1] = -(X[YUN] + govde[1]); eks(T, 0, EKS, eZ, ACI3, 0); eks(T, 4, EKS, eX, ACI3, 1); carp(T, 28, T, 0, T, 4); // yer düzlemi gövdeye göre
+      const w0 = basma(), yu = yuA(); if (w0 <= 0) return false; ACI3[0] = X[YAT] + govde[2]; ACI3[1] = -(X[YUN] + govde[1]); eks(T, 0, EKS, eZ, ACI3, 0); eks(T, 4, EKS, eX, ACI3, 1); carp(T, 28, T, 0, T, 4); // yer düzlemi gövdeye göre
       for (let i = 0; i < 4; i++) {
-        const b = i * 7, a0 = LB[b], a1 = LB[b + 1], a2 = LB[b + 2], p = eb[a0], g = i * 6, l1 = LG[g], l2 = LG[g + 1], ll = l1 + l2; dondur(T, 32, T, 28, J, a2 * 3); T[36] = T[32] - P[a0 * 3]; T[37] = T[33] - govde[0] - P[a0 * 3 + 1]; T[38] = T[34] - P[a0 * 3 + 2]; eslen(T, 40, Q, p * 4); dondur(T, 44, T, 40, T, 36);
+        const b = i * 7, a0 = LB[b], a1 = LB[b + 1], a2 = LB[b + 2], p = eb[a0], g = i * 6, l1 = LG[g], l2 = LG[g + 1], ll = l1 + l2, wi = w0 * (i < 2 ? 1 - yum(.08, .4, X[SHL]) : 1); ayakYer(i, a2, yu); dondur(T, 32, T, 28, AYK, 0); T[36] = T[32] - P[a0 * 3]; T[37] = T[33] - govde[0] - P[a0 * 3 + 1]; T[38] = T[34] - P[a0 * 3 + 2]; eslen(T, 40, Q, p * 4); dondur(T, 44, T, 40, T, 36);
         const d = sqrt(T[44] * T[44] + T[45] * T[45] + T[46] * T[46]), wa = wi * (1 - yum(1.02, 1.3, d / ll)), en = .99 * ll, es = .94 * ll, dm = max(d > es ? es + (en - es) * (1 - exp(-(d - es) / (en - es))) : d, .35 * ll), di = 1 / max(d, 1e-6), u = T[44] * di, v = T[45] * di, r = T[46] * di;
         ACI3[2] = PI - acos(kis((l1 * l1 + l2 * l2 - dm * dm) / (2 * l1 * l2), -1, 1)) - LG[g + 2]; eks(T, 48, LG, g + 3, ACI3, 2); dondur(T, 52, T, 48, L, a2 * 3); let x = L[a1 * 3] + T[52], y = L[a1 * 3 + 1] + T[53], z = L[a1 * 3 + 2] + T[54]; const l = 1 / sqrt(x * x + y * y + z * z); x *= l; y *= l; z *= l;
         let w = 1 + x * u + y * v + z * r, qx = y * r - z * v, qy = z * u - x * r, qz = x * v - y * u; if (w < 1e-4) { qx = 1; qy = qz = 0; } const m = 1 / sqrt(qx * qx + qy * qy + qz * qz + w * w); T[56] = qx * m; T[57] = qy * m; T[58] = qz * m; T[59] = w * m; T[94] = wa;

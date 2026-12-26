@@ -22,8 +22,8 @@ def yuzey_agi(H, i0, i1, j0, j1, d):
                 for u in range(2):
                     y = y0 + u * d
                     for a in range(2):
-                        if (h[a][0] > y) != (h[a][1] > y): sx += (y - h[a][0]) / (h[a][1] - h[a][0]); sz += a; sy += u; c += 1
-                        if (h[0][a] > y) != (h[1][a] > y): sz += (y - h[0][a]) / (h[1][a] - h[0][a]); sx += a; sy += u; c += 1
+                        if (h[a][0] >= y) != (h[a][1] >= y): sx += (y - h[a][0]) / (h[a][1] - h[a][0]); sz += a; sy += u; c += 1
+                        if (h[0][a] >= y) != (h[1][a] >= y): sz += (y - h[0][a]) / (h[1][a] - h[0][a]); sx += a; sy += u; c += 1
                 if c == 0: sx = .5; sz = .5; sy = .5; c = 1
                 o = bas[i, j] + k; P[o, 0] = (b0 + j + .5 + sx / c) * d - 2048.; P[o, 1] = y0 + sy / c * d; P[o, 2] = (a0 + i + .5 + sz / c) * d - 2048.; K[o, 0] = a0 + i; K[o, 1] = b0 + j; K[o, 2] = km[i, j] + k
     F = np.empty((n * 6 + 16, 3), np.int64); f = 0
@@ -37,7 +37,7 @@ def yuzey_agi(H, i0, i1, j0, j1, d):
                 if e >= H.shape[0] or g >= H.shape[1]: continue
                 h0 = H[i, j]; h1 = H[e, g]; m = int(math.floor(min(h0, h1) / d)) + 1; M = int(math.floor(max(h0, h1) / d))
                 for k in range(m, M + 1):
-                    if (h0 > k * d) == (h1 > k * d): continue
+                    if (h0 >= k * d) == (h1 >= k * d): continue  # >= : tam sayıya denk gelen yükseklik de floor ile aynı yana düşsün, yoksa delik kalır
                     if y == 0: r, s, t, w = (p - 1, q), (p, q), (p, q), (p - 1, q)
                     else: r, s, t, w = (p, q), (p, q - 1), (p, q - 1), (p, q)
                     if s[0] >= ni or r[0] >= ni or r[1] >= nj: continue

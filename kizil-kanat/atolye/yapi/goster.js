@@ -1,0 +1,8 @@
+// Karataş'ı ve yıkılışını gösterir: cikti-on.png (önden), cikti-hava.png, cikti-saldiri.png, cikti-enkaz.png. Çalıştır:
+//   node atolye/foto.cjs /tmp/kale.png --kod atolye/yapi/goster.js --sure 280
+KK.C.foto = 4; await Dene.kur({ gok: 'altin', harita: 'gol', su: true }); await KK.Efekt.yukle(); if (KK.Yangin.kur) KK.Yangin.kur(); const Y = KK.Yapi, K = await KK.Y.json('kale_gol.json'), H = await KK.Y.json('harita_gol.json'); await Y.yukle(null, K); const L = { yapilar: [], makineler: [], mangalar: [], canlilar: [], esyalar: [] }; for (const a in K) Y.yerlestir(L, H.yer[a], K[a]);
+// kameranın ve baktığı noktanın yeri kalenin kendi ekseninde: sag, ileri, yükseklik
+const p = H.yer.kale, W = (a, i) => [p.x + a * Math.cos(p.yon) + i * Math.sin(p.yon), p.z + a * Math.sin(p.yon) - i * Math.cos(p.yon)], bak = (s, i, y, bs, bi, by, f) => { const A = W(s, i), B = W(bs, bi); Dene.bak(A[0], y, A[1], B[0], by, B[1], f); Dene.kare(1); Dene.kare(1); }; for (let i = 0; i < 4; i++) Dene.kare(1);
+bak(-46, 158, 40, -4, 20, 44, 58); await cek('on'); bak(150, 40, 86, 0, 0, 42, 55); await cek('hava');
+const vur = (ad, k, y) => { const e = Y.liste[L.yapilar.find(q => q.kimlik === ad).id]; Y.hasar(e.id, k, e.x, e.y + y, e.z + 6, 0, 0, -1, 'top'); KK.Efekt.patla(e.x, e.y + y, e.z + 6, .8, 'ates'); }; bak(-38, 172, 42, -2, 30, 32, 54); vur('kapi', 400, 5); vur('k1', 300, 10); vur('sur2', 500, 6); Dene.kare(70); await cek('saldiri');
+for (const e of Y.liste) if (!e.t.b.sabit && e.durum < 2) Y.yik(e.id, 0, -1, e.id % 2 ? 'top' : 'ates'); for (let i = 0; i < 12; i++) Dene.kare(60); bak(70, 96, 62, -6, 0, 34, 56); await cek('enkaz'); return JSON.stringify([KK.C.sayac, KK.hatalar || []]);

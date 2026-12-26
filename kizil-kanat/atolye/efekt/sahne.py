@@ -38,12 +38,12 @@ def nefes(n=64, kare=32, tohum=11, ust=2):  # zamanda gelişen fıskiye: x döng
     return yurut(a, 66 * np.arange(kare) / (kare - 1.) + 5, ad, lambda a: (cek(a, ks=16, kf=16, t0=.18, us=3.4, esik=(.05, .3)), cek(a, ks=14, kf=13, t0=.18, us=3.4, eksen='x', esik=(.05, .3))), 'nefes')
 
 def yeralevi(n=64, kare=40, tohum=21, gec=8, ust=2):  # döngülü alev: sürekli yanan yer. Son 'gec' kare başa karışır
-    k = n / 64.; ne = (n, n * 5 // 4, n * 3 // 4); a = Akis(ne, ust, ('a', 'ka', 'a'), tohum=tohum, sunger=(5 * k, .3)); a.gk = .15; X, Z = np.meshgrid((np.arange(ust * ne[0]) + .5) / (ust * n) - .5, (np.arange(ust * ne[2]) + .5) / (ust * n) - .375, indexing='ij'); g = gurultu3((ust * ne[0], ust * ne[2], 256), ust * n / 7., tohum, -1.3); m = 1 - np.sqrt((X / .33) ** 2 + (Z / .23) ** 2)
+    k = n / 64.; ne = (n, n * 5 // 4, n * 3 // 4); a = Akis(ne, ust, ('a', 'ka', 'a'), tohum=tohum, sunger=(5 * k, .3)); a.gk = .15; X, Z = np.meshgrid((np.arange(ust * ne[0]) + .5) / (ust * n) - .5, (np.arange(ust * ne[2]) + .5) / (ust * n) - .375, indexing='ij'); g = gurultu3((ust * ne[0], ust * ne[2], 256), ust * n / 7., tohum, -1.3); m = 1 - np.sqrt((X / .25) ** 2 + (Z / .19) ** 2)
     say = [0.]
     def ad(a, dt):
-        say[0] += dt; q = np.clip((m + .50 * g[:, :, int(say[0] * .7) % 256] - .10) * 5, 0, 1).astype(F)[:, None, :]; h = max(2, int(ust * 1.5 * k)); b = a.Q[:, :h]; b[..., 1] = np.maximum(b[..., 1], q); b[..., 0] = np.maximum(b[..., 0], q * .45)
-        a.adim(dt, kaldirma=.062 * k, girdap=.30, yanma={'tut': .1, 'hiz': .085, 'hava': .88, 'isi': 1.25, 'is': .10, 'sogu': .036, 'sogu0': .006, 'sicak': 1., 'gen': 1.}); a.Q[..., 2] *= F(np.exp(-.03 * dt))
-    return yurut(a, 90 + 1.7 * np.arange(kare + gec), ad, lambda a: cek(a, ks=1.5, kf=13, t0=.30, t1=.62, us=2.4), 'yeralevi')
+        say[0] += dt; q = np.clip((m + .55 * g[:, :, int(say[0] * .7) % 256] - .06) * 5, 0, 1).astype(F)[:, None, :]; h = max(2, int(ust * 1.5 * k)); b = a.Q[:, :h]; b[..., 1] = np.maximum(b[..., 1], q); b[..., 0] = np.maximum(b[..., 0], q * .45); a.V[:, 1:3] += F(.10 * k * dt) * q[ust // 2::ust, :, ust // 2::ust]
+        a.adim(dt, kaldirma=.115 * k, girdap=.30, yanma={'tut': .1, 'hiz': .070, 'hava': .92, 'isi': 1.25, 'is': .10, 'sogu': .034, 'sogu0': .006, 'sicak': 1., 'gen': .22}); a.Q[..., 2] *= F(np.exp(-.03 * dt))
+    return yurut(a, 85 + 1.45 * np.arange(kare + gec), ad, lambda a: cek(a, ks=1.5, kf=13, t0=.30, t1=.62, us=2.4), 'yeralevi')
 
 def topak(n=64, kare=40, tohum=31, tur='duman', ust=2):  # kabaran duman ya da toz topağı; pencere topakla birlikte yükselir
     k = n / 64.; a = Akis((n,) * 3, ust, tohum=tohum, sunger=(4 * k, .3)); a.gk = .05; N = ust * n; d, r = kure(N, [N * .5] * 3); r /= N; g = gurultu3((N,) * 3, N / 4., tohum, -1.2); R = np.random.default_rng(tohum); toz = tur == 'toz'; al = np.zeros((N,) * 3, F); dl, rl = kure(n, [n * .5] * 3); u = np.zeros((3, n, n, n), F)
